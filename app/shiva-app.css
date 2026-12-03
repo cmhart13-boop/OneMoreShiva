@@ -405,3 +405,38 @@ body .account-overlay * {
 .shiva-app .shiva-page .blast-card :is(img, .blast-fallback) { background: var(--field) !important; }
 .shiva-app .shiva-header .account-button .account-button-label { display: inline !important; }
 .shiva-app .shiva-header .account-button .account-icon-circle { width: 24px !important; min-width: 24px !important; height: 24px !important; }
+
+.shiva-app .shiva-header .live-profile .account-button {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding-inline: 9px !important;
+  width: auto !important;
+  min-width: 44px !important;
+  max-width: none !important;
+  white-space: nowrap !important;
+}
+.shiva-app .shiva-header .live-profile .account-button-label {
+  position: static !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shiva-app .shiva-home .og-home-ask .og-home-ask-title h2 {
+  color: var(--ink) !important;
+  font-size: 19px !important;
+}
+.shiva-app .shiva-home .shiva-dashboard .og-snapshot-card > header > .shiva-link {
+  font-size: 13px !important;
+  color: var(--accent) !important;
+  max-width: none !important;
+}
+.shiva-app .shiva-nav.og-bottom.spec-bottom button.active > span {
+  color: var(--forest) !important;
+}
+.shiva-app .shiva-home .shiva-tools .og-shortcuts > button {
+  text-align: center !important;
+}
