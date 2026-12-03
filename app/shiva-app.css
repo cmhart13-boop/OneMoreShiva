@@ -144,6 +144,10 @@ body .account-overlay * {
 .shiva-app .shiva-nav.og-bottom.spec-bottom {
   width: 100% !important;
   max-width: none !important;
+  z-index: 1000 !important;
+  left: 0 !important;
+  right: 0 !important;
+  transform: none !important;
   height: calc(62px + env(safe-area-inset-bottom)) !important;
   padding: 5px max(8px, calc((100vw - 640px) / 2)) calc(5px + env(safe-area-inset-bottom)) !important;
   border: 0 !important;
