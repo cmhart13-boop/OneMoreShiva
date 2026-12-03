@@ -23,24 +23,50 @@ type ScoreGame = {
 export default function ScoresView() {
   const [news, setNews] = useState<NewsArticle[]>([])
   const [games, setGames] = useState<ScoreGame[]>([])
+  const [scoreStatus, setScoreStatus] = useState('Loading NFL scores…')
+  const [newsStatus, setNewsStatus] = useState('Loading ESPN articles…')
 
   useEffect(() => {
-    fetch('/api/news')
-      .then((response) => response.json())
-      .then((data) => setNews(data.articles || []))
-      .catch(() => setNews([]))
-
-    fetch('/api/scoreboard')
-      .then((response) => response.json())
-      .then((data) => setGames(data.games || []))
-      .catch(() => setGames([]))
+    const controller = new AbortController()
+    const options = { signal: controller.signal }
+    const load = async (path: string) => {
+      const response = await fetch(path, options)
+      if (!response.ok) throw new Error(`Could not refresh ${path}`)
+      return response.json()
+    }
+    const loadScores = () => {
+      if (document.hidden) return
+      void load('/api/scoreboard').then(data => {
+        setGames(data.games || [])
+        setScoreStatus(data.games?.length ? '' : 'No NFL games are currently listed.')
+      }).catch(() => {
+        if (!controller.signal.aborted) setScoreStatus('ESPN scores could not refresh.')
+      })
+    }
+    const loadNews = () => {
+      if (document.hidden) return
+      void load('/api/news?fantasy=1').then(data => {
+        setNews(data.articles || [])
+        setNewsStatus(data.articles?.length ? '' : 'No ESPN fantasy articles are currently listed.')
+      }).catch(() => {
+        if (!controller.signal.aborted) setNewsStatus('ESPN news could not refresh.')
+      })
+    }
+    loadScores()
+    loadNews()
+    const scoresTimer = window.setInterval(loadScores, 180000)
+    const newsTimer = window.setInterval(loadNews, 300000)
+    return () => {
+      controller.abort()
+      window.clearInterval(scoresTimer)
+      window.clearInterval(newsTimer)
+    }
   }, [])
 
   const latestArticles = useMemo(() => news.slice(0, 4), [news])
 
   return <>
-    <h1>Scores</h1>
-    <p className="lede">NFL scores and the latest ESPN football news.</p>
+    <h1>Scores &amp; News</h1>
 
     <div className="section-heading scores-heading"><h2>NFL Scores</h2></div>
     {games.length > 0 ? (
@@ -55,7 +81,7 @@ export default function ScoresView() {
           </article>
         })}
       </div>
-    ) : <div className="panel loading-panel">Loading NFL scores…</div>}
+    ) : <div className="panel loading-panel">{scoreStatus}</div>}
 
     <div className="section-heading shiva-blast-heading"><h2>Latest ESPN</h2></div>
     {latestArticles.length > 0 ? (
@@ -79,6 +105,6 @@ export default function ScoresView() {
           </a>
         ))}
       </div>
-    ) : <div className="panel loading-panel">Loading ESPN articles…</div>}
+    ) : <div className="panel loading-panel">{newsStatus}</div>}
   </>
 }

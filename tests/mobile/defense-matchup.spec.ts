@@ -10,7 +10,7 @@ test('defense vs position model can flip a close RB start sit decision',async({p
   ],freeAgents:[],matchups:[{period:1,homeTeamId:'1',awayTeamId:'2',homeScore:null,awayScore:null,homeProjected:75,awayProjected:73}]}
   await page.addInitScript(({league})=>{sessionStorage.setItem('shiva-league',JSON.stringify(league));sessionStorage.setItem('shiva-team-id','1')},{league:leagueData})
   await page.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u1'}})}))
-  await page.route('**/api/leagues',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'espn',league_id:'dvp',season:2026,team_id:'1',league_data:leagueData}]})}))
+  await page.route('**/api/leagues*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'espn',league_id:'dvp',season:2026,team_id:'1',league_data:leagueData}]})}))
   await page.route('**/api/scoreboard*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({games:[
     {id:'1',name:'ATL at BAL',date:'',status:'',teams:[{abbreviation:'ATL',homeAway:'away'},{abbreviation:'BAL',homeAway:'home'}]},
     {id:'2',name:'BUF vs CAR',date:'',status:'',teams:[{abbreviation:'BUF',homeAway:'home'},{abbreviation:'CAR',homeAway:'away'}]}

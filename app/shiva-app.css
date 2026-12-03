@@ -1,0 +1,407 @@
+html body .app-shell.shiva-app,
+html body .app-shell.shiva-app *,
+body .account-overlay,
+body .account-overlay * {
+  font-family: "Inter Variable", "Helvetica Neue", Arial, sans-serif !important;
+}
+
+.shiva-app {
+  --paper: #eef1ef;
+  --surface: #fff;
+  --ink: #16221c;
+  --muted: #52645b;
+  --line: #d9e2dc;
+  --forest: #173d30;
+  --accent: #28634d;
+  --field: #edf4ef;
+  color-scheme: light;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.og-shell.spec-shell.shiva-app {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 0 calc(74px + env(safe-area-inset-bottom)) !important;
+  background: var(--paper) !important;
+}
+
+.shiva-header {
+  background: #142c23;
+  color: white;
+  padding: env(safe-area-inset-top) 18px 0;
+}
+
+.shiva-header-inner {
+  max-width: 980px;
+  height: 64px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shiva-brand {
+  background: none;
+  border: 0;
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 24px;
+  font-weight: 780;
+}
+
+.shiva-brand img { object-fit: contain; }
+.shiva-brand small { font-size: 12px; color: #b7d6c3; font-weight: 650; }
+.shiva-header .live-profile { position: static !important; }
+.shiva-header .account-button {
+  border: 1px solid #527165 !important;
+  border-radius: 24px !important;
+  background: #203e32 !important;
+  color: white !important;
+  min-height: 42px !important;
+  padding: 4px 10px !important;
+}
+.shiva-header .account-button-label { color: white !important; font-size: 12px !important; }
+.shiva-header .account-icon-circle { background: transparent !important; color: #d3e7dc !important; border: 0 !important; }
+.shiva-header .account-control { position: static !important; margin: 0 !important; }
+
+.shiva-app .og-content.spec-content.shiva-content {
+  max-width: 1016px !important;
+  margin: 0 auto !important;
+  padding: 18px 18px 28px !important;
+  width: 100% !important;
+}
+
+.shiva-app h1,
+.shiva-app h2,
+.shiva-app h3 {
+  color: var(--ink) !important;
+  letter-spacing: -.025em;
+  text-transform: none;
+  font-family: inherit;
+}
+
+.shiva-app .shiva-page h1,
+.trade-navigator h1 { margin: 0 0 14px; font-size: clamp(27px, 5vw, 36px); line-height: 1.12; }
+.shiva-app h2 { font-size: 19px; margin: 0 0 9px; }
+.shiva-app h3 { font-size: 16px; }
+.shiva-app .shiva-page { display: grid; gap: 12px; min-width: 0; padding: 0 !important; }
+.shiva-app :where(button, input, select, summary, a):focus-visible { outline: 2px solid #328761; outline-offset: 3px; }
+.shiva-app .shiva-home.og-home { gap: 14px !important; min-height: 0 !important; padding: 0 !important; }
+
+.shiva-surface,
+.shiva-app .shiva-page .panel,
+.shiva-app .shiva-page .empty-state,
+.shiva-app .shiva-page .coach-hero {
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+  min-width: 0;
+  padding: 15px !important;
+}
+
+.shiva-page .panel p,
+.shiva-page .coach-hero p,
+.shiva-note {
+  color: var(--muted) !important;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.shiva-primary,
+.shiva-app .shiva-page .primary-button {
+  background: var(--forest) !important;
+  color: white !important;
+  min-height: 42px;
+  border: 1px solid var(--forest) !important;
+  border-radius: 8px !important;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 14px;
+}
+
+.shiva-link {
+  color: var(--accent) !important;
+  line-height: 1.3;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  min-height: 37px;
+  padding: 3px 0;
+  font-size: 13px !important;
+  font-weight: 750;
+}
+.shiva-app button:disabled { opacity: .5; cursor: default; }
+
+.shiva-app .shiva-nav.og-bottom.spec-bottom {
+  width: 100% !important;
+  max-width: none !important;
+  height: calc(62px + env(safe-area-inset-bottom)) !important;
+  padding: 5px max(8px, calc((100vw - 640px) / 2)) calc(5px + env(safe-area-inset-bottom)) !important;
+  border: 0 !important;
+  border-top: 1px solid var(--line) !important;
+  background: #fff !important;
+  box-shadow: 0 -3px 12px #182d2010 !important;
+  gap: 2px !important;
+}
+.shiva-app .shiva-nav.og-bottom.spec-bottom button {
+  color: var(--muted) !important;
+  border: 0 !important;
+  background: transparent !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  min-width: 0;
+}
+.shiva-app .shiva-nav.og-bottom.spec-bottom button.active {
+  background: var(--field) !important;
+  color: var(--forest) !important;
+}
+.shiva-app .shiva-nav button.active::after,
+.shiva-app .shiva-nav button.active::before { display: none !important; }
+
+.shiva-league-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8fbf8;
+  color: var(--ink);
+}
+.shiva-league-strip label,
+.shiva-league-strip small { display: block; color: var(--muted); font-size: 12px; }
+.shiva-league-strip select { width: 100%; min-height: 36px; color: var(--ink); border: none; padding: 0; background: transparent; font-size: 16px; font-weight: 750; }
+.shiva-week { border-left: 1px solid var(--line); padding-left: 13px; text-align: right; }
+.shiva-week span { display: block; color: var(--muted); font-size: 11px; }
+.shiva-week b { display: block; margin-top: 2px; font-size: 14px; white-space: nowrap; }
+.shiva-league-strip p { grid-column: 1 / -1; margin: 0; color: #855018; font-size: 12px; }
+
+.shiva-app .shiva-home .shiva-dashboard { display: block !important; flex: initial !important; }
+.shiva-app .shiva-home .shiva-dashboard-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  gap: 12px !important;
+}
+.shiva-app .shiva-home .shiva-dashboard .shiva-dashboard-grid .og-snapshot-card {
+  height: auto !important;
+  min-height: 0 !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  padding: 15px !important;
+  border-color: var(--line) !important;
+}
+.shiva-app .shiva-dashboard .og-snapshot-card::before,
+.shiva-app .shiva-dashboard .og-snapshot-card::after { content: none !important; }
+.shiva-app .shiva-dashboard .og-snapshot-card > header {
+  display: flex !important;
+  justify-content: space-between;
+  align-items: center;
+  border: 0 !important;
+  background: transparent !important;
+  height: auto !important;
+  min-height: 0 !important;
+  gap: 10px;
+  padding: 0 !important;
+}
+.shiva-dashboard header h2 { margin: 0; }
+.shiva-dashboard header small { color: var(--muted); white-space: nowrap; }
+.shiva-dashboard .og-my-matchup > .shiva-note { margin: 8px 0; }
+.shiva-match-score { display: grid; grid-template-columns: 1fr 1fr; margin-top: 12px; text-align: center; }
+.shiva-match-score > div { display: flex; flex-direction: column; gap: 5px; padding: 8px 6px; }
+.shiva-match-score > div + div { border-left: 1px solid var(--line); }
+.shiva-match-score b { color: var(--ink); font-size: 13px; overflow-wrap: anywhere; }
+.shiva-match-score strong { font-variant-numeric: tabular-nums; font-size: clamp(27px, 6vw, 40px); line-height: 1.1; }
+.shiva-match-score small { color: var(--muted); font-size: 12px; }
+.shiva-starting-lineup { margin: 10px 0; }
+.shiva-starting-lineup summary { text-align: left; color: var(--accent); font-weight: 700; font-size: 13px; padding: 7px 0; cursor: pointer; }
+.shiva-starting-lineup > div { display: grid; grid-template-columns: 45px 1fr; gap: 7px; border-top: 1px solid var(--line); padding: 6px 0; font-size: 13px; }
+.shiva-app .shiva-dashboard .og-key-list > div {
+  min-height: 45px !important; height: auto !important; border-top: 1px solid var(--line) !important;
+  background: transparent !important;
+}
+.shiva-app .shiva-dashboard .og-key-list b { color: var(--ink) !important; font-size: 13px !important; white-space: normal !important; }
+.shiva-app .shiva-dashboard .og-key-list small { color: var(--muted) !important; font-size: 11px !important; white-space: normal !important; }
+.shiva-app .shiva-dashboard .og-key-list em { font-size: 10px !important; color: #215840 !important; background: #e5f3e9 !important; }
+.shiva-app .shiva-dashboard .og-key-list em.sit { color: #8d3032 !important; background: #f9e8e7 !important; }
+.shiva-dashboard .shiva-note .og-icon { display: inline; vertical-align: middle; width: 18px; }
+
+.shiva-app .shiva-home .shiva-tools .og-shortcuts { gap: 7px !important; }
+.shiva-app .shiva-home .shiva-tools .og-shortcuts > button {
+  display: flex !important; flex-direction: column; justify-content: center; gap: 5px !important;
+  height: auto !important; min-height: 63px !important; text-align: center;
+  border: 1px solid var(--line) !important; background: var(--field) !important; box-shadow: none !important;
+  color: var(--forest) !important; font-size: 12px; overflow-wrap: anywhere;
+}
+.shiva-app .shiva-tools .og-shortcuts > button .og-icon { color: var(--accent) !important; width: 19px !important; height: 19px !important; }
+
+.shiva-app .og-home .og-home-ask,
+.shiva-app .shiva-page .og-home-ask,
+.shiva-app .og-home .og-fantasy-news {
+  border: 1px solid var(--line) !important; border-radius: 12px !important; background: var(--surface) !important;
+  box-shadow: none !important; padding: 15px !important; color: var(--ink) !important;
+}
+.shiva-app .og-home-ask > header { display: flex !important; flex-wrap: wrap; justify-content: space-between; }
+.shiva-app .og-home-ask-title > span { display: none !important; }
+.shiva-app .og-home .og-home-ask-title h2 { font-size: 19px !important; }
+.shiva-app .og-home .og-home-scope { border-color: var(--line) !important; }
+.shiva-app .og-home .og-home-scope button,
+.shiva-app .og-home-scope button { color: var(--forest) !important; background: var(--field) !important; padding: 0 8px; }
+.shiva-app .og-home .og-home-scope button.active,
+.shiva-app .og-home-scope button.active,
+.shiva-app .og-home .og-home-send,
+.shiva-app .og-home-send { color: white !important; background: var(--forest) !important; }
+.shiva-app .og-home .og-home-composer input,
+.shiva-app .og-home-composer input { font-size: 16px !important; border-color: var(--line) !important; }
+.shiva-app .og-home-answer,
+.shiva-app .og-home .og-home-answer { background: var(--field) !important; border-color: var(--line) !important; }
+.shiva-app .og-home-answer :is(p,b) { color: var(--ink) !important; }
+.shiva-app .og-fantasy-news > header,
+.shiva-app .og-fantasy-news-row,
+.shiva-app .og-fantasy-news-list { background: transparent !important; border-color: var(--line) !important; }
+.shiva-app .og-fantasy-news b { color: var(--ink) !important; }
+.shiva-app .og-fantasy-news small { color: var(--muted) !important; }
+
+.shiva-segments {
+  display: flex; gap: 3px; padding: 3px; border: 1px solid var(--line);
+  border-radius: 10px; background: #e3ebe5; margin-bottom: 4px;
+}
+.shiva-segments button,
+.trade-mode button {
+  flex: 1 1 0; min-width: 0; min-height: 40px; padding: 4px;
+  border: 0; background: transparent; border-radius: 7px; color: var(--forest);
+  font-weight: 730; font-size: 13px;
+}
+.shiva-segments button:is([aria-selected=true], [aria-pressed=true]),
+.trade-mode button[aria-pressed=true] { color: white; background: #182b23; }
+
+.trade-navigator { display: grid; gap: 12px; }
+.trade-navigator > h1 { margin-bottom: 0; }
+.trade-navigator h2 { margin: 0; }
+.trade-metric, .trade-partner, .trade-filters label { display: grid; gap: 5px; color: var(--muted); font-size: 13px; font-weight: 650; }
+.trade-metric { grid-template-columns: auto minmax(0, 180px); justify-content: end; align-items: center; }
+.trade-navigator select,
+.players-search-controls select,
+.shiva-app .shiva-page .league-context select {
+  width: 100%; min-height: 42px; padding: 7px; border: 1px solid var(--line) !important; border-radius: 7px;
+  background: #f8faf8 !important; color: var(--ink) !important; font-size: 16px !important;
+}
+.trade-offer, .trade-browser { display: grid; gap: 11px; }
+.trade-offer-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.trade-mode { display: flex; gap: 5px; padding: 3px; border-radius: 8px; background: var(--field); }
+.trade-mode button { min-height: 34px; }
+.trade-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.trade-sides section { border: 1px solid var(--line); border-radius: 8px; padding: 5px 7px 8px; min-width: 0; }
+.trade-sides section.selected { border-color: var(--accent); background: var(--field); }
+.trade-sides section > button:first-child { display: flex; justify-content: space-between; width: 100%; align-items: center; flex-wrap: wrap; gap: 2px; min-height: 37px; }
+.trade-sides button, .trade-player-info { background: none; border: 0; color: var(--ink); padding: 0; text-align: left; }
+.trade-sides strong, .trade-points { font-variant-numeric: tabular-nums; }
+.trade-sides small { color: var(--muted); font-size: 11px; }
+.trade-remove { min-height: 34px; display: flex; width: 100%; gap: 5px; justify-content: space-between; align-items: center; overflow-wrap: anywhere; font-size: 12px; border-top: 1px solid var(--line) !important; }
+.trade-result { margin: 0; padding: 9px; background: var(--field); border-radius: 6px; font-size: 13px; }
+.trade-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.trade-filters select { min-width: 0; }
+.trade-filters label:nth-child(3) { grid-column: 1 / -1; }
+.shiva-search { display: flex; align-items: center; gap: 6px; background: #f8faf8; color: var(--muted); border: 1px solid var(--line); border-radius: 7px; min-height: 44px; padding: 0 8px; }
+.shiva-search span { font-size: 22px; }
+.shiva-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink); min-height: 41px; font-size: 16px; }
+.trade-player-row, .trade-fit { display: flex; align-items: center; gap: 9px; padding: 5px 0; border-top: 1px solid var(--line); }
+.trade-browser:has(.trade-player-row) { row-gap: 0; }
+.trade-browser > :is(h2, .shiva-note, .trade-filters, .shiva-search) { margin-bottom: 8px; }
+.trade-player-info { display: flex; align-items: center; flex: 1; min-width: 0; gap: 7px; min-height: 45px; }
+.trade-player-info :is(.player-avatar, .player-silhouette) { width: 36px; height: 36px; flex: 0 0 36px; background: var(--field); }
+.trade-player-info strong, .trade-fit strong { font-size: 14px; overflow-wrap: anywhere; }
+.trade-player-info small, .trade-fit small { display: block; margin-top: 2px; color: var(--muted); font-size: 11px; }
+.trade-points { color: var(--forest); font-size: 14px; flex: 0 0 39px; text-align: right; }
+.shiva-pick { flex: 0 0 38px; min-height: 38px; border: 1px solid var(--line); border-radius: 7px; color: var(--forest); background: var(--field); font-size: 19px; }
+.shiva-pick[aria-pressed=true] { background: var(--forest); border-color: var(--forest); color: #fff; }
+.trade-tier { margin: 10px 0 0; padding: 6px 8px; background: #e3ebe5; border-radius: 5px; }
+.trade-fit > div { flex: 1; }
+.trade-fit > button { flex-shrink: 0; }
+.trade-advice summary { cursor: pointer; font-weight: 750; }
+.trade-advice button { display: block; }
+.shiva-more-list button {
+  width: 100%; display: grid; grid-template-columns: 22px minmax(0, 1fr) 18px; align-items: center; gap: 12px;
+  text-align: left; min-height: 47px; color: var(--forest); background: transparent; border: none; padding: 7px 0;
+}
+.shiva-more-list button + button { border-top: 1px solid var(--line); }
+.shiva-more-list .og-icon { width: 20px; height: 20px; }
+
+.shiva-app .shiva-page .league-context { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px !important; }
+.shiva-app .shiva-page .league-context label,
+.shiva-app .shiva-page .league-panel label { color: var(--muted) !important; }
+.shiva-app .shiva-page .standings-list .standing-row {
+  color: var(--ink) !important; padding: 9px 7px; border: 0 !important; border-bottom: 1px solid var(--line) !important; background: transparent !important;
+}
+.shiva-app .shiva-page .standings-list .standing-row.mine { background: var(--field) !important; }
+.shiva-app .shiva-page .standing-row :is(b,strong) { color: var(--ink) !important; }
+.shiva-app .shiva-page .standing-row small { display: block; color: var(--muted) !important; }
+.shiva-app .shiva-page .section-kicker,
+.shiva-app .shiva-page :is(.draft-analyzer-hero, .coach-hero) > span { color: var(--accent) !important; }
+.players-search-controls { display: grid; gap: 7px; }
+.shiva-app .shiva-page .players-filter-pills { display: flex !important; flex-wrap: wrap; gap: 5px; }
+.shiva-app .shiva-page .players-filter-pills button { background: var(--field) !important; color: var(--forest) !important; border: 1px solid var(--line) !important; }
+.shiva-app .shiva-page .players-filter-pills button.active { background: var(--forest) !important; color: #fff !important; }
+.shiva-app .shiva-page .players-live-row {
+  background: var(--surface) !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; color: var(--ink) !important;
+}
+.shiva-app .shiva-page .players-live-row :is(b,small,.players-live-rank,.players-live-proj span) { color: var(--ink) !important; }
+.shiva-app .shiva-page .players-live-row .team-logo { display: none !important; }
+.shiva-app .shiva-page .players-heading .live-dot { background: var(--forest) !important; color: white !important; }
+.shiva-app .shiva-page :is(.league-panel, .start-sit-slot-row, .start-sit-player-picker, .provider-connect-row, .watch-controls) :is(select,input) {
+  max-width: 100%; color: var(--ink) !important; background: #f8faf8 !important; border-color: var(--line) !important; font-size: 16px !important;
+}
+.shiva-app .shiva-page :is(.draft-analyzer, .lineup-slot-groups, .league-stack, .player-pool) { color: var(--ink); }
+.shiva-app .shiva-page :is(.draft-analyzer-hero, .draft-grade-card, .draft-grade-summary > div, .draft-position-section, .draft-league-table, .draft-team-notes, .lineup-slot-group, .pool-row, .roster-photo-row, .watch-card, .compare-card) {
+  background: var(--surface) !important; border-color: var(--line) !important; box-shadow: none !important; color: var(--ink) !important;
+}
+.shiva-app .shiva-page :is(.draft-analyzer-hero, .draft-grade-card, .draft-grade-summary, .draft-position-section, .draft-league-table, .draft-team-notes, .lineup-slot-group, .pool-row, .roster-photo-row, .watch-card, .compare-card) :is(b, em, p, strong, small) {
+  color: var(--ink) !important;
+}
+.shiva-app .shiva-page .draft-league-table button { background: var(--field) !important; color: var(--forest) !important; border-color: var(--line) !important; }
+.shiva-app .shiva-page .draft-league-table button.active { background: #dfede3 !important; }
+.shiva-matchup-detail { display: grid; gap: 10px; }
+
+@media (min-width: 700px) {
+  .shiva-app .shiva-home .shiva-dashboard-grid { grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr) !important; align-items: start; }
+  .shiva-app .shiva-home .shiva-tools .og-shortcuts { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  .trade-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .trade-filters label:nth-child(3) { grid-column: span 2; }
+}
+
+@media (max-width: 360px) {
+  .shiva-app .og-content.spec-content.shiva-content { padding-inline: 10px !important; }
+  .shiva-brand small { display: none; }
+}
+
+
+.shiva-app .shiva-page .espn-roster-row,
+.shiva-app .shiva-page .espn-roster-row :is(b, small, span) {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--line) !important;
+}
+.shiva-app .shiva-page .strategy-grid { display: none; }
+.shiva-app .shiva-page .score-card :is(strong, b, span) { color: var(--ink) !important; }
+.shiva-app .shiva-page .score-list { display: grid; gap: 7px; }
+.shiva-app .shiva-page .blast-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+  color: var(--ink) !important;
+}
+.shiva-app .shiva-page .blast-copy :is(p, b, span) { color: var(--ink) !important; }
+.shiva-app .shiva-page .lede { color: var(--muted) !important; }
+.shiva-app .shiva-page .blast-card :is(img, .blast-fallback) { background: var(--field) !important; }
+.shiva-app .shiva-header .account-button .account-button-label { display: inline !important; }
+.shiva-app .shiva-header .account-button .account-icon-circle { width: 24px !important; min-width: 24px !important; height: 24px !important; }
