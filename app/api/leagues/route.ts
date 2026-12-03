@@ -1,4 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { importEspnLeague } from '../../../lib/league-adapters/espn'
+import { importSleeperLeague } from '../../../lib/league-adapters/sleeper'
+import { espnCookieName, espnCookieOptions, espnCredentials, readEspnCredentials } from '../../../lib/espn-league-cookies'
+import type { SavedLeague } from '../../../lib/types'
 import { supabaseConfig } from '../../../lib/supabase-config'
 
 const accessCookie = 'shiva-access-token'
@@ -41,7 +45,34 @@ export async function GET(request: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 })
     const response = await db('user_leagues?select=id,provider,league_id,season,nickname,team_id,league_name,team_name,league_data,created_at&order=created_at.asc', user.access)
     if (!response.ok) return apiError(response)
-    return NextResponse.json({ leagues: await response.json() })
+    const saved: SavedLeague[] = await response.json()
+    if (request.nextUrl.searchParams.get('live') !== '1') return NextResponse.json({ leagues: saved })
+
+    const leagues = await Promise.all(saved.map(async (row) => {
+      const syncedAt = Date.parse(row.league_data?.syncedAt || '')
+      if (Date.now() - syncedAt < 55000 && row.league_data?.playerPoolAvailable !== false) return row
+      try {
+        const cookie = row.provider === 'espn'
+          ? readEspnCredentials(request.cookies.get(espnCookieName(user.id, row.league_id, row.season))?.value)
+          : null
+        const fresh = row.provider === 'espn'
+          ? await importEspnLeague(row.league_id, row.season, cookie?.swid, cookie?.espnS2)
+          : await importSleeperLeague(row.league_id)
+        const leagueData = {
+          ...fresh,
+          syncedAt: new Date().toISOString(),
+          freeAgents: fresh.playerPoolAvailable === false ? row.league_data?.freeAgents ?? [] : fresh.freeAgents,
+        }
+        await db(`user_leagues?id=eq.${encodeURIComponent(row.id)}`, user.access, {
+            method: 'PATCH',
+            body: JSON.stringify({ league_data: leagueData }),
+        }).catch(() => null)
+        return { ...row, league_data: leagueData }
+      } catch (error) {
+        return { ...row, syncError: error instanceof Error ? error.message : 'League refresh unavailable.' }
+      }
+    }))
+    return NextResponse.json({ leagues })
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'League account service unavailable.' }, { status: 503 })
   }
@@ -69,7 +100,12 @@ export async function POST(request: NextRequest) {
     })
     if (!response.ok) return apiError(response)
     const rows = await response.json()
-    return NextResponse.json({ league: rows?.[0] ?? null })
+    const result = NextResponse.json({ league: rows?.[0] ?? null })
+    const credentials = espnCredentials(body.swid, body.espnS2)
+    if (provider === 'espn' && credentials) {
+      result.cookies.set(espnCookieName(user.id, leagueId, season), JSON.stringify(credentials), espnCookieOptions)
+    }
+    return result
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : 'League account service unavailable.' }, { status: 503 })
   }

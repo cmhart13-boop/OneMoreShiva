@@ -2,6 +2,7 @@ import './globals.css'
 import './homepage.css'
 import './home-refinements.css'
 import './overview-home.css'
+import '@fontsource-variable/inter'
 import './typography.css'
 import './player-ui.css'
 import './player-functional.css'
@@ -25,8 +26,7 @@ import './matchup-live-lineup.css'
 import './account-home-state.css'
 import './home-news-placement.css'
 import './league-analyzer.css'
-import AuthButton from '../components/AuthButton'
-import AccountGreetingSync from '../components/AccountGreetingSync'
+import './shiva-app.css'
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
@@ -104,8 +104,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <style dangerouslySetInnerHTML={{ __html: firstPaintCss }} />
       </head>
       <body style={{ margin: 0, minHeight: '100dvh', background: '#071019', backgroundColor: '#071019', colorScheme: 'dark' }}>
-        <AccountGreetingSync />
-        <div className="global-auth-gate"><AuthButton /></div>
         {children}
       </body>
     </html>

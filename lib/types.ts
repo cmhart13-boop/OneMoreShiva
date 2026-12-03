@@ -10,6 +10,7 @@ export type Player = {
   consensusAdp: number | null
   rank: number
   espnRank?: number | null
+  remainingPoints?: number | null
   projectedPoints?: number | null
   percentOwned?: number | null
   percentStarted?: number | null
@@ -39,7 +40,7 @@ export type Evidence = {
 }
 
 export type LeagueProvider = 'espn' | 'sleeper'
-export type LeagueTeam = { id: string | number; name: string; owners: string[]; wins: number | null; losses: number | null }
+export type LeagueTeam = { id: string | number; name: string; owners: string[]; wins: number | null; losses: number | null; ties?: number | null; pointsFor?: number | null; standingRank?: number | null }
 export type LeagueMatchup = {
   period: number
   homeTeamId: string | number
@@ -66,6 +67,8 @@ export type LeagueRosterRow = {
   projectedPoints?: number | null
 }
 export type FreeAgent = {
+  position?: string
+  projectedPoints?: number | null
   playerId: string
   player: string
   status: string
@@ -75,6 +78,8 @@ export type FreeAgent = {
   percentStarted: number | null
 }
 export type LeagueState = {
+  syncedAt?: string
+  playerPoolAvailable?: boolean
   league: {
     id: string
     provider: LeagueProvider
@@ -92,6 +97,7 @@ export type LeagueState = {
 }
 
 export type SavedLeague = {
+  syncError?: string
   id: string
   provider: LeagueProvider
   league_id: string

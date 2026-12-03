@@ -20,7 +20,7 @@ export async function saveLeague(input: LeagueImportRequest, leagueData: LeagueS
   const team = leagueData.teams.find((item) => String(item.id) === String(teamId)) || leagueData.teams[0] || null
   const response = await fetch('/api/leagues', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({
     provider:input.provider, leagueId:input.leagueId, season:leagueData.league.season || input.season, nickname:input.nickname,
-    teamId:team?.id ?? null, leagueName:leagueData.league.name, teamName:team?.name || null, leagueData,
+    swid:input.swid, espnS2:input.espnS2, teamId:team?.id ?? null, leagueName:leagueData.league.name, teamName:team?.name || null, leagueData,
   }) })
   const data = await response.json()
   if (!response.ok) throw new Error(data.error || 'Unable to save league.')
@@ -37,14 +37,46 @@ export function activateLeague(leagueData: LeagueState, teamId?: string | number
     localStorage.setItem(ACTIVE_TEAM_KEY, String(selected))
   }
   if (savedId) localStorage.setItem(ACTIVE_SAVED_LEAGUE_KEY, savedId)
+  else localStorage.removeItem(ACTIVE_SAVED_LEAGUE_KEY)
   window.dispatchEvent(new CustomEvent('shiva:league-changed', { detail:{ league:leagueData, teamId:selected, savedId:savedId || '' } }))
 }
 
 export async function importSaveActivate(input: LeagueImportRequest) {
   const leagueData = await importLeague(input)
-  const teamId = leagueData.teams[0]?.id ?? null
+  const active = readActiveLeague()
+  const sameLeague = active?.league.league.id === leagueData.league.id
+    && active.league.league.provider === leagueData.league.provider && active.league.league.season === leagueData.league.season
+  const account = await fetch('/api/leagues', { cache:'no-store' }).then(response => response.ok ? response.json() : null)
+  const existing: SavedLeague | undefined = account?.leagues?.find((row: SavedLeague) =>
+    row.provider === input.provider && row.league_id === input.leagueId && row.season === leagueData.league.season)
+  const teamId = existing?.team_id ?? (sameLeague ? active?.teamId : null) ?? leagueData.teams[0]?.id ?? null
   const saved = await saveLeague(input, leagueData, teamId)
   activateLeague(leagueData, saved?.team_id ?? teamId, saved?.id)
   localStorage.removeItem(PENDING_LEAGUE_KEY)
+  window.dispatchEvent(new CustomEvent('shiva:refresh-leagues'))
   return { leagueData, saved }
+}
+
+
+export function readActiveLeague(): { league: LeagueState; teamId: string | null; savedId: string | null } | null {
+  try {
+    const raw = sessionStorage.getItem('shiva-league') || localStorage.getItem(ACTIVE_LEAGUE_KEY)
+    if (!raw) return null
+    return {
+      league: JSON.parse(raw),
+      teamId: sessionStorage.getItem('shiva-team-id') || localStorage.getItem(ACTIVE_TEAM_KEY),
+      savedId: localStorage.getItem(ACTIVE_SAVED_LEAGUE_KEY),
+    }
+  } catch {
+    return null
+  }
+}
+
+export function clearActiveLeague() {
+  sessionStorage.removeItem('shiva-league')
+  sessionStorage.removeItem('shiva-team-id')
+  localStorage.removeItem(ACTIVE_LEAGUE_KEY)
+  localStorage.removeItem(ACTIVE_TEAM_KEY)
+  localStorage.removeItem(ACTIVE_SAVED_LEAGUE_KEY)
+  window.dispatchEvent(new CustomEvent('shiva:league-changed'))
 }

@@ -1,8 +1,9 @@
 'use client'
 
+import { getSession } from '../lib/client-session'
 import { FormEvent, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { activateLeague, importSaveActivate, PENDING_LEAGUE_KEY, type LeagueImportRequest } from '../lib/league-client'
+import { activateLeague, clearActiveLeague, importSaveActivate, PENDING_LEAGUE_KEY, type LeagueImportRequest } from '../lib/league-client'
 import type { LeagueProvider, SavedLeague } from '../lib/types'
 
 type SessionUser = { id: string; email: string; firstName?: string; lastName?: string }
@@ -17,7 +18,6 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [rememberEmail, setRememberEmail] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -31,7 +31,10 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
 
   async function loadLeagues() {
     const response = await fetch('/api/leagues', { cache: 'no-store' })
-    if (!response.ok) return
+    if (!response.ok) {
+      setError('Your league list could not load. Try again.')
+      return
+    }
     const data = await response.json()
     setLeagues(data.leagues || [])
   }
@@ -45,14 +48,27 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       }
     } catch {}
 
-    fetch('/api/auth/session', { cache: 'no-store' })
+    let cancelled = false
+    getSession()
       .then(async (response) => response.ok ? response.json() : null)
       .then((data) => {
+        if (cancelled) return
         const nextUser = data?.user ?? null
         setUser(nextUser)
         if (nextUser) loadLeagues().catch(() => {})
       })
-      .catch(() => setUser(null))
+      .catch(() => {})
+    const sync = (event: Event) => {
+      cancelled = true
+      const nextUser = (event as CustomEvent<SessionUser | null>).detail
+      setUser(nextUser)
+      if (!nextUser) setLeagues([])
+    }
+    window.addEventListener('shiva:auth-changed', sync)
+    return () => {
+      cancelled = true
+      window.removeEventListener('shiva:auth-changed', sync)
+    }
   }, [])
 
   useEffect(() => {
@@ -60,8 +76,8 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
     const requireAuth = (event: Event) => {
       const detail = (event as CustomEvent<LeagueImportRequest>).detail
       if (detail) localStorage.setItem(PENDING_LEAGUE_KEY, JSON.stringify(detail))
-      setMode('signup')
-      setError('Create an account or sign in to save this league. It will continue automatically.')
+      setMode('signin')
+      setError(detail ? 'Sign in to save this league. It will continue automatically.' : '')
       setOpen(true)
     }
     window.addEventListener('shiva:require-auth', requireAuth)
@@ -70,19 +86,25 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy) return
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    const submittedEmail = String(fields.get('email') || email)
+    const password = String(fields.get('password') || '')
     setBusy(true)
     setError('')
     try {
       const response = await fetch(`/api/auth/${mode}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, firstName, lastName }),
+        body: JSON.stringify({ email: submittedEmail, password, firstName, lastName }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Unable to sign in.')
       if (data.user) {
         setUser(data.user)
-        setPassword('')
+        window.dispatchEvent(new CustomEvent('shiva:auth-changed', { detail: data.user }))
+        form.reset()
         try {
           if (rememberEmail) window.localStorage.setItem(REMEMBERED_EMAIL_KEY, String(data.user.email || email).trim().toLowerCase())
           else window.localStorage.removeItem(REMEMBERED_EMAIL_KEY)
@@ -94,16 +116,17 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
           setOpen(false)
         }
         await loadLeagues()
+        setOpen(false)
       } else if (mode === 'signup' && data.confirmationRequired) {
         setMode('signin')
-        setPassword('')
+        form.reset()
         if (rememberEmail) {
           try { window.localStorage.setItem(REMEMBERED_EMAIL_KEY, email.trim().toLowerCase()) } catch {}
         }
         setError('Account created. Check your email to confirm it, then sign in.')
       } else if (mode === 'signup') {
         setMode('signin')
-        setPassword('')
+        form.reset()
         setError('Account created. You can sign in now.')
       }
     } catch (err) {
@@ -116,14 +139,16 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
   async function signOut() {
     setBusy(true)
     try {
-      await fetch('/api/auth/signout', { method: 'POST' })
+      const response = await fetch('/api/auth/signout', { method: 'POST' })
+      if (!response.ok) throw new Error('Unable to sign out. Try again.')
       setUser(null)
       setLeagues([])
       setOpen(false)
-      try {
-        window.sessionStorage.removeItem('shiva-league')
-        window.sessionStorage.removeItem('shiva-team-id')
-      } catch {}
+      localStorage.removeItem(PENDING_LEAGUE_KEY)
+      clearActiveLeague()
+      window.dispatchEvent(new CustomEvent('shiva:auth-changed', { detail: null }))
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Unable to sign out.')
     } finally {
       setBusy(false)
     }
@@ -142,7 +167,6 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       setEspnS2('')
       await loadLeagues()
       setOpen(false)
-      window.location.reload()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to add league.')
     } finally {
@@ -154,7 +178,7 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
     setBusy(true)
     setError('')
     try {
-      if (league.league_data) activateLeague(league.league_data, league.team_id)
+      if (league.league_data) activateLeague(league.league_data, league.team_id, league.id)
       else await importSaveActivate({ provider:league.provider || 'espn', leagueId:league.league_id, season:league.season })
       setOpen(false)
     } catch (err) {
@@ -171,6 +195,8 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       const response = await fetch(`/api/leagues?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Unable to remove league.')
+      if (localStorage.getItem('shiva-active-saved-league-id') === id) clearActiveLeague()
+      window.dispatchEvent(new CustomEvent('shiva:refresh-leagues'))
       await loadLeagues()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to remove league.')
@@ -220,8 +246,8 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
             <label>Provider<select value={provider} onChange={(event) => setProvider(event.target.value as LeagueProvider)}><option value="espn">ESPN</option><option value="sleeper">Sleeper</option></select></label>
             <div className="account-form-grid"><label>League ID<input inputMode="numeric" required value={leagueId} onChange={(event) => setLeagueId(event.target.value)} placeholder={provider === 'sleeper' ? 'Sleeper league ID' : 'ESPN league ID'} /></label><label>Season<input inputMode="numeric" required value={season} onChange={(event) => setSeason(Number(event.target.value))} /></label></div>
             <label>Nickname <span className="optional">optional</span><input value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="Shiva 2.0" /></label>
-            {provider === 'espn' && <details className="account-private"><summary>Private ESPN league</summary><label>SWID<input type="password" value={swid} onChange={(event) => setSwid(event.target.value)} /></label><label>espn_s2<input type="password" value={espnS2} onChange={(event) => setEspnS2(event.target.value)} /></label><p>Used only to connect this session. Shiva does not save these credentials.</p></details>}
-            {error && <p className="account-error">{error}</p>}
+            {provider === 'espn' && <details className="account-private"><summary>Private ESPN league</summary><label>SWID<input type="password" value={swid} onChange={(event) => setSwid(event.target.value)} /></label><label>espn_s2<input type="password" value={espnS2} onChange={(event) => setEspnS2(event.target.value)} /></label><p>Saved in this browser for automatic ESPN refresh. Reconnect on a new device.</p></details>}
+            {error && <p className="account-error" role="status">{error}</p>}
             <button type="submit" className="account-submit" disabled={busy}>{busy ? 'Working…' : 'Add League'}</button>
           </form>
           <button type="button" className="account-signout" disabled={busy} onClick={signOut}>Sign Out</button>
@@ -233,10 +259,10 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
           <form className="account-form" onSubmit={submit}>
             {mode === 'signin' && email ? <p className="account-returning">Welcome back — your email is remembered.</p> : null}
             {mode === 'signup' ? <div className="account-name-grid"><label>First name<input type="text" autoComplete="given-name" required value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Last name<input type="text" autoComplete="family-name" required value={lastName} onChange={(event) => setLastName(event.target.value)} /></label></div> : null}
-            <label>Email<input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+            <label>Email<input name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
             <label className="account-remember"><input type="checkbox" checked={rememberEmail} onChange={(event) => setRememberEmail(event.target.checked)} />Remember me on this device</label>
-            <label>Password<input type="password" minLength={8} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-            {error && <p className="account-error">{error}</p>}
+            <label>Password<input key={mode} name="password" type="password" minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required /></label>
+            {error && <p className="account-error" role="status">{error}</p>}
             <button type="submit" className="account-submit" disabled={busy}>{busy ? 'Working…' : mode === 'signin' ? 'Sign In' : 'Create Account'}</button>
           </form>
         </>}

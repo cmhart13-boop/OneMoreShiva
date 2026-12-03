@@ -6,7 +6,9 @@ export async function GET(request: NextRequest) {
   try {
     const weekParam = Number(request.nextUrl.searchParams.get('week') || 0)
     const week = Number.isFinite(weekParam) && weekParam > 0 ? weekParam : 0
-    const query = week ? `?week=${encodeURIComponent(String(week))}&seasontype=2` : ''
+    const season = Number(request.nextUrl.searchParams.get('season'))
+    const date = season >= 2000 && Number.isInteger(season) ? `&dates=${season}` : ''
+    const query = week ? `?week=${week}&seasontype=2${date}` : ''
     const response = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard${query}`, {
       next: { revalidate: 180 },
       headers: { 'User-Agent': 'Mozilla/5.0 (One More Shiva)' },
@@ -32,7 +34,7 @@ export async function GET(request: NextRequest) {
         })),
       }
     })
-    return NextResponse.json({ games, week:week || null })
+    return NextResponse.json({ games, week:week || data.week?.number || null })
   } catch (error) {
     return NextResponse.json({ games: [], error: error instanceof Error ? error.message : 'Scoreboard unavailable.' }, { status: 502 })
   }

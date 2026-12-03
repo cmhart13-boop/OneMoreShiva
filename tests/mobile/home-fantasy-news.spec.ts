@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('ESPN fantasy news renders as four stacked rows below locked dashboard',async({page})=>{
+test('ESPN fantasy news renders as four stacked rows below the dashboard',async({page})=>{
   await page.route('**/api/auth/session',route=>route.fulfill({status:401,contentType:'application/json',body:'{}'}))
   await page.route('**/api/leagues',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[]})}))
   await page.route('**/api/scoreboard*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({games:[]})}))
@@ -24,7 +24,7 @@ test('ESPN fantasy news renders as four stacked rows below locked dashboard',asy
   await expect(keyPlayers).toBeVisible()
   await expect(news).toBeVisible()
   await expect(page.locator('.og-snapshots .og-fantasy-news')).toHaveCount(0)
-  await expect(page.locator('.og-home > .og-snapshots + .og-fantasy-news')).toHaveCount(1)
+  await expect(page.locator('.og-home > .og-fantasy-news')).toHaveCount(1)
 
   const rows=news.locator('.og-fantasy-news-row')
   await expect(rows).toHaveCount(4)
@@ -40,8 +40,12 @@ test('ESPN fantasy news renders as four stacked rows below locked dashboard',asy
   const keyBox=await keyPlayers.boundingBox()
   const newsBox=await news.boundingBox()
   expect(matchupBox).not.toBeNull();expect(keyBox).not.toBeNull();expect(newsBox).not.toBeNull()
-  expect(Math.abs(matchupBox!.y-keyBox!.y)).toBeLessThan(4)
-  expect(matchupBox!.x+matchupBox!.width).toBeLessThanOrEqual(keyBox!.x+2)
+  if (await page.evaluate(() => innerWidth >= 700)) {
+    expect(Math.abs(matchupBox!.y-keyBox!.y)).toBeLessThan(4)
+    expect(matchupBox!.x+matchupBox!.width).toBeLessThanOrEqual(keyBox!.x+2)
+  } else {
+    expect(keyBox!.y).toBeGreaterThan(matchupBox!.y+matchupBox!.height)
+  }
   const lockedCardsBottom=Math.max(matchupBox!.y+matchupBox!.height,keyBox!.y+keyBox!.height)
   expect(newsBox!.y).toBeGreaterThanOrEqual(lockedCardsBottom+8)
   for(let i=1;i<4;i++){

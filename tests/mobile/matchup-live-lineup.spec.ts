@@ -19,48 +19,36 @@ function league(qbStarter:'Old Quarterback'|'New Quarterback'){
   }
 }
 
-test('My Matchup keeps helmets separated and refreshes ESPN starting lineup on focus',async({page})=>{
-  const stale=league('Old Quarterback')
-  const fresh=league('New Quarterback')
-  let returnFresh=false
-  const importBodies:any[]=[]
+test('league refresh updates standings and the starting lineup from any tab', async ({page}) => {
+  const stale = league('Old Quarterback')
+  const fresh = league('New Quarterback')
+  fresh.teams[0].wins = 1
+  let returnFresh = false
+  let refreshes = 0
 
-  await page.addInitScript(({league})=>{sessionStorage.setItem('shiva-league',JSON.stringify(league));sessionStorage.setItem('shiva-team-id','1')},{league:stale})
-  await page.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u1',email:'owner@example.com'}})}))
-  await page.route('**/api/leagues',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'espn',league_id:'12345',season:2026,team_id:'1',league_name:'Shiva One',team_name:'My Selected Team',league_data:stale}]})}))
-  await page.route('**/api/league-import',async route=>{importBodies.push(route.request().postDataJSON());await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(returnFresh?fresh:stale)})})
-  await page.route('**/api/scoreboard*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({games:[]})}))
-  await page.route('**/api/defense-matchups*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({baselineSeason:2025,methodology:'test',source:'test',defenses:{}})}))
-  await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[
-    {id:'old',espnId:'old',name:'Old Quarterback',team:'ATL',pos:'QB',rank:20,percentStarted:55,projectedPoints:17},
-    {id:'new',espnId:'new',name:'New Quarterback',team:'BUF',pos:'QB',rank:18,percentStarted:56,projectedPoints:18},
-    {id:'rb',espnId:'rb',name:'Starting Runner',team:'KC',pos:'RB',rank:10,percentStarted:80,projectedPoints:15},
-    {id:'wr',espnId:'wr',name:'Starting Receiver',team:'DET',pos:'WR',rank:9,percentStarted:82,projectedPoints:16},
-    {id:'te',espnId:'te',name:'Starting Tight End',team:'LV',pos:'TE',rank:15,percentStarted:70,projectedPoints:11}
-  ]})}))
-  await page.route('https://a.espncdn.com/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mNk+M/wHwAF/gL+NqFrWQAAAABJRU5ErkJggg==','base64')}))
-
-  await page.goto('/',{waitUntil:'networkidle'})
-  const matchup=page.locator('.og-my-matchup').first()
-  const lineup=matchup.locator('.og-starting-lineup')
-  await expect(lineup).toBeVisible()
-  await expect(lineup.getByText('Old Quarterback',{exact:true})).toBeVisible()
-  await expect(lineup.getByText('New Quarterback',{exact:true})).toHaveCount(0)
-  await expect(lineup.getByText('Starting Runner',{exact:true})).toBeVisible()
-  await expect(matchup.getByText('ESPN synced live',{exact:true})).toBeVisible()
-
-  const left=await matchup.locator('.live-helmet.left').boundingBox()
-  const versus=await matchup.locator('.og-helmet-clash>i').boundingBox()
-  const right=await matchup.locator('.live-helmet.right').boundingBox()
-  expect(left).not.toBeNull();expect(versus).not.toBeNull();expect(right).not.toBeNull()
-  expect(left!.x+left!.width).toBeLessThan(versus!.x)
-  expect(versus!.x+versus!.width).toBeLessThan(right!.x)
-  expect(left!.width).toBeLessThanOrEqual(63.5)
-  expect(right!.width).toBeLessThanOrEqual(63.5)
-
-  returnFresh=true
-  await page.evaluate(()=>window.dispatchEvent(new Event('focus')))
-  await expect(lineup.getByText('New Quarterback',{exact:true})).toBeVisible()
-  await expect(lineup.getByText('Old Quarterback',{exact:true})).toHaveCount(0)
-  expect(importBodies.some(body=>body?.provider==='espn'&&body?.leagueId==='12345'&&body?.season===2026)).toBeTruthy()
+  await page.route('**/api/auth/session', route => route.fulfill({json:{user:{id:'u1',email:'owner@example.com'}}}))
+  await page.route('**/api/leagues*', route => {
+    const live = new URL(route.request().url()).searchParams.has('live')
+    if (live) refreshes++
+    return route.fulfill({json:{leagues:[{
+      id:'saved',provider:'espn',league_id:'12345',season:2026,team_id:'1',league_name:'Shiva One',
+      league_data:live && returnFresh ? fresh : stale,
+    }]}})
+  })
+  await page.route('**/api/scoreboard*', route => route.fulfill({json:{games:[]}}))
+  await page.route('**/api/defense-matchups*', route => route.fulfill({json:{defenses:{}}}))
+  await page.route('**/api/rankings*', route => route.fulfill({json:{players:[]}}))
+  await page.goto('/')
+  await page.getByRole('button',{name:'View Matchup ›'}).click()
+  await expect(page.getByRole('button',{name:/Old Quarterback/})).toBeVisible()
+  await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Leagues'}).click()
+  await expect(page.getByRole('heading',{name:'League Standings'})).toBeVisible()
+  returnFresh = true
+  await page.getByRole('button',{name:'Refresh standings'}).click()
+  await expect(page.locator('.standing-row.mine')).toContainText('1-0')
+  await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'My Team'}).click()
+  await page.getByRole('button',{name:'Matchup',exact:true}).click()
+  await expect(page.getByRole('button',{name:/New Quarterback/})).toBeVisible()
+  await expect(page.getByRole('button',{name:/Old Quarterback/})).toHaveCount(0)
+  expect(refreshes).toBeGreaterThanOrEqual(2)
 })

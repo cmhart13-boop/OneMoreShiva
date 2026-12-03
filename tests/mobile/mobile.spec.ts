@@ -8,33 +8,26 @@ async function assertMobileShell(page:any){
   const bg=await body.evaluate((el:HTMLElement)=>getComputedStyle(el).backgroundColor);expect(bg).not.toBe('rgb(255, 255, 255)')
 }
 
-async function assertApprovedHome(page:any){
-  const sections=await page.locator('.og-home').evaluate((home:HTMLElement)=>Array.from(home.children).map(child=>child.className))
-  expect(sections).toEqual(['live-hero','og-home-ask','og-shortcuts','og-snapshots','og-fantasy-news'])
-  const hero=page.locator('.live-hero');await expect(hero).toBeVisible();await expect(hero.locator('.live-hero-wordmark')).toContainText('Shiva');await expect(hero.locator('.live-hero-wordmark')).toContainText('FANTASY IQ');await expect(hero.locator('.live-hero-logo-mark img')).toBeVisible();await expect(hero.getByRole('button',{name:'Notifications',exact:true})).toHaveCount(0);await expect(hero.locator('.live-profile')).toBeVisible();await expect(hero.locator('.live-week')).toHaveCount(0);await expect(hero).not.toContainText('WEEK')
-  const viewportWidth=await page.evaluate(()=>window.innerWidth);await expect(hero).toHaveCSS('height',viewportWidth>=700?'154px':'111px')
-  const heroBox=await hero.boundingBox();const wordmarkBox=await hero.locator('.live-hero-wordmark').boundingBox();expect(heroBox).not.toBeNull();expect(wordmarkBox).not.toBeNull();expect(wordmarkBox!.x-heroBox!.x).toBeLessThanOrEqual(10)
-  const stadium=await hero.locator('.live-hero-stadium').evaluate((el:HTMLElement)=>getComputedStyle(el).backgroundImage);expect(stadium).toContain('hero-approved-clean.webp')
-  await expect(page.locator('.og-league-strip')).toHaveCount(0)
-  const ask=page.locator('.og-home-ask');await expect(ask).toBeVisible();await expect(ask.getByRole('heading',{name:'Ask Shiva',exact:true})).toBeVisible();await expect(ask.locator('.og-home-ask-title img')).toBeVisible();await expect(ask.getByRole('button',{name:'This League',exact:true})).toBeVisible();await expect(ask.getByRole('button',{name:'All My Leagues',exact:true})).toBeVisible();await expect(ask.getByLabel('Ask Shiva home question')).toBeVisible();await expect(ask.getByLabel('Ask Shiva home question')).toHaveValue('');await expect(ask.getByLabel('Ask Shiva home question')).toHaveAttribute('placeholder','Ask Shiva a question…');await expect(ask.getByText('SHIVA SAYS',{exact:true})).toHaveCount(0);await expect(ask.getByRole('button',{name:'Clear home question',exact:true})).toHaveCount(0)
-  await expect(page.locator('.og-shortcuts button')).toHaveCount(6)
-  for(const label of ['Start / Sit','Waivers','Trade Analyzer','Draft Guide','Power Rankings','Draft Grade'])await expect(page.locator('.og-shortcuts').getByRole('button',{name:new RegExp(`^${label}`)})).toBeVisible()
-  const tileOverflow=await page.locator('.og-shortcuts button').evaluateAll((buttons:HTMLElement[])=>buttons.map(button=>button.scrollWidth>button.clientWidth+1));expect(tileOverflow).not.toContain(true)
-  const dashboard=page.locator('.og-snapshot-page').first();await expect(dashboard.locator('.og-snapshot-card')).toHaveCount(2);await expect(dashboard.locator('.live-helmet')).toHaveCount(2)
-  await expect(dashboard.getByRole('button',{name:'Connect League',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:/Connect (your )?league/i})).toHaveCount(1)
-  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.waitForTimeout(50);const cardBox=await dashboard.locator('.og-snapshot-card').first().boundingBox();const newsBox=await page.locator('.og-fantasy-news').boundingBox();const navBox=await page.locator('.og-bottom').boundingBox();expect(cardBox).not.toBeNull();expect(newsBox).not.toBeNull();expect(navBox).not.toBeNull();expect(cardBox!.height).toBeGreaterThanOrEqual(260);expect(newsBox!.y+newsBox!.height).toBeLessThanOrEqual(navBox!.y+1)
-  await expect(dashboard.locator('.live-helmet.left img')).toHaveAttribute('src',/helmet-gold-3d/);await expect(dashboard.locator('.live-helmet.right img')).toHaveAttribute('src',/helmet-red-3d/)
-  const labels=await dashboard.locator('.og-snapshot-card > header > b').allTextContents();expect(labels).toEqual(['My Matchup','Key Players']);await expect(dashboard.getByText('My League',{exact:true})).toHaveCount(0);const keyRows=dashboard.locator('.og-key-list>div');await expect(keyRows).toHaveCount(5);await expect(dashboard.getByText('CONSIDER',{exact:true})).toHaveCount(0);for(let i=0;i<5;i++){const row=keyRows.nth(i);await expect(row.locator('em')).toHaveText(/^(START|SIT)$/);const state=await row.getAttribute('data-recommendation');expect(['start','sit']).toContain(state);await expect(row).toHaveClass(new RegExp(`\\b${state}\\b`))}
-  await expect(ask.getByRole('heading',{name:'Ask Shiva',exact:true})).toHaveCSS('font-size','26px');await expect(page.locator('.og-shortcut-copy b').first()).toHaveCSS('font-size','10.4px');await expect(page.locator('.og-shortcuts button').first()).toHaveCSS('height','54px');await expect(dashboard.locator('.og-snapshot-card > header > b').first()).toHaveCSS('font-size','14px');await expect(page.locator('.og-bottom button span').first()).toHaveCSS('font-size','11.05px')
-  for(const label of ['Home','My Team','Leagues','News','More'])await expect(page.locator('.og-bottom').getByRole('button',{name:label,exact:true})).toBeVisible()
+async function assertHome(page:any){
+  await expect(page.locator('.shiva-header')).toContainText('Fantasy IQ')
+  const dashboard = page.getByRole('region', {name:'League dashboard'})
+  await expect(dashboard.getByRole('heading',{name:'My Matchup'})).toBeVisible()
+  await expect(dashboard.getByRole('heading',{name:'Key Players'})).toBeVisible()
+  await expect(dashboard.getByRole('button',{name:'Connect League'})).toBeVisible()
+  const features = page.getByRole('navigation',{name:'Shiva features'})
+  for (const label of ['Start / Sit','Waivers','Trade Analyzer','Draft Guide','Power Rankings','Draft Grade']) {
+    await expect(features.getByRole('button',{name:label,exact:true})).toBeVisible()
+  }
+  await expect(page.getByRole('heading',{name:'Ask Shiva',exact:true})).toBeVisible()
+  await expect(page.getByLabel('Ask Shiva home question')).toBeVisible()
 }
 
-test('approved Shiva home is real interactive UI and matches mobile shell',async({page})=>{
+test('Shiva home exposes league tools and account controls in the mobile shell',async({page})=>{
   const consoleErrors:string[]=[];const pageErrors:string[]=[]
   page.on('console',msg=>{if(msg.type()==='error')consoleErrors.push(msg.text())});page.on('pageerror',err=>pageErrors.push(err.message))
   await page.route('**/api/auth/session',route=>route.fulfill({status:401,contentType:'application/json',body:'{}'}))
   await page.route('https://a.espncdn.com/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mNk+M/wHwAF/gL+NqFrWQAAAABJRU5ErkJggg==','base64')}))
-  await page.route('**/api/leagues',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[]})}))
+  await page.route('**/api/leagues*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[]})}))
   await page.route('**/api/scoreboard*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({games:[]})}))
   await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[
     {id:'1',espnId:'1',name:'Alpha Runner',team:'ATL',pos:'RB',rank:1,percentStarted:92,projectedPoints:20},
@@ -43,7 +36,7 @@ test('approved Shiva home is real interactive UI and matches mobile shell',async
     {id:'4',espnId:'4',name:'Delta Flex',team:'DET',pos:'WR',rank:4,percentStarted:41,projectedPoints:13},
     {id:'5',espnId:'5',name:'Echo Back',team:'LV',pos:'RB',rank:5,percentStarted:10,projectedPoints:8,injuryStatus:'OUT'},
   ]})}))
-  await page.goto('/',{waitUntil:'networkidle'});await expect(page.locator('.spec-shell')).toBeVisible();await assertMobileShell(page);await assertApprovedHome(page);await page.screenshot({path:'test-results/mobile-home.png',fullPage:true})
+  await page.goto('/',{waitUntil:'networkidle'});await expect(page.locator('.spec-shell')).toBeVisible();await assertMobileShell(page);await assertHome(page);await page.screenshot({path:'test-results/mobile-home.png',fullPage:true})
   await heroAuthIsViewportSafe(page)
   await page.locator('.og-bottom').getByRole('button',{name:'My Team',exact:true}).click();await assertMobileShell(page)
   await page.locator('.og-bottom').getByRole('button',{name:'Leagues',exact:true}).click();await assertMobileShell(page)
@@ -69,7 +62,7 @@ test('selected league team drives personalized Key Players and roster start sit'
   ],freeAgents:[],matchups:[{period:1,homeTeamId:'1',awayTeamId:'2',homeScore:null,awayScore:null,homeProjected:72,awayProjected:85}]}
   await page.addInitScript(({league})=>{sessionStorage.setItem('shiva-league',JSON.stringify(league));sessionStorage.setItem('shiva-team-id','1')},{league:leagueData})
   await page.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u1',email:'owner@example.com'}})}))
-  await page.route('**/api/leagues',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'espn',league_id:'12345',season:2026,team_id:'1',league_name:'Shiva One',team_name:'My Selected Team',league_data:leagueData}]})}))
+  await page.route('**/api/leagues*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'espn',league_id:'12345',season:2026,team_id:'1',league_name:'Shiva One',team_name:'My Selected Team',league_data:leagueData}]})}))
   await page.route('**/api/scoreboard*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({games:[{id:'g1',name:'ATL at CAR',date:'',status:'',teams:[{abbreviation:'ATL',homeAway:'away'},{abbreviation:'CAR',homeAway:'home'}]},{id:'g2',name:'BUF vs NYJ',date:'',status:'',teams:[{abbreviation:'BUF',homeAway:'home'},{abbreviation:'NYJ',homeAway:'away'}]}]})}))
   await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[
     {id:'a',espnId:'a',name:'Starter Back',team:'ATL',pos:'RB',rank:50,percentStarted:70,projectedPoints:8},
@@ -106,9 +99,9 @@ test('league auth stays inline, in viewport, and resumes the saved import',async
   await page.route('**/api/auth/signin',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u1',email:'owner@example.com',firstName:'Chris'}})}))
   await page.route('**/api/league-import',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(leagueData)}))
   await page.route('**/api/leagues*',async route=>{if(route.request().method()==='POST')await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{id:'saved',provider:'espn',league_id:'12345',season:2026,team_id:'1',league_data:leagueData}})});else await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[]})})})
-  await page.goto('/',{waitUntil:'networkidle'});await page.locator('.og-bottom').getByRole('button',{name:'Leagues',exact:true}).click();await page.getByLabel('League ID').fill('12345');await page.getByRole('button',{name:'Go',exact:true}).click()
+  await page.goto('/',{waitUntil:'networkidle'});await page.locator('.og-bottom').getByRole('button',{name:'Leagues',exact:true}).click();await page.getByRole('button',{name:'Add League',exact:true}).click();await page.getByLabel('League ID').fill('12345');await page.getByRole('button',{name:'Go',exact:true}).click()
   const dialog=page.getByRole('dialog',{name:'Shiva account'});await expect(dialog).toHaveCount(1);await dialog.getByRole('button',{name:'Close',exact:true}).click();const inline=page.getByRole('button',{name:'Sign Up / Sign In',exact:true});await expect(inline).toBeVisible();await inline.click();await expect(dialog).toHaveCount(1)
-  await dialog.getByRole('button',{name:'Sign In',exact:true}).click();await dialog.getByLabel('Email').fill('owner@example.com');await dialog.getByLabel('Password').fill('password123');await dialog.getByRole('button',{name:'Sign In',exact:true}).last().click();await expect(dialog).toHaveCount(0)
+  await dialog.getByRole('button',{name:'Sign In',exact:true}).first().click();await dialog.getByLabel('Email').fill('owner@example.com');await dialog.getByLabel('Password').fill('password123');await dialog.getByRole('button',{name:'Sign In',exact:true}).last().click();await expect(dialog).toHaveCount(0)
   await expect.poll(()=>page.evaluate(()=>Boolean(sessionStorage.getItem('shiva-league')))).toBe(true);expect(await page.evaluate(()=>localStorage.getItem('shiva-pending-league-import'))).toBeNull()
 })
 
