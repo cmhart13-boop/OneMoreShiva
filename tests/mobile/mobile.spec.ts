@@ -15,14 +15,11 @@ async function assertMobileShell(page:any){
 async function assertHome(page:any){
   await expect(page.locator('.shiva-header')).toContainText('Fantasy IQ')
   const dashboard = page.getByRole('region', {name:'League dashboard'})
-  await expect(dashboard.getByRole('heading',{name:'My Matchup'})).toBeVisible()
+  await expect(dashboard.getByRole('heading',{name:'My Teams'})).toBeVisible()
   await dashboard.getByText('Player insights', {exact:true}).click()
   await expect(dashboard.getByRole('heading',{name:'Key Players'})).toBeVisible()
   await expect(dashboard.getByRole('button',{name:'Connect League'})).toBeVisible()
-  const features = page.getByRole('navigation',{name:'Shiva features'})
-  for (const label of ['Start / Sit','Waivers','Trade Analyzer','Draft Guide','Power Rankings','Draft Grade']) {
-    await expect(features.getByRole('button',{name:label,exact:true})).toBeVisible()
-  }
+  await expect(page.getByRole('button',{name:'Shiva Assist',exact:true})).toHaveCount(0)
   await expect(page.getByRole('heading',{name:'Ask Shiva',exact:true})).toBeVisible()
   await expect(page.getByLabel('Ask Shiva home question')).toBeVisible()
 }
@@ -42,10 +39,24 @@ test('Shiva home exposes league tools and account controls in the mobile shell',
     {id:'5',espnId:'5',name:'Echo Back',team:'LV',pos:'RB',rank:5,percentStarted:10,projectedPoints:8,injuryStatus:'OUT'},
   ]})}))
   await page.goto('/',{waitUntil:'domcontentloaded'});await expect(page.locator('.spec-shell')).toBeVisible();await assertMobileShell(page);await assertHome(page);await page.screenshot({path:'test-results/mobile-home.png',fullPage:true})
+  const shellTheme = () => page.locator('.shiva-app').evaluate(shell =>
+    [shell, shell.querySelector('.shiva-header')!, shell.querySelector('.shiva-nav')!]
+      .map(element => getComputedStyle(element).backgroundColor))
+  const homeTheme = await shellTheme()
   await heroAuthIsViewportSafe(page)
-  await page.locator('.og-bottom').getByRole('button',{name:'My Team',exact:true}).click();await assertMobileShell(page)
-  await page.locator('.og-bottom').getByRole('button',{name:'Leagues',exact:true}).click();await assertMobileShell(page)
-  await page.locator('.og-bottom').getByRole('button',{name:'More',exact:true}).click();await assertMobileShell(page);await expect(page.getByRole('heading',{name:'More Shiva',exact:true})).toBeVisible()
+  await page.locator('.og-bottom').getByRole('button',{name:'My Team',exact:true}).click()
+  await assertMobileShell(page)
+  expect(await shellTheme()).toEqual(homeTheme)
+  await page.getByRole('button',{name:'Players',exact:true}).click()
+  expect(await shellTheme()).toEqual(homeTheme)
+  await page.locator('.og-bottom').getByRole('button',{name:'Leagues',exact:true}).click()
+  expect(await shellTheme()).toEqual(homeTheme)
+  await page.locator('.og-bottom').getByRole('button',{name:'More',exact:true}).click()
+  const features = page.getByRole('navigation',{name:'Shiva tools'})
+  for (const label of ['Shiva Assist','Start / Sit','Waivers','Trade Analyzer','Draft Guide','Power Rankings','Draft Grade']) {
+    await expect(features.getByRole('button',{name:label,exact:true})).toBeVisible()
+  }
+  await assertMobileShell(page)
   expect(pageErrors).toEqual([]);expect(consoleErrors.filter(m=>!/Failed to load resource|ERR_NETWORK_ACCESS_DENIED/.test(m))).toEqual([])
 })
 
@@ -118,7 +129,7 @@ test('Add League sign-in dialog fits the viewport and closes cleanly', async ({p
 })
 
 test('Guide remains native and expandable',async({page})=>{
-  await page.goto('/',{waitUntil:'domcontentloaded'});await page.locator('.og-shortcuts').getByRole('button',{name:/^Draft Guide/}).click();await expect(page.getByRole('heading',{level:1,name:'Shiva’s Draft Guide',exact:true})).toBeVisible();await expect(page.locator('iframe')).toHaveCount(0);await expect(page.getByRole('link',{name:/Full Draft Guide PDF/i})).toBeVisible();const topics=page.locator('.guide-topic-pills');await topics.getByRole('button',{name:'Charts',exact:true}).click();await expect(page.getByRole('heading',{level:1,name:'Charts',exact:true})).toBeVisible();await expect(page.locator('.guide-chart-image-button img')).toHaveCount(6)
+  await page.goto('/',{waitUntil:'domcontentloaded'});await page.getByRole('button',{name:'More',exact:true}).click();await page.getByRole('button',{name:'Draft Guide',exact:true}).click();await expect(page.getByRole('heading',{level:1,name:'Shiva’s Draft Guide',exact:true})).toBeVisible();await expect(page.locator('iframe')).toHaveCount(0);await expect(page.getByRole('link',{name:/Full Draft Guide PDF/i})).toBeVisible();const topics=page.locator('.guide-topic-pills');await topics.getByRole('button',{name:'Charts',exact:true}).click();await expect(page.getByRole('heading',{level:1,name:'Charts',exact:true})).toBeVisible();await expect(page.locator('.guide-chart-image-button img')).toHaveCount(6)
 })
 
 test('live football APIs return usable data and article links',async({request})=>{

@@ -1,39 +1,13 @@
-.shiva-app.shiva-team-screen {
-  --paper: #0d0e10;
-  --ink: #c6c5c0;
-  --muted: #9ea1a8;
-  --roster-header: #0d0e10;
-  --roster-row: #191a1c;
-  --roster-row-alt: #212224;
-  --roster-divider: #2e3036;
-  --roster-name: #efca83;
-}
-
-.shiva-team-screen .shiva-header {
-  background: var(--roster-header);
-  padding-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
-}
-
-.shiva-team-screen .shiva-header-inner {
-  height: 48px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-}
-
-.shiva-team-screen .shiva-brand { justify-self: start; min-width: 44px; }
-.shiva-team-screen .shiva-header .shiva-brand .shiva-mark { width: 29px; height: 45px; }
-.shiva-team-screen .shiva-header .live-profile { justify-self: end; min-width: 0; }
-.shiva-team-screen .shiva-header .live-profile .account-button-label { display: none !important; }
-
-.shiva-team-title {
-  margin: 0;
-  font-size: 19px;
-  line-height: 1.2;
-  font-weight: 760;
+.team-roster {
+  --roster-header: var(--paper);
+  --roster-row: var(--surface);
+  --roster-row-alt: var(--field);
+  --roster-divider: var(--line);
+  --roster-name: var(--ink);
 }
 
 .shiva-app.shiva-team-screen .og-content.spec-content.shiva-content { padding-top: 0 !important; }
-.shiva-team-screen .shiva-league-tabs { background: var(--roster-header); }
+.shiva-team-screen .shiva-league-tabs { background: var(--paper); }
 .shiva-team-screen .shiva-league-tabs button { min-height: 44px; font-size: 13px; }
 
 .team-roster {
@@ -163,7 +137,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--roster-header);
+  background: var(--paper);
   color: var(--muted);
   border-bottom: 1px solid var(--roster-divider);
 }
@@ -241,7 +215,7 @@
     top: 0;
     z-index: 12;
     border-bottom: 0;
-    background: var(--roster-header);
+    background: var(--paper);
   }
   .shiva-app.shiva-roster-screen .shiva-header-inner { height: 48px; }
   .shiva-app.shiva-roster-screen .shiva-league-tabs {
@@ -266,14 +240,7 @@
   .shiva-app.shiva-team-screen .shiva-page { gap: 0; }
   .shiva-team-screen .shiva-page > .shiva-note,
   .shiva-team-screen .shiva-page > .empty-state { margin: 8px 12px; }
-  .shiva-app.shiva-team-screen .shiva-nav.og-bottom.spec-bottom {
-    height: calc(49px + env(safe-area-inset-bottom)) !important;
-    padding-block: 2px calc(2px + env(safe-area-inset-bottom)) !important;
-    background: var(--roster-header) !important;
-  }
-  .shiva-app.shiva-team-screen .shiva-nav.og-bottom.spec-bottom button { min-height: 44px !important; gap: 2px !important; }
-  .shiva-team-screen .shiva-nav .og-icon { width: 18px !important; height: 18px !important; }
-  .shiva-team-screen .shiva-nav button > span { font-size: 10px !important; }
+
 }
 
 @media (hover: hover) {

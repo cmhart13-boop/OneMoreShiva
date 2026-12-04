@@ -11,6 +11,8 @@ const sleeper = normalizeSleeperLeague({
 })
 const sleeperTwo = { ...sleeper, league:{ ...sleeper.league, id:'sl-2', name:'Second League' }, teams:[{ ...sleeper.teams[0], id:'2', name:'Second Team' }], roster:sleeper.roster.map((row) => ({ ...row, teamId:'2', team:'Second Team' })) }
 
+const sleeperThree = { ...sleeperTwo, league: { ...sleeperTwo.league, id:'sl-3', name:'Third League' } }
+
 async function openTeam(page:any){await page.locator('.og-bottom').getByRole('button',{name:'My Team',exact:true}).click();await expect(page.getByText(/My Team|Lineup/i).first()).toBeVisible()}
 
 test('provider adapters normalize ESPN and Sleeper into the same league model',()=>{
@@ -59,8 +61,9 @@ test('welcome, choose teams, swipe through leagues and restore sign-in on reopen
   })
   await page.route('**/api/league-import', route => {
     imports++
-    return route.fulfill({json:route.request().postDataJSON().leagueId === 'sl-1'
-      ? { ...sleeper, teams: [{...sleeper.teams[0], id:'9', name:'Someone Else'}, ...sleeper.teams] } : sleeperTwo})
+    const id = route.request().postDataJSON().leagueId
+    const first = { ...sleeper, teams: [{...sleeper.teams[0], id:'9', name:'Someone Else'}, ...sleeper.teams] }
+    return route.fulfill({json: id === 'sl-1' ? first : id === 'sl-2' ? sleeperTwo : sleeperThree})
   })
   await page.route('**/api/rankings*', route => route.fulfill({json:{players:[]}}))
   await page.route('**/api/news*', route => route.fulfill({json:{articles:[]}}))
@@ -97,15 +100,21 @@ test('welcome, choose teams, swipe through leagues and restore sign-in on reopen
   await expect(welcome).toHaveCount(0)
   await page.getByRole('button', {name:'Connect League'}).click()
   await addLeague('sl-1','1')
-  await page.locator('.shiva-team-carousel').getByRole('button', {name:/Add League/}).click()
+  await page.getByRole('button', {name:/Add League/}).click()
   await expect(dialog.getByLabel('Password')).toHaveCount(0)
   await addLeague('sl-2','2')
+  await page.getByRole('button', {name:/Add League/}).click()
+  await addLeague('sl-3','2')
   expect(signIns).toBe(1)
-  expect(imports).toBe(2)
+  expect(imports).toBe(3)
 
-  const picker = page.getByLabel('Active league', {exact:true})
-  await expect(picker).toHaveValue('sl-1')
+  const cards = page.getByRole('navigation', {name:'Team cards'})
   const card = page.getByRole('article', {name:'My Teams', exact:true})
+  const first = cards.getByRole('button', {name:'Sleeper Test'})
+  const second = cards.getByRole('button', {name:'Second League'})
+  const third = cards.getByRole('button', {name:'Third League'})
+  await expect(cards.getByRole('button')).toHaveCount(3)
+  await expect(first).toHaveAttribute('aria-current','true')
   await expect(card).toContainText('Shiva Dogs')
   const viewport = page.viewportSize()!
   const bounds = (await card.boundingBox())!
@@ -115,14 +124,15 @@ test('welcome, choose teams, swipe through leagues and restore sign-in on reopen
     element.dispatchEvent(Object.assign(new Event('touchstart', {bubbles:true}), {touches:[{clientX:280,clientY:170}]}))
     element.dispatchEvent(Object.assign(new Event('touchend', {bubbles:true}), {changedTouches:[{clientX:75,clientY:173}]}))
   })
-  await expect(picker).toHaveValue('sl-2')
+  await expect(second).toHaveAttribute('aria-current','true')
   await expect(card).toContainText('Second Team')
-  await card.getByRole('button', {name:'Previous league'}).click()
-  await expect(picker).toHaveValue('sl-1')
+  await third.click()
+  await expect(third).toHaveAttribute('aria-current','true')
+  await expect(card).toContainText('Third League')
 
   await page.reload()
   await expect(welcome).toHaveCount(0)
-  await expect(picker).toHaveValue('sl-1')
+  await expect(first).toHaveAttribute('aria-current','true')
   const account = page.getByRole('button', {name:'Open Shiva account for Chris'})
   await account.click()
   await expect(dialog.getByRole('button', {name:/Sleeper Test/})).toBeVisible()
@@ -134,11 +144,11 @@ test('welcome, choose teams, swipe through leagues and restore sign-in on reopen
   await account.click()
   await expect(dialog.getByRole('button', {name:/Sleeper Test/})).toBeVisible()
   await expect(dialog.getByRole('button', {name:/Second League/})).toBeVisible()
-  expect(imports).toBe(2)
+  expect(imports).toBe(3)
 })
 
 test('signed-in import saves, activates real roster and switches to team view',async({page},testInfo)=>{
-  await page.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u',email:'u@test.dev'}})}));await page.route('**/api/leagues*',async route=>{if(route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_name:'Sleeper Test',league_data:sleeper},{id:'saved-2',provider:'sleeper',league_id:'sl-2',season:2026,team_id:'2',league_name:'Second League',league_data:sleeperTwo}]})});if(route.request().method()==='PATCH')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{}})});return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_data:sleeper}})})});await page.route('**/api/league-import',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(sleeper)}));await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[{id:'p2',name:'Test Runner',team:'DET',bye:null,pos:'RB',posRank:10,adp:20,consensusAdp:20,rank:20,projectedPoints:15,percentStarted:75},{id:'p3',name:'Test Receiver',team:'MIN',bye:null,pos:'WR',posRank:11,adp:22,consensusAdp:22,rank:22,projectedPoints:14,percentStarted:68}]})}));await page.goto('/');await expect(page.getByLabel('Active league',{exact:true})).toHaveValue('saved');await page.getByLabel('Active league',{exact:true}).selectOption('saved-2');await expect(page.locator('.og-my-matchup')).toContainText('Second Team');await page.getByLabel('Active league',{exact:true}).selectOption('saved');await openTeam(page);await expect(page.getByText('Test Quarterback',{exact:true})).toBeVisible();await expect(page.getByText('Test Runner',{exact:true})).toBeVisible();await page.screenshot({path:testInfo.outputPath('league-lineup.png'),fullPage:true})
+  await page.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u',email:'u@test.dev'}})}));await page.route('**/api/leagues*',async route=>{if(route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_name:'Sleeper Test',league_data:sleeper},{id:'saved-2',provider:'sleeper',league_id:'sl-2',season:2026,team_id:'2',league_name:'Second League',league_data:sleeperTwo}]})});if(route.request().method()==='PATCH')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{}})});return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_data:sleeper}})})});await page.route('**/api/league-import',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(sleeper)}));await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[{id:'p2',name:'Test Runner',team:'DET',bye:null,pos:'RB',posRank:10,adp:20,consensusAdp:20,rank:20,projectedPoints:15,percentStarted:75},{id:'p3',name:'Test Receiver',team:'MIN',bye:null,pos:'WR',posRank:11,adp:22,consensusAdp:22,rank:22,projectedPoints:14,percentStarted:68}]})}));await page.goto('/');const cards = page.getByRole('navigation',{name:'Team cards'});await expect(cards.getByRole('button',{name:'Sleeper Test'})).toHaveAttribute('aria-current','true');await cards.getByRole('button',{name:'Second League'}).click();await expect(page.locator('.og-my-matchup')).toContainText('Second Team');await cards.getByRole('button',{name:'Sleeper Test'}).click();await openTeam(page);await expect(page.getByText('Test Quarterback',{exact:true})).toBeVisible();await expect(page.getByText('Test Runner',{exact:true})).toBeVisible();await page.screenshot({path:testInfo.outputPath('league-lineup.png'),fullPage:true})
 })
 
 test('My Leagues keeps team context, grades the live roster, and player pages remain navigable',async({page,baseURL})=>{
@@ -170,19 +180,24 @@ test('My Leagues keeps team context, grades the live roster, and player pages re
   await page.route('**/api/evidence*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({evidence:{name:'Alpha Runner',pos:'RB',team:'ATL',games:2,season:2025,ppg:16,floor:11,ceiling:24,rate15:50,boom25:0,bust10:0,recent:16,gameLog:[{season:2025,week:2,opponent:'CAR',points:18,statLine:'92 rush yds · 4 rec'}]}})}))
   await page.route('**/api/news*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({articles:[{headline:'Alpha Runner earns larger role',description:'Current team update.',published:'2026-09-08',url:'https://example.com/story',image:''}]})}))
   await page.goto('/',{waitUntil:'domcontentloaded'})
-  await page.locator('.og-shortcuts').getByRole('button',{name:/^Draft Grade/}).click()
+  await page.getByRole('button',{name:'More',exact:true}).click()
+  await page.getByRole('navigation',{name:'Shiva tools'}).getByRole('button',{name:/^Draft Grade/}).click()
   await expect(page.getByRole('heading',{name:'My Leagues',exact:true})).toBeVisible()
   await expect(page.getByRole('heading',{name:'Draft Analyzer',exact:true})).toBeVisible()
   await expect(page.locator('.draft-grade-card')).toContainText(/A|B|C|D|F/)
   await page.getByLabel('Active team',{exact:true}).selectOption('2')
   await page.locator('.og-bottom').getByRole('button',{name:'Home',exact:true}).click()
-  await page.locator('.og-shortcuts').getByRole('button',{name:/^Start \/ Sit/}).click()
+  await page.getByRole('button',{name:'More',exact:true}).click()
+  await page.getByRole('navigation',{name:'Shiva tools'}).getByRole('button',{name:/^Start \/ Sit/}).click()
   await expect(page.getByLabel('Active team',{exact:true})).toHaveValue('2')
   await page.locator('.og-bottom').getByRole('button',{name:'Home',exact:true}).click()
-  await page.locator('.og-shortcuts').getByRole('button',{name:/^Power Rankings/}).click()
+  await page.getByRole('button',{name:'More',exact:true}).click()
+  await page.getByRole('navigation',{name:'Shiva tools'}).getByRole('button',{name:/^Power Rankings/}).click()
   await page.locator('.players-live-list').getByText('Alpha Runner',{exact:true}).click()
   const dialog=page.getByRole('dialog',{name:'Alpha Runner player page'})
   await expect(dialog).toBeVisible()
+  expect(await dialog.evaluate(element => getComputedStyle(element).backgroundColor))
+    .toBe(await page.locator('.shiva-app').evaluate(element => getComputedStyle(element).backgroundColor))
   await expect(dialog.getByRole('heading',{name:'PLAYER OVERVIEW',exact:true})).toBeVisible()
   await dialog.getByRole('tab',{name:'Stats',exact:true}).click();await expect(dialog.getByText('PPR / Game',{exact:true})).toBeVisible()
   await dialog.getByRole('tab',{name:'Game Log',exact:true}).click();await expect(dialog.getByText('92 rush yds · 4 rec',{exact:true})).toBeVisible()

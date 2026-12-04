@@ -120,23 +120,15 @@ export default function ShivaApp() {
         <div className="shiva-header-inner">
           <button className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva home">
             <ShivaMark />
-            {!inTeam && <span>Shiva <small>Fantasy IQ</small></span>}
+            <span>Shiva <small>Fantasy IQ</small></span>
           </button>
-          {inTeam && <h1 className="shiva-team-title">My Team</h1>}
           <div className="live-profile"><AuthButton /></div>
         </div>
       </header>
       <section className="content spec-content og-content shiva-content">
         {screen === 'Home' && <div className="og-home shiva-home">
           <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players}
-            playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} leaguePicker={<LeaguePicker account={account} />}>
-            <section className="shiva-tools" aria-label="Shiva tools">
-              <h2>Fantasy Tools</h2>
-              <nav className="og-shortcuts" aria-label="Shiva features">
-                {tools.map(item => <button key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b></button>)}
-              </nav>
-            </section>
-          </HomeDashboard>
+            playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} error={account.error} />
           <AskHome open={open} leagues={account.leagues} />
           <HomeFantasyNews />
         </div>}
@@ -176,7 +168,7 @@ export default function ShivaApp() {
         {screen === 'Scores' && <div className="og-inner-page shiva-page"><ScoresView /></div>}
         {screen === 'More' && <div className="og-inner-page shiva-page">
           <h1>More Shiva</h1>
-          <div className="shiva-surface shiva-more-list">
+          <nav className="shiva-surface shiva-more-list" aria-label="Shiva tools">
             {[...tools, { label: 'Players', target: 'Players', icon: 'users' as const },
               { label: 'Player Watch', target: 'Player Watch', icon: 'calendar' as const },
               { label: 'Ask Shiva', target: 'Ask Shiva', icon: 'chat' as const },
@@ -184,7 +176,7 @@ export default function ShivaApp() {
               { label: 'Scores & NFL News', target: 'Scores', icon: 'news' as const }].map(item =>
               <button key={item.label} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b><span aria-hidden="true">›</span></button>
             )}
-          </div>
+          </nav>
         </div>}
       </section>
       <nav className="bottom-nav spec-bottom og-bottom shiva-nav" aria-label="Primary navigation">
