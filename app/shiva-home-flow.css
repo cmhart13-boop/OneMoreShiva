@@ -15,7 +15,7 @@ body .account-overlay.shiva-account-full {
   position: fixed;
   inset: 0;
   z-index: 15000;
-  color: #488CFF;
+  color: #f4f1ea;
   background: #0f1011;
   font: 16px/1.45 "Inter Variable", system-ui, sans-serif;
   overflow-y: auto;
@@ -46,7 +46,7 @@ body .account-overlay.shiva-account-full {
   display: block;
   margin-top: 10px;
   font-size: .32em;
-  color: #488CFF;
+  color: #ffffff;
   letter-spacing: .24em;
   text-transform: uppercase;
 }
@@ -70,13 +70,13 @@ body .account-overlay.shiva-account-full {
   border: 0 !important;
   border-radius: 12px !important;
   background: #303033 !important;
-  color: #488CFF !important;
+  color: #ffffff !important;
 }
-.shiva-welcome-login { background: #25292a; color: #488CFF; border: 1px solid #555b5a; }
+.shiva-welcome-login { background: #25292a; color: #fff; border: 1px solid #555b5a; }
 .shiva-welcome-skip {
   border: 0;
   background: transparent;
-  color: #488CFF;
+  color: #ffffff;
 }
 .shiva-account-flow .shiva-welcome-skip { min-height: 44px; width: 100%; }
 .shiva-account-flow .account-brand .shiva-mark { width: 32px; height: 49px; }
@@ -153,10 +153,10 @@ body .shiva-account-full .account-modal {
   --paper: #0f1011;
   --surface: #191a1c;
   --line: #343537;
-  --ink: #488CFF;
+  --ink: #ffffff;
   --muted: #a3a3a7;
   --field: #212224;
-  --accent: #488CFF;
+  --accent: #ffffff;
   --selected: #303033;
 }
 .shiva-app .shiva-header {
@@ -174,9 +174,9 @@ body .shiva-account-full .account-modal {
   border-radius: 0;
   padding-bottom: 11px;
 }
-.shiva-team-carousel .shiva-league-strip select { color: #488CFF; cursor: pointer; }
-.shiva-team-carousel .shiva-league-strip select option { color: #488CFF; background: #191a1c; }
-.shiva-team-carousel h3 { color: #488CFF !important; }
+.shiva-team-carousel .shiva-league-strip select { color: #fff; cursor: pointer; }
+.shiva-team-carousel .shiva-league-strip select option { color: #ffffff; background: #191a1c; }
+.shiva-team-carousel h3 { color: #ffffff !important; }
 .shiva-team-carousel .shiva-match-actions {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -191,7 +191,7 @@ body .shiva-account-full .account-modal {
 }
 .shiva-team-carousel .shiva-match-actions button:first-child {
   background: #303033 !important;
-  color: #488CFF !important;
+  color: #ffffff !important;
   border-color: #303033 !important;
 }
 .shiva-home .shiva-tools,
