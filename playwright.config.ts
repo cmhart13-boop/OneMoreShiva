@@ -20,11 +20,17 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'iPhone 15 Pro',
+      name: 'iOS Safari (iPhone 15 Pro)',
       use: {
         ...devices['iPhone 15 Pro'],
+        browserName: 'webkit',
+      },
+    },
+    {
+      name: 'Android Chrome (Pixel 7)',
+      use: {
+        ...devices['Pixel 7'],
         browserName: 'chromium',
-        viewport: { width: 393, height: 852 },
       },
     },
     {

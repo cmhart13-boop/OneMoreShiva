@@ -34,7 +34,7 @@ jobs:
           curl -fsS https://shiva-app-eight.vercel.app/api/health | grep -q '"runtime":"nextjs"'
           curl -fsS https://shiva-app-eight.vercel.app/api/health | grep -q '"architecture":"native"'
 
-      - name: Run rendered iPhone QA
+      - name: Verify iOS Safari and Android Chrome in production
         env:
           SHIVA_BASE_URL: https://shiva-app-eight.vercel.app
         run: npm run test:mobile
