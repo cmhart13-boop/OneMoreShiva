@@ -339,3 +339,14 @@ body .account-overlay :is(input,select,.account-modal) { background-color:#191a1
 /* Player names blue; position and projection values white. */
 .shiva-app .team-roster-player>b,.shiva-app .espn-player-copy b,.shiva-app .player-inline-copy b,.player-page .player-page-copy h2,.player-modal .player-modal-hero h2 {color:#488CFF!important;}
 .shiva-app :is(.team-roster-slot,.pos-chip,.slot-chip,.espn-slot),.shiva-app .team-roster-score strong,.shiva-app .team-roster-score small,.shiva-app .espn-row-rank,.player-page .player-projection-card>b {color:#ffffff!important;}
+
+/* Subtle position differentiation, white lettering, no geometry changes. */
+.shiva-app .team-roster-slot {color:#fff!important;border-color:var(--slot-outline,#85878c)!important;background:var(--slot-tint,#2c2d30)!important;}
+.shiva-app .team-roster-slot[data-position="QB"] {--slot-outline:#947077;--slot-tint:#302629;}
+.shiva-app .team-roster-slot[data-position="RB"] {--slot-outline:#66866F;--slot-tint:#253029;}
+.shiva-app .team-roster-slot[data-position="WR"] {--slot-outline:#6684A6;--slot-tint:#252E39;}
+.shiva-app .team-roster-slot[data-position="TE"] {--slot-outline:#A18B63;--slot-tint:#322D24;}
+.shiva-app .team-roster-slot[data-position="FLEX"] {--slot-outline:#8C779F;--slot-tint:#302938;}
+.shiva-app .team-roster-slot[data-position="D"] {--slot-outline:#648B8C;--slot-tint:#253334;}
+.shiva-app .team-roster-slot[data-position="K"] {--slot-outline:#85878C;--slot-tint:#2C2D30;}
+.shiva-app .team-roster-slot:is([data-position="DST"],[data-position="D/ST"]) {--slot-outline:#648B8C;--slot-tint:#253334;}

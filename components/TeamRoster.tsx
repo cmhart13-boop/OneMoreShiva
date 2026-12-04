@@ -123,7 +123,7 @@ export default function TeamRoster({
   }, [starters.length])
 
   function renderRow(slot: string, key: string, row?: LeagueRosterRow) {
-    const badge = <span className="team-roster-slot">{slotLabel(slot)}</span>
+    const badge = <span className="team-roster-slot" data-position={slotLabel(slot).toUpperCase()}>{slotLabel(slot)}</span>
     if (!row) return <div className="team-roster-row team-roster-empty-slot" key={key}>
       {badge}<span>Open slot</span>
     </div>
