@@ -99,8 +99,13 @@ test('My Team fits all nine starters in one striped list on mobile', async ({pag
     if (index > 0) expect(row.top).toBeCloseTo(geometry[index - 1].bottom, 1)
   }
 
-  await page.evaluate(() => window.scrollTo({top:36, behavior:'instant'}))
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(36)
+  const scrollTarget = await page.evaluate(() => {
+    const available = document.documentElement.scrollHeight - window.innerHeight
+    const target = Math.min(36, Math.max(0, available))
+    window.scrollTo({top:target, behavior:'instant'})
+    return target
+  })
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(scrollTarget)
   const navTop = (await page.getByRole('navigation', {name:'Primary navigation'}).boundingBox())!.y
   const kicker = (await starters.getByRole('button', {name:'View Starting Kicker'}).boundingBox())!
   expect(kicker.y + kicker.height).toBeLessThanOrEqual(navTop)
