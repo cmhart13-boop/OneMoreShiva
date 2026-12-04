@@ -1,0 +1,147 @@
+import type { LeagueRosterRow, LeagueState, SavedLeague } from '../lib/types'
+import { currentMatchup, formatPoints } from './MatchupScore'
+import { PlayerAvatar } from './PlayerMedia'
+
+export type RosterGame = {
+  date?: string
+  teams?: Array<{ abbreviation: string; homeAway: string }>
+}
+
+type Props = {
+  league: LeagueState
+  roster: LeagueRosterRow[]
+  teamId: string | number | null
+  savedLeagues: SavedLeague[]
+  activeSavedId: string
+  games: RosterGame[]
+  proTeams: Record<number, string>
+  onLeagueChange: (id: string) => void
+  onTeamChange: (id: string) => void
+  onPlayerOpen: (row: LeagueRosterRow) => void
+  onOpen?: (target: string) => void
+}
+
+const reserveSlots = new Set(['BE', 'BN', 'IR'])
+const kickoffFormat = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short', hour: 'numeric', minute: '2-digit',
+})
+
+function lineupRows(roster: LeagueRosterRow[], slots: string[]) {
+  const starterSlots = [...new Set([...slots, ...roster.map(row => row.slot)])]
+    .filter(slot => !reserveSlots.has(slot))
+  return starterSlots.flatMap(slot => {
+    const players = roster.filter(row => row.slot === slot)
+    const count = Math.max(players.length, slots.filter(item => item === slot).length)
+    return Array.from({ length: count }, (_, index) => ({ slot, player: players[index], key: `${slot}-${index}` }))
+  })
+}
+
+function matchupLabel(games: RosterGame[], nflTeam?: string) {
+  if (!nflTeam) return ''
+  const game = games.find(item => item.teams?.some(team => team.abbreviation === nflTeam))
+  const opponent = game?.teams?.find(team => team.abbreviation && team.abbreviation !== nflTeam)
+  if (!opponent) return ''
+  const kickoff = game?.date ? Date.parse(game.date) : NaN
+  const time = Number.isFinite(kickoff) ? kickoffFormat.format(kickoff).replace(',', '') : ''
+  return [time, `${opponent.homeAway === 'home' ? '@' : 'vs'} ${opponent.abbreviation}`].filter(Boolean).join(' · ')
+}
+
+function slotLabel(slot: string) {
+  if (slot === 'DST' || slot === 'DEF' || slot === 'D/ST') return 'D/ST'
+  if (slot === 'BE' || slot === 'BN') return 'BN'
+  return slot
+}
+
+export default function TeamRoster({
+  league, roster, teamId, savedLeagues, activeSavedId, games, proTeams,
+  onLeagueChange, onTeamChange, onPlayerOpen, onOpen,
+}: Props) {
+  const team = league.teams.find(item => String(item.id) === String(teamId))
+  const record = team?.wins != null && team.losses != null
+    ? `${team.wins}-${team.losses}${team.ties ? `-${team.ties}` : ''}` : ''
+  const manager = [team?.owners.join(', '), record].filter(Boolean).join(' · ')
+  const score = team ? currentMatchup(league, team.id)?.[0] : undefined
+  const initials = team?.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('')
+  const leagues = savedLeagues.filter(item => item.league_data)
+  const selectedLeague = leagues.find(item => item.id === activeSavedId)
+    ?? leagues.find(item => item.league_data?.league.id === league.league.id
+      && item.league_data.league.season === league.league.season
+      && item.league_data.league.provider === league.league.provider)
+  const starters = team ? lineupRows(roster, league.league.rosterSlots) : []
+  const reserves = roster.filter(row => reserveSlots.has(row.slot))
+  const week = league.league.scoringPeriod
+
+  function renderRow(slot: string, key: string, row?: LeagueRosterRow) {
+    const badge = <span className="team-roster-slot">{slotLabel(slot)}</span>
+    if (!row) return <div className="team-roster-row team-roster-empty-slot" key={key}>
+      {badge}<span>Open slot</span>
+    </div>
+
+    const nflTeam = row.proTeam || proTeams[row.proTeamId || 0]
+    const matchup = matchupLabel(games, nflTeam)
+    const usage = [
+      typeof row.percentOwned === 'number' ? `${Math.round(row.percentOwned)}% rostered` : '',
+      typeof row.percentStarted === 'number' ? `${Math.round(row.percentStarted)}% started` : '',
+    ].filter(Boolean).join(' · ')
+    const injury = row.injuryStatus && row.injuryStatus !== 'ACTIVE' ? row.injuryStatus : ''
+    const playerMeta = [nflTeam, row.position && slotLabel(row.position), injury].filter(Boolean).join(' · ')
+
+    return <button type="button" className="team-roster-row" key={key}
+      aria-label={`View ${row.player}`} onClick={() => onPlayerOpen(row)}>
+      {badge}
+      <span className="team-roster-avatar" aria-hidden="true">
+        <PlayerAvatar key={row.playerId} playerId={row.playerId} name={row.player} />
+      </span>
+      <span className="team-roster-player">
+        <b>{row.player}</b>
+        {playerMeta && <small className={injury ? 'team-roster-injury' : undefined}>{playerMeta}</small>}
+        {(matchup || usage) && <small>{matchup || usage}</small>}
+      </span>
+      <span className="team-roster-points">{formatPoints(row.projectedPoints)}</span>
+    </button>
+  }
+
+  return <div className="team-roster">
+    <section className="team-roster-summary" aria-label="Active league and team">
+      <span className="team-roster-mark" aria-hidden="true">{initials || '—'}</span>
+      <div className="team-roster-selection">
+        <div className="team-roster-select team-roster-team-select">
+          <select aria-label="Active team" value={team ? String(team.id) : ''} onChange={event => onTeamChange(event.target.value)}>
+            {!team && <option value="" disabled>Choose a team</option>}
+            {league.teams.map(item => <option key={item.id} value={String(item.id)}>{item.name}</option>)}
+          </select>
+        </div>
+        {manager && <small>{manager}</small>}
+      </div>
+      {score && <div className="team-roster-score">
+        <strong aria-label="Team score">{formatPoints(score.score)}</strong>
+        <small aria-label="Team projection">{formatPoints(score.projection)} proj.</small>
+      </div>}
+    </section>
+    <div className="team-roster-context">
+      <div className="team-roster-select team-roster-league-select">
+        <select aria-label="Active league" value={selectedLeague?.id || ''} onChange={event => onLeagueChange(event.target.value)}>
+          {!selectedLeague && <option value="" disabled>{league.league.name}</option>}
+          {leagues.map(item => <option key={item.id} value={item.id}>
+            {item.nickname || item.league_name || item.league_data?.league.name || item.league_id}
+          </option>)}
+        </select>
+      </div>
+      {week != null && <span>Week {week}</span>}
+    </div>
+    {onOpen && <nav className="team-roster-actions" aria-label="Roster shortcuts">
+      <button type="button" onClick={() => onOpen('Start / Sit')}>Start / Sit</button>
+      <button type="button" onClick={() => onOpen('Waivers')}>Waivers</button>
+      <button type="button" onClick={() => onOpen('Shiva Assist')}>Shiva Assist</button>
+    </nav>}
+    {team && <section className="team-roster-list" aria-label="Starting roster">
+      <header><h2>Starters</h2><span>Projected</span></header>
+      {starters.length ? <div>{starters.map(({ slot, key, player }) => renderRow(slot, key, player))}</div>
+        : <p className="team-roster-message">No starters available.</p>}
+    </section>}
+    {reserves.length > 0 && <section className="team-roster-list" aria-label="Bench and injured reserve">
+      <header><h2>Bench &amp; IR</h2><span>Projected</span></header>
+      <div>{reserves.map(row => renderRow(row.slot, `${row.slot}-${row.playerId}`, row))}</div>
+    </section>}
+  </div>
+}

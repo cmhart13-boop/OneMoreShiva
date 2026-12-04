@@ -55,3 +55,27 @@ test('league refresh updates standings and the starting lineup from any tab', as
   await expect(page.getByRole('button',{name:/Old Quarterback/})).toHaveCount(0)
   expect(refreshes).toBeGreaterThanOrEqual(2)
 })
+
+test('My Team shows the compact starters, projections and bench on mobile', async ({page}) => {
+  const data = league('New Quarterback')
+  await page.route('**/api/auth/session', route => route.fulfill({json:{user:{id:'u1',email:'owner@example.com'}}}))
+  await page.route('**/api/leagues*', route => route.fulfill({json:{leagues:[{
+    id:'saved', provider:'espn', league_id:'12345', season:2026, team_id:'1', league_data:data,
+  }]}}))
+  await page.route('**/api/scoreboard*', route => route.fulfill({json:{games:[]}}))
+  await page.route('**/api/rankings*', route => route.fulfill({json:{players:[]}}))
+  await page.goto('/')
+  await page.getByRole('navigation', {name:'Primary navigation'}).getByRole('button', {name:'My Team'}).click()
+
+  const starters = page.getByRole('region', {name:'Starting roster'})
+  const bench = page.getByRole('region', {name:'Bench and injured reserve'})
+  const quarterback = starters.getByRole('button', {name:'View New Quarterback'})
+  await expect(quarterback).toBeVisible()
+  await expect(quarterback).toContainText('18.0')
+  await expect(bench.getByRole('button', {name:'View Old Quarterback'})).toBeVisible()
+  await expect(page.getByRole('combobox', {name:'Active team'})).toHaveValue('1')
+  const bounds = await quarterback.boundingBox()
+  expect(bounds).not.toBeNull()
+  expect(bounds!.height).toBeLessThanOrEqual(62)
+  await expect(starters.getByRole('button', {name:'View Starting Tight End'})).toBeInViewport()
+})

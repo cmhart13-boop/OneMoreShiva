@@ -115,12 +115,15 @@ export default function ShivaApp() {
   const navTarget = inLeague || inHistory ? 'League' : inTeam ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
 
   return <>{launching&&<div className="launch-screen" aria-label="Shiva loading"><img src="/shiva-trophy.png" alt="The Shiva trophy"/></div>}
-    <main className="app-shell spec-shell og-shell shiva-app">
+    <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}`}>
       <header className="shiva-header">
         <div className="shiva-header-inner">
           <button className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva home">
-            <Image src="/shiva-logo-trophy.webp" alt="" width={31} height={31} priority /> <span>Shiva <small>Fantasy IQ</small></span>
+            <Image src={inTeam ? "/shiva-trophy.png" : "/shiva-logo-trophy.webp"} alt=""
+              width={inTeam ? 42 : 31} height={inTeam ? 42 : 31} priority />
+            {!inTeam && <span>Shiva <small>Fantasy IQ</small></span>}
           </button>
+          {inTeam && <h1 className="shiva-team-title">My Team</h1>}
           <div className="live-profile"><AuthButton /></div>
         </div>
       </header>
@@ -142,7 +145,7 @@ export default function ShivaApp() {
           <HomeFantasyNews />
         </div>}
         {(inLeague || inTeam || inPlayers) && <div className="og-inner-page shiva-page">
-          {(inLeague || inTeam) && <h1>{inLeague ? 'My Leagues' : 'My Team'}</h1>}
+          {inLeague && <h1>My Leagues</h1>}
           <nav className="shiva-segments shiva-league-tabs" aria-label="League views">
             <button aria-pressed={inTeam && teamSection === 'Lineup'} onClick={() => open('Lineup')}>Roster</button>
             <button aria-pressed={inTeam && teamSection === 'Matchup'} onClick={() => open('Matchup')}>Matchup</button>
@@ -154,7 +157,7 @@ export default function ShivaApp() {
             <button role="tab" aria-selected={leagueSection === 'Draft Grade'} onClick={() => setLeagueSection('Draft Grade')}>Draft Analyzer</button>
             <button type="button" onClick={() => open('League History')}>History</button>
           </div>}
-          <CoachView {...coachProps} showTabs={false} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
+          <CoachView {...coachProps} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
             onTabChange={inLeague ? setLeagueSection : inTeam ? setTeamSection : setPlayerSection} />
         </div>}
         {screen === 'Shiva Assist' && <div className="og-inner-page shiva-page">

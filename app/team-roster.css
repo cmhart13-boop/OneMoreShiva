@@ -1,0 +1,257 @@
+.shiva-app.shiva-team-screen {
+  --paper: #0d0e10;
+  --ink: #c6c5c0;
+  --muted: #9ea1a8;
+  --roster-header: #0d0e10;
+  --roster-row: #17181b;
+  --roster-row-alt: #1d1e22;
+  --roster-divider: #2e3036;
+  --roster-name: #efca83;
+}
+
+.shiva-team-screen .shiva-header {
+  background: var(--roster-header);
+  padding-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+.shiva-team-screen .shiva-header-inner {
+  height: 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.shiva-team-screen .shiva-brand { justify-self: start; min-width: 44px; }
+.shiva-team-screen .shiva-brand img { mix-blend-mode: screen; }
+.shiva-team-screen .shiva-header .live-profile { justify-self: end; min-width: 0; }
+.shiva-team-screen .shiva-header .live-profile .account-button-label { display: none !important; }
+
+.shiva-team-title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 760;
+}
+
+.shiva-app.shiva-team-screen .og-content.spec-content.shiva-content { padding-top: 0 !important; }
+.shiva-team-screen .shiva-league-tabs { background: var(--roster-header); }
+.shiva-team-screen .shiva-league-tabs button { min-height: 44px; font-size: 13px; }
+
+.team-roster {
+  min-width: 0;
+  background: var(--roster-row);
+  color: var(--ink);
+}
+
+.team-roster-summary,
+.team-roster-context,
+.team-roster-actions,
+.team-roster-list > header,
+.team-roster-row {
+  padding-inline: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+
+.team-roster-summary {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding-block: 7px;
+}
+
+.team-roster-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--selected);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.team-roster-selection { min-width: 0; }
+.team-roster-selection > small,
+.team-roster-player > :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-roster-selection > small,
+.team-roster-score small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.team-roster-select {
+  display: grid;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+}
+
+.team-roster-select::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+}
+
+.shiva-app .team-roster-select select {
+  appearance: none;
+  border: 0 !important;
+  border-radius: 4px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  cursor: pointer;
+  min-width: 0;
+  width: 100%;
+  padding: 0 22px 0 0 !important;
+  text-overflow: ellipsis;
+}
+
+.shiva-app .team-roster-team-select select {
+  min-height: 32px;
+  color: var(--roster-name) !important;
+  font-size: 18px !important;
+  font-weight: 760;
+}
+.team-roster-score { display: grid; justify-items: end; gap: 3px; text-align: right; }
+.team-roster-score strong { font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
+
+.team-roster-context {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--roster-divider);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.team-roster-league-select { justify-self: start; max-width: 100%; color: var(--accent); }
+.shiva-app .team-roster-league-select select { min-height: 36px; font-size: 16px !important; font-weight: 650; }
+
+.team-roster-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-bottom: 8px;
+}
+
+.shiva-app .team-roster-actions button {
+  min-height: 44px;
+  padding: 4px;
+  border: 1px solid var(--roster-divider);
+  border-radius: 6px;
+  background: var(--roster-row-alt);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.team-roster-list > header {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--roster-header);
+  color: var(--muted);
+  border-block: 1px solid var(--roster-divider);
+}
+
+.shiva-app .team-roster-list h2,
+.team-roster-list > header span {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.shiva-app .team-roster-row {
+  display: grid;
+  grid-template-columns: 46px 36px minmax(0, 1fr) 50px;
+  gap: 8px;
+  min-height: 60px;
+  width: 100%;
+  align-items: center;
+  padding-block: 4px;
+  border: 0;
+  border-bottom: 1px solid var(--roster-divider);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--roster-row);
+  color: var(--ink);
+  text-align: left;
+}
+
+.shiva-app .team-roster-row:nth-child(even) { background: var(--roster-row-alt); }
+
+.team-roster-slot {
+  padding: 4px 2px;
+  border: 1px solid #7e6d4d;
+  border-radius: 5px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.team-roster-avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--roster-divider);
+}
+
+.shiva-app .team-roster-avatar :is(.player-avatar, .player-silhouette) {
+  width: 36px !important;
+  height: 36px !important;
+  object-fit: cover;
+  border: 0 !important;
+}
+
+.shiva-app .team-roster-player > b {
+  color: var(--roster-name);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.team-roster-player > small { font-size: 12px; line-height: 1.25; color: var(--muted); }
+.team-roster-player > .team-roster-injury { color: #ffd0a1; }
+.team-roster-points { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.team-roster-empty-slot > :last-child { grid-column: 2 / -1; }
+.team-roster-empty-slot > :last-child,
+.team-roster-message { color: var(--muted); font-size: 13px; }
+.team-roster-message { margin: 0; padding: 12px; }
+
+@media (max-width: 699px) {
+  .shiva-app.shiva-team-screen .og-content.spec-content.shiva-content { padding: 0 0 10px !important; }
+  .shiva-app.shiva-team-screen .shiva-page { gap: 0; }
+  .shiva-team-screen .shiva-page > .shiva-note,
+  .shiva-team-screen .shiva-page > .empty-state { margin: 8px 12px; }
+  .shiva-app.shiva-team-screen .shiva-nav.og-bottom.spec-bottom {
+    height: calc(49px + env(safe-area-inset-bottom)) !important;
+    padding-block: 2px calc(2px + env(safe-area-inset-bottom)) !important;
+    background: var(--roster-header) !important;
+  }
+  .shiva-app.shiva-team-screen .shiva-nav.og-bottom.spec-bottom button { min-height: 44px !important; gap: 2px !important; }
+  .shiva-team-screen .shiva-nav .og-icon { width: 18px !important; height: 18px !important; }
+  .shiva-team-screen .shiva-nav button > span { font-size: 10px !important; }
+}
+
+@media (hover: hover) {
+  .shiva-app button.team-roster-row:hover { background: var(--roster-divider); }
+}
