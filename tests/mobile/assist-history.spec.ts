@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { normalizeEspnLeague } from '../../lib/league-adapters/espn'
 import { analyzeLineup } from '../../lib/lineup-assist'
 import type { LeagueRosterRow, LeagueState } from '../../lib/types'
 
@@ -26,6 +27,21 @@ test('optimizer assigns unique eligible players across FLEX and excludes reserve
   expect(result.suggestedTotal).toBe(39)
   expect(result.rows.map(row => row.to?.playerId).sort()).toEqual(['a', 'd', 'e'])
   expect(result.singleSwaps.find(swap => swap.gain > 5)?.gain).toBe(7)
+})
+
+test('ESPN scoring period exposes league weekly projections to Assist', () => {
+  const raw = {
+    id: 12345, seasonId: 2026, scoringPeriodId: 13,
+    status: { currentMatchupPeriod: 12, latestScoringPeriod: 14 },
+    teams: [{id: 1,roster:{entries:[{lineupSlotId:2,playerPoolEntry:{player:{
+      id: 1, fullName: 'Projected Runner', defaultPositionId: 2,
+      stats: [{seasonId:2026,scoringPeriodId:13,statSourceId:1,statSplitTypeId:1,appliedTotal:18.8}],
+    }}}]}}],
+  }
+  const result = normalizeEspnLeague(raw, '12345', 2026)
+  expect(result.league.scoringPeriod).toBe(13)
+  expect(result.league.matchupPeriod).toBe(12)
+  expect(result.roster[0].projectedPoints).toBe(18.8)
 })
 
 test('Shiva Assist finds a single change that flips the matchup and History opens a prior season', async ({page}) => {

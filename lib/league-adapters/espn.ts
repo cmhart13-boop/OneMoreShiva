@@ -4,6 +4,11 @@ import { espnPosition, espnProjection, espnTeam } from '../espnPlayers'
 
 const SLOT: Record<number, string> = { 0:'QB', 2:'RB', 4:'WR', 6:'TE', 1:'TQB', 3:'RB/WR', 5:'WR/TE', 7:'OP', 8:'DT', 9:'DE', 10:'LB', 11:'DL', 12:'CB', 13:'S', 14:'DB', 15:'DP', 16:'DST', 17:'K', 18:'P', 19:'HC', 20:'BE', 21:'IR', 23:'FLEX' }
 
+function currentScoringPeriod(raw: any) {
+  return numberOrNull(raw.scoringPeriodId) || numberOrNull(raw.status?.currentScoringPeriod)
+    || numberOrNull(raw.status?.latestScoringPeriod) || null
+}
+
 function numberOrNull(value: unknown) {
   return value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null
 }
@@ -12,7 +17,7 @@ export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeas
   const members = new Map((raw.members || []).map((member: any) => [String(member.id), member]))
   const teams: LeagueState['teams'] = []
   const roster: LeagueState['roster'] = []
-  const scoringPeriod = numberOrNull(raw.status?.currentScoringPeriod)
+  const scoringPeriod = currentScoringPeriod(raw)
   const season = Number(raw.seasonId || requestedSeason)
   const matchupPeriod = numberOrNull(raw.status?.currentMatchupPeriod)
   for (const team of raw.teams || []) {
@@ -103,12 +108,12 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
     const filter = {
       players: {
         filterStatus: { value: ['FREEAGENT', 'WAIVERS'] },
-        filterStatsForCurrentSeasonScoringPeriodId: { value: [Number(league.status?.currentScoringPeriod || 0)] },
+        filterStatsForCurrentSeasonScoringPeriodId: { value: [currentScoringPeriod(league) ?? 0] },
         limit: 300,
         sortPercOwned: { sortPriority: 1, sortAsc: false },
       },
     }
-    const week = Number(league.status?.currentScoringPeriod || 0)
+    const week = currentScoringPeriod(league) ?? 0
     const pool = await espnJson(`${leagueUrl}?view=kona_player_info&scoringPeriodId=${week}`, cookie, { 'x-fantasy-filter': JSON.stringify(filter) })
     if (!Array.isArray(pool?.players)) throw new Error('ESPN player pool is unavailable.')
     freeAgents = pool.players.map((outer: any) => {
