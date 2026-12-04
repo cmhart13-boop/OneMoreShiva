@@ -22,16 +22,33 @@ type Props = {
 }
 
 const reserveSlots = new Set(['BE', 'BN', 'IR'])
+const espnStarterOrder = ['QB', 'TQB', 'RB', 'WR', 'TE', 'RB/WR', 'WR/TE', 'FLEX', 'OP', 'D', 'K', 'P', 'HC']
 const kickoffFormat = new Intl.DateTimeFormat('en-US', {
   weekday: 'short', hour: 'numeric', minute: '2-digit',
 })
 
-function lineupRows(roster: LeagueRosterRow[], slots: string[]) {
-  const starterSlots = [...new Set([...slots, ...roster.map(row => row.slot)])]
-    .filter(slot => !reserveSlots.has(slot))
-  return starterSlots.flatMap(slot => {
-    const players = roster.filter(row => row.slot === slot)
-    const count = Math.max(players.length, slots.filter(item => item === slot).length)
+function lineupRows(roster: LeagueRosterRow[], { provider, rosterSlots }: LeagueState['league']) {
+  const playersBySlot = new Map<string, LeagueRosterRow[]>()
+  for (const row of roster) {
+    if (reserveSlots.has(row.slot)) continue
+    const players = playersBySlot.get(row.slot) ?? []
+    players.push(row)
+    playersBySlot.set(row.slot, players)
+  }
+
+  const configured = rosterSlots.filter(slot => !reserveSlots.has(slot))
+  const slots = [...new Set([...configured, ...playersBySlot.keys()])]
+  if (provider === 'espn') {
+    const order = (slot: string) => {
+      const index = espnStarterOrder.indexOf(slotLabel(slot))
+      return index === -1 ? espnStarterOrder.length : index
+    }
+    slots.sort((a, b) => order(a) - order(b))
+  }
+
+  return slots.flatMap(slot => {
+    const players = playersBySlot.get(slot) ?? []
+    const count = Math.max(players.length, configured.filter(item => item === slot).length)
     return Array.from({ length: count }, (_, index) => ({ slot, player: players[index], key: `${slot}-${index}` }))
   })
 }
@@ -47,9 +64,12 @@ function matchupLabel(games: RosterGame[], nflTeam?: string) {
 }
 
 function slotLabel(slot: string) {
-  if (slot === 'DST' || slot === 'DEF' || slot === 'D/ST') return 'D/ST'
-  if (slot === 'BE' || slot === 'BN') return 'BN'
-  return slot
+  const label = slot.toUpperCase()
+  if (label === 'DST' || label === 'DEF' || label === 'D/ST') return 'D'
+  if (label === 'BN') return 'BE'
+  if (label === 'SUPER_FLEX' || label === 'SUPERFLEX') return 'SFLEX'
+  if (label === 'REC_FLEX' || label === 'WRRB_FLEX') return 'FLEX'
+  return label
 }
 
 export default function TeamRoster({
@@ -61,14 +81,14 @@ export default function TeamRoster({
     ? `${team.wins}-${team.losses}${team.ties ? `-${team.ties}` : ''}` : ''
   const manager = [team?.owners.join(', '), record].filter(Boolean).join(' · ')
   const score = team ? currentMatchup(league, team.id)?.[0] : undefined
-  const initials = team?.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('')
   const leagues = savedLeagues.filter(item => item.league_data)
   const selectedLeague = leagues.find(item => item.id === activeSavedId)
     ?? leagues.find(item => item.league_data?.league.id === league.league.id
       && item.league_data.league.season === league.league.season
       && item.league_data.league.provider === league.league.provider)
-  const starters = team ? lineupRows(roster, league.league.rosterSlots) : []
+  const starters = team ? lineupRows(roster, league.league) : []
   const reserves = roster.filter(row => reserveSlots.has(row.slot))
+    .sort((a, b) => Number(a.slot === 'IR') - Number(b.slot === 'IR'))
   const week = league.league.scoringPeriod
 
   function renderRow(slot: string, key: string, row?: LeagueRosterRow) {
@@ -85,6 +105,7 @@ export default function TeamRoster({
     ].filter(Boolean).join(' · ')
     const injury = row.injuryStatus && row.injuryStatus !== 'ACTIVE' ? row.injuryStatus : ''
     const playerMeta = [nflTeam, row.position && slotLabel(row.position), injury].filter(Boolean).join(' · ')
+    const details = [matchup, usage].filter(Boolean).join(' · ')
 
     return <button type="button" className="team-roster-row" key={key}
       aria-label={`View ${row.player}`} onClick={() => onPlayerOpen(row)}>
@@ -95,7 +116,7 @@ export default function TeamRoster({
       <span className="team-roster-player">
         <b>{row.player}</b>
         {playerMeta && <small className={injury ? 'team-roster-injury' : undefined}>{playerMeta}</small>}
-        {(matchup || usage) && <small>{matchup || usage}</small>}
+        {details && <small title={details}>{details}</small>}
       </span>
       <span className="team-roster-points">{formatPoints(row.projectedPoints)}</span>
     </button>
@@ -103,37 +124,29 @@ export default function TeamRoster({
 
   return <div className="team-roster">
     <section className="team-roster-summary" aria-label="Active league and team">
-      <span className="team-roster-mark" aria-hidden="true">{initials || '—'}</span>
-      <div className="team-roster-selection">
-        <div className="team-roster-select team-roster-team-select">
-          <select aria-label="Active team" value={team ? String(team.id) : ''} onChange={event => onTeamChange(event.target.value)}>
-            {!team && <option value="" disabled>Choose a team</option>}
-            {league.teams.map(item => <option key={item.id} value={String(item.id)}>{item.name}</option>)}
-          </select>
-        </div>
-        {manager && <small>{manager}</small>}
+      <div className="team-roster-select team-roster-team-select">
+        <select aria-label="Active team" value={team ? String(team.id) : ''} onChange={event => onTeamChange(event.target.value)}>
+          {!team && <option value="" disabled>Choose a team</option>}
+          {league.teams.map(item => <option key={item.id} value={String(item.id)}>{item.name}</option>)}
+        </select>
       </div>
       {score && <div className="team-roster-score">
         <strong aria-label="Team score">{formatPoints(score.score)}</strong>
-        <small aria-label="Team projection">{formatPoints(score.projection)} proj.</small>
+        {score.projection != null && <small aria-label="Team projection">{formatPoints(score.projection)} proj.</small>}
       </div>}
-    </section>
-    <div className="team-roster-context">
-      <div className="team-roster-select team-roster-league-select">
-        <select aria-label="Active league" value={selectedLeague?.id || ''} onChange={event => onLeagueChange(event.target.value)}>
-          {!selectedLeague && <option value="" disabled>{league.league.name}</option>}
-          {leagues.map(item => <option key={item.id} value={item.id}>
-            {item.nickname || item.league_name || item.league_data?.league.name || item.league_id}
-          </option>)}
-        </select>
+      <div className="team-roster-context">
+        <div className="team-roster-select team-roster-league-select">
+          <select aria-label="Active league" value={selectedLeague?.id || ''} onChange={event => onLeagueChange(event.target.value)}>
+            {!selectedLeague && <option value="" disabled>{league.league.name}</option>}
+            {leagues.map(item => <option key={item.id} value={item.id}>
+              {item.nickname || item.league_name || item.league_data?.league.name || item.league_id}
+            </option>)}
+          </select>
+        </div>
+        {manager && <small title={manager}>{manager}</small>}
+        {week != null && <span className="team-roster-week">Week {week}</span>}
       </div>
-      {week != null && <span>Week {week}</span>}
-    </div>
-    {onOpen && <nav className="team-roster-actions" aria-label="Roster shortcuts">
-      <button type="button" onClick={() => onOpen('Start / Sit')}>Start / Sit</button>
-      <button type="button" onClick={() => onOpen('Waivers')}>Waivers</button>
-      <button type="button" onClick={() => onOpen('Shiva Assist')}>Shiva Assist</button>
-    </nav>}
+    </section>
     {team && <section className="team-roster-list" aria-label="Starting roster">
       <header><h2>Starters</h2><span>Projected</span></header>
       {starters.length ? <div>{starters.map(({ slot, key, player }) => renderRow(slot, key, player))}</div>
@@ -143,5 +156,10 @@ export default function TeamRoster({
       <header><h2>Bench &amp; IR</h2><span>Projected</span></header>
       <div>{reserves.map(row => renderRow(row.slot, `${row.slot}-${row.playerId}`, row))}</div>
     </section>}
+    {onOpen && <nav className="team-roster-actions" aria-label="Roster shortcuts">
+      <button type="button" onClick={() => onOpen('Start / Sit')}>Start / Sit</button>
+      <button type="button" onClick={() => onOpen('Waivers')}>Waivers</button>
+      <button type="button" onClick={() => onOpen('Shiva Assist')}>Shiva Assist</button>
+    </nav>}
   </div>
 }

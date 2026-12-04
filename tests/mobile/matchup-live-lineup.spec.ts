@@ -56,8 +56,16 @@ test('league refresh updates standings and the starting lineup from any tab', as
   expect(refreshes).toBeGreaterThanOrEqual(2)
 })
 
-test('My Team shows the compact starters, projections and bench on mobile', async ({page}) => {
+test('My Team fits all nine starters in one striped list on mobile', async ({page}) => {
   const data = league('New Quarterback')
+  data.league.rosterSlots = ['QB','RB','RB','WR','WR','TE','DST','K','BE','IR','FLEX']
+  for (const [slot, player, position] of [
+    ['RB','Second Runner','RB'], ['WR','Second Receiver','WR'],
+    ['DST','Starting Defense','DST'], ['K','Starting Kicker','K'],
+    ['FLEX','Flex Receiver','WR'], ['IR','Injured Receiver','WR'],
+  ]) {
+    data.roster.push({...data.roster[2], slot, player, position, playerId:player, slotId:slot})
+  }
   await page.route('**/api/auth/session', route => route.fulfill({json:{user:{id:'u1',email:'owner@example.com'}}}))
   await page.route('**/api/leagues*', route => route.fulfill({json:{leagues:[{
     id:'saved', provider:'espn', league_id:'12345', season:2026, team_id:'1', league_data:data,
@@ -74,8 +82,27 @@ test('My Team shows the compact starters, projections and bench on mobile', asyn
   await expect(quarterback).toContainText('18.0')
   await expect(bench.getByRole('button', {name:'View Old Quarterback'})).toBeVisible()
   await expect(page.getByRole('combobox', {name:'Active team'})).toHaveValue('1')
-  const bounds = await quarterback.boundingBox()
-  expect(bounds).not.toBeNull()
-  expect(bounds!.height).toBeLessThanOrEqual(62)
-  await expect(starters.getByRole('button', {name:'View Starting Tight End'})).toBeInViewport()
+  const slots = starters.locator('.team-roster-slot')
+  await expect(slots).toHaveText(['QB','RB','RB','WR','WR','TE','FLEX','D','K'])
+  await expect(bench.locator('.team-roster-slot')).toHaveText(['BE','IR'])
+
+  const geometry = await starters.locator('.team-roster-row').evaluateAll(rows => rows.map(row => {
+    const { top, bottom, height } = row.getBoundingClientRect()
+    return { top, bottom, height, color:getComputedStyle(row).backgroundColor }
+  }))
+  expect(geometry[0].height).toBeLessThanOrEqual(50)
+  const colors = geometry.slice(0, 2).map(row => row.color)
+  expect(colors[0]).not.toBe(colors[1])
+  for (const [index, row] of geometry.entries()) {
+    expect(row.height).toBeCloseTo(geometry[0].height, 1)
+    expect(row.color).toBe(colors[index % 2])
+    if (index > 0) expect(row.top).toBeCloseTo(geometry[index - 1].bottom, 1)
+  }
+
+  await page.evaluate(() => window.scrollTo({top:36, behavior:'instant'}))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(36)
+  const navTop = (await page.getByRole('navigation', {name:'Primary navigation'}).boundingBox())!.y
+  const kicker = (await starters.getByRole('button', {name:'View Starting Kicker'}).boundingBox())!
+  expect(kicker.y + kicker.height).toBeLessThanOrEqual(navTop)
+  await expect(quarterback).toBeInViewport()
 })
