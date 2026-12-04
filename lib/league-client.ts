@@ -3,6 +3,12 @@
 import type { LeagueProvider, LeagueState, SavedLeague } from './types'
 
 export const PENDING_LEAGUE_KEY = 'shiva-pending-league-import'
+export const ADD_LEAGUE_EVENT = 'shiva:add-league'
+
+export function openAddLeague() {
+  window.dispatchEvent(new Event(ADD_LEAGUE_EVENT))
+}
+
 export const ACTIVE_LEAGUE_KEY = 'shiva-active-league'
 export const ACTIVE_TEAM_KEY = 'shiva-active-team-id'
 export const ACTIVE_SAVED_LEAGUE_KEY = 'shiva-active-saved-league-id'
@@ -23,7 +29,7 @@ export async function saveLeague(input: LeagueImportRequest, leagueData: LeagueS
     swid:input.swid, espnS2:input.espnS2, teamId:team?.id ?? null, leagueName:leagueData.league.name, teamName:team?.name || null, leagueData,
   }) })
   const data = await response.json()
-  if (!response.ok) throw new Error(data.error || 'Unable to save league.')
+  if (!response.ok || !data.league?.id) throw new Error(data.error || 'Unable to save league to your account.')
   return data.league
 }
 

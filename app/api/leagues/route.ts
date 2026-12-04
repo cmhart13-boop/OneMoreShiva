@@ -4,21 +4,7 @@ import { importSleeperLeague } from '../../../lib/league-adapters/sleeper'
 import { espnCookieName, espnCookieOptions, espnCredentials, readEspnCredentials } from '../../../lib/espn-league-cookies'
 import type { SavedLeague } from '../../../lib/types'
 import { supabaseConfig } from '../../../lib/supabase-config'
-
-const accessCookie = 'shiva-access-token'
-
-async function sessionUser(request: NextRequest) {
-  const access = request.cookies.get(accessCookie)?.value
-  if (!access) return null
-  const { url, key } = supabaseConfig()
-  const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: key, Authorization: `Bearer ${access}` },
-    cache: 'no-store',
-  })
-  if (!response.ok) return null
-  const user = await response.json()
-  return user?.id ? { id: String(user.id), access } : null
-}
+import { sessionUser } from '../../../lib/server-session'
 
 async function db(path: string, access: string, init: RequestInit = {}) {
   const { url, key } = supabaseConfig()
@@ -100,7 +86,8 @@ export async function POST(request: NextRequest) {
     })
     if (!response.ok) return apiError(response)
     const rows = await response.json()
-    const result = NextResponse.json({ league: rows?.[0] ?? null })
+    if (!rows?.[0]?.id) return NextResponse.json({ error: 'League save did not return a record.' }, { status: 502 })
+    const result = NextResponse.json({ league: rows[0] })
     const credentials = espnCredentials(body.swid, body.espnS2)
     if (provider === 'espn' && credentials) {
       result.cookies.set(espnCookieName(user.id, leagueId, season), JSON.stringify(credentials), espnCookieOptions)

@@ -13,25 +13,49 @@ function setSession(response:NextResponse,data:any){if(data?.access_token)respon
 function clearSession(response:NextResponse){response.cookies.set(accessCookie,'',cookieOptions(0));response.cookies.set(refreshCookie,'',cookieOptions(0))}
 async function errorResponse(response:Response){const data=await response.json().catch(()=>({}));return NextResponse.json({error:data?.msg||data?.error_description||data?.message||data?.error||'Account request failed.'},{status:response.status||400})}
 
-async function refreshSession(refresh:string){const response=await supabase('/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:refresh})});if(!response.ok)return null;return response.json()}
+async function refreshSession(refresh: string) {
+  const response = await supabase('/token?grant_type=refresh_token', {
+    method: 'POST', body: JSON.stringify({ refresh_token: refresh }),
+  })
+  if ([400, 401, 403].includes(response.status)) return null
+  if (!response.ok) throw new Error('Account service temporarily unavailable.')
+  const data = await response.json()
+  if (!data.access_token || !data.refresh_token) throw new Error('Account service returned an incomplete session.')
+  return data
+}
+
+function signedOut() {
+  const response = NextResponse.json({ user: null })
+  clearSession(response)
+  return response
+}
 
 export async function GET(request:NextRequest,context:{params:Promise<{action:string}>}){
   const{action}=await context.params
   if(action==='health'){try{const response=await supabase('/settings');if(!response.ok)return errorResponse(response);return NextResponse.json({ok:true,provider:'supabase'})}catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Account service unavailable.'},{status:503})}}
   if(action!=='session')return NextResponse.json({error:'Not found.'},{status:404})
   try{
-    let access=request.cookies.get(accessCookie)?.value
-    const refresh=request.cookies.get(refreshCookie)?.value
-    let refreshed:any=null
+    const access = request.cookies.get(accessCookie)?.value
+    const refresh = request.cookies.get(refreshCookie)?.value
+    if (access) {
+      const response = await supabase('/user', { headers: { Authorization: `Bearer ${access}` } })
+      if (response.ok) {
+        const user = publicUser(await response.json())
+        if (user) return NextResponse.json({ user })
+      } else if (![401, 403].includes(response.status)) {
+        throw new Error('Account service temporarily unavailable.')
+      }
+    }
 
-    if(!access&&refresh){refreshed=await refreshSession(refresh);access=refreshed?.access_token}
-    if(!access){const response=NextResponse.json({user:null});if(refresh)clearSession(response);return response}
+    if (!refresh) return access ? signedOut() : NextResponse.json({ user: null })
+    const renewed = await refreshSession(refresh)
+    if (!renewed) return signedOut()
 
-    let userResponse=await supabase('/user',{headers:{Authorization:`Bearer ${access}`}})
-    if(!userResponse.ok&&refresh){refreshed=await refreshSession(refresh);access=refreshed?.access_token;if(access)userResponse=await supabase('/user',{headers:{Authorization:`Bearer ${access}`}})}
-
-    if(!userResponse.ok){const response=NextResponse.json({user:null});clearSession(response);return response}
-    const user=await userResponse.json();const response=NextResponse.json({user:publicUser(user)});if(refreshed)setSession(response,refreshed);return response
+    const user = publicUser(renewed.user)
+    if (!user) throw new Error('Account service returned an incomplete session.')
+    const response = NextResponse.json({ user })
+    setSession(response, renewed)
+    return response
   }catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Account service unavailable.'},{status:503})}
 }
 

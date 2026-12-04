@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { importEspnLeague } from '../../../lib/league-adapters/espn'
+import { sessionUser } from '../../../lib/server-session'
 import { importSleeperLeague } from '../../../lib/league-adapters/sleeper'
 
 export async function POST(request: NextRequest) {
+  try {
+    if (!await sessionUser(request)) return NextResponse.json({ error: 'Sign in to add a league.' }, { status: 401 })
+  } catch {
+    return NextResponse.json({ error: 'Account service temporarily unavailable.' }, { status: 503 })
+  }
   try {
     const body = await request.json().catch(() => ({}))
     const provider = String(body.provider || 'espn').toLowerCase()

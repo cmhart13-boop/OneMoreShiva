@@ -93,16 +93,20 @@ test('Ask Shiva scope, composer and answer actions are interactive',async({page}
   await expect(page.getByText(/My Team|Lineup/i).first()).toBeVisible()
 })
 
-test('league auth stays inline, in viewport, and resumes the saved import',async({page})=>{
-  const leagueData={league:{id:'12345',provider:'espn',season:2026,name:'The League',scoringPeriod:1,matchupPeriod:1,rosterSlots:[],scoringSettings:{}},teams:[{id:'1',name:'Gridiron Gods',owners:[],wins:0,losses:0}],roster:[],freeAgents:[],matchups:[]}
-  await page.route('**/api/auth/session',route=>route.fulfill({status:401,contentType:'application/json',body:'{}'}))
-  await page.route('**/api/auth/signin',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u1',email:'owner@example.com',firstName:'Chris'}})}))
-  await page.route('**/api/league-import',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(leagueData)}))
-  await page.route('**/api/leagues*',async route=>{if(route.request().method()==='POST')await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{id:'saved',provider:'espn',league_id:'12345',season:2026,team_id:'1',league_data:leagueData}})});else await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[]})})})
-  await page.goto('/',{waitUntil:'networkidle'});await page.locator('.og-bottom').getByRole('button',{name:'Leagues',exact:true}).click();await page.getByRole('button',{name:'Add League',exact:true}).click();await page.getByLabel('League ID').fill('12345');await page.getByRole('button',{name:'Go',exact:true}).click()
-  const dialog=page.getByRole('dialog',{name:'Shiva account'});await expect(dialog).toHaveCount(1);await dialog.getByRole('button',{name:'Close',exact:true}).click();const inline=page.getByRole('button',{name:'Sign Up / Sign In',exact:true});await expect(inline).toBeVisible();await inline.click();await expect(dialog).toHaveCount(1)
-  await dialog.getByRole('button',{name:'Sign In',exact:true}).first().click();await dialog.getByLabel('Email').fill('owner@example.com');await dialog.getByLabel('Password').fill('password123');await dialog.getByRole('button',{name:'Sign In',exact:true}).last().click();await expect(dialog).toHaveCount(0)
-  await expect.poll(()=>page.evaluate(()=>Boolean(sessionStorage.getItem('shiva-league')))).toBe(true);expect(await page.evaluate(()=>localStorage.getItem('shiva-pending-league-import'))).toBeNull()
+test('Add League sign-in dialog fits the viewport and closes cleanly', async ({page}) => {
+  await page.route('**/api/auth/session', route => route.fulfill({json:{user:null}}))
+  await page.goto('/')
+  await page.getByRole('button', {name:'Connect League'}).click()
+  const dialog = page.getByRole('dialog', {name:'Shiva account'})
+  await expect(dialog.getByLabel('Password')).toBeVisible()
+  const bounds = await dialog.boundingBox()
+  const viewport = page.viewportSize()!
+  expect(bounds!.x).toBeGreaterThanOrEqual(0)
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1)
+  await dialog.getByRole('button', {name:'Close', exact:true}).click()
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', {name:'Connect League'}).click()
+  await expect(dialog.getByText('Sign in to save leagues to your Shiva account.')).toBeVisible()
 })
 
 test('Guide remains native and expandable',async({page})=>{

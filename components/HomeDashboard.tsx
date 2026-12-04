@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { PlayerAvatar } from './PlayerMedia'
+import { openAddLeague } from '../lib/league-client'
 import MatchupScore, { currentMatchup } from './MatchupScore'
 import WeeklyRankings from './WeeklyRankings'
 import type { LeagueRosterRow, Player, SavedLeague } from '../lib/types'
@@ -95,7 +96,7 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
           ? `Synced ${new Date(league.syncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
           : `${league.league.provider === 'espn' ? 'ESPN' : 'Sleeper'} lineup`}</p></> :
           <><p className="shiva-note">Connect your league to see your matchup, roster and standings.</p>
-            <button className="shiva-primary" onClick={() => open('League')}>Connect League</button></>}
+            <button className="shiva-primary" onClick={openAddLeague}>Connect League</button></>}
       </article>
       <WeeklyRankings players={players} week={playerWeek ?? week} league={league} error={playerError} onAll={() => open('Players')} />
       <article className="shiva-surface og-snapshot-card og-key-players">
