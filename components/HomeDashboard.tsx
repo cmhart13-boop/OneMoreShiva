@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { PlayerAvatar } from './PlayerMedia'
+import MatchupScore, { currentMatchup } from './MatchupScore'
+import WeeklyRankings from './WeeklyRankings'
 import type { LeagueRosterRow, Player, SavedLeague } from '../lib/types'
 
 type IconName = 'users'
@@ -13,7 +15,6 @@ type Game = { id:string; name:string; date:string; status:string; teams:Array<{ 
 type KeyPlayer = { row:LeagueRosterRow; ranked?:Player; projection:number; expected:number; state:'start'|'sit'; opponent:string; opponentPrefix:string; defenseRank:number|null; defenseFactor:number; defenseLabel:string; importance:number }
 
 const key = (name:string) => name.toLowerCase().replace(/[^a-z0-9]/g, '')
-const score = (value:number|null|undefined) => value == null || !Number.isFinite(value) ? '—' : value.toFixed(1)
 const BENCH = new Set(['BE','BN','IR'])
 const SLOT_ORDER = ['QB','RB','RB','WR','WR','TE','FLEX','OP','SUPERFLEX','DST','K']
 
@@ -40,11 +41,13 @@ function buildKeyPlayers(roster:LeagueRosterRow[],playerMap:Map<string,Player>,g
   return evaluated.sort((a,b)=>b.importance-a.importance||b.projection-a.projection).slice(0,5)
 }
 
-export default function HomeDashboard({ open, leagues, activeId, players }: {
+export default function HomeDashboard({ open, leagues, activeId, players, playerWeek, playerError }: {
   open: (target: string) => void
   leagues: SavedLeague[]
   activeId: string
   players: Player[]
+  playerWeek?: number | null
+  playerError?: string
 }) {
   const [games, setGames] = useState<Game[]>([])
   const [defenseData, setDefenseData] = useState<DefenseData | null>(null)
@@ -52,20 +55,11 @@ export default function HomeDashboard({ open, leagues, activeId, players }: {
   const league = selected?.league_data
   const week = league?.league.scoringPeriod
   const season = league?.league.season
-  const period = league?.league.matchupPeriod ?? week
   const team = league?.teams.find(team => String(team.id) === String(selected.team_id)) ?? league?.teams[0]
-  const matchup = league?.matchups?.find(match => match.period === period
-    && [match.homeTeamId, match.awayTeamId].some(id => String(id) === String(team?.id)))
-  const isHome = matchup && String(matchup.homeTeamId) === String(team?.id)
-  const opponentId = isHome ? matchup?.awayTeamId : matchup?.homeTeamId
-  const opponent = league?.teams.find(item => String(item.id) === String(opponentId))
+  const sides = league && team ? currentMatchup(league, team.id) : null
   const roster = league?.roster.filter(row => String(row.teamId) === String(team?.id)) || []
   const playerMap = useMemo(() => new Map(players.map(player => [key(player.name), player])), [players])
   const keyPlayers = buildKeyPlayers(roster, playerMap, games, defenseData)
-  const sides = [
-    { label: team?.name || 'My Team', score: isHome ? matchup?.homeScore : matchup?.awayScore, projection: isHome ? matchup?.homeProjected : matchup?.awayProjected },
-    { label: opponent?.name || 'Opponent', score: isHome ? matchup?.awayScore : matchup?.homeScore, projection: isHome ? matchup?.awayProjected : matchup?.homeProjected },
-  ]
 
   useEffect(() => {
     if (!week) return
@@ -87,11 +81,11 @@ export default function HomeDashboard({ open, leagues, activeId, players }: {
     <div className="shiva-dashboard-grid og-snapshot-page">
       <article className="shiva-surface og-snapshot-card og-my-matchup">
         <header><h2>My Matchup</h2>{week && <small>Week {week}</small>}</header>
-        {league ? <><div className="shiva-match-score">
-          {sides.map((side, index) => <div key={index}>
-            <b>{side.label}</b><strong>{score(side.score)}</strong>
-            <small>{score(side.projection)} projected</small>
-          </div>)}
+        {league ? <>{sides ? <MatchupScore sides={sides} />
+          : <p className="shiva-note">{team?.name} has no scheduled matchup for this period.</p>}
+        <div className="shiva-match-actions">
+          <button onClick={() => open('Lineup')}>My Roster</button>
+          <button onClick={() => open('Matchup')}>View Matchup ›</button>
         </div>
         {roster.length > 0 && <details className="shiva-starting-lineup" data-live-lineup="true">
           <summary>Starting lineup</summary>
@@ -99,11 +93,11 @@ export default function HomeDashboard({ open, leagues, activeId, players }: {
         </details>}
         <p className="shiva-note">{selected?.syncError ? 'Last saved lineup' : league.syncedAt
           ? `Synced ${new Date(league.syncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
-          : `${league.league.provider === 'espn' ? 'ESPN' : 'Sleeper'} lineup`}</p>
-        <button className="shiva-link" onClick={() => open('Matchup')}>View Matchup ›</button></> :
+          : `${league.league.provider === 'espn' ? 'ESPN' : 'Sleeper'} lineup`}</p></> :
           <><p className="shiva-note">Connect your league to see your matchup, roster and standings.</p>
             <button className="shiva-primary" onClick={() => open('League')}>Connect League</button></>}
       </article>
+      <WeeklyRankings players={players} week={playerWeek ?? week} league={league} error={playerError} onAll={() => open('Players')} />
       <article className="shiva-surface og-snapshot-card og-key-players">
         <header><h2>Key Players</h2><button className="shiva-link" onClick={() => open(league ? 'Start / Sit' : 'Players')}>{league ? 'Start / Sit ›' : 'Players ›'}</button></header>
         {keyPlayers.length > 0 ? <div className="og-key-list">{keyPlayers.map(player => {

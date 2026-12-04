@@ -9,6 +9,7 @@ import type { LiveLeagues } from '../lib/live-leagues'
 import { analyzeDraft } from '../lib/draft-grade'
 import { ACTIVE_LEAGUE_KEY, ACTIVE_SAVED_LEAGUE_KEY, ACTIVE_TEAM_KEY, activateLeague, importSaveActivate, PENDING_LEAGUE_KEY, type LeagueImportRequest } from '../lib/league-client'
 import { recommendStart, type Recommendation } from '../lib/recommendation'
+import MatchupScore, { currentMatchup, formatPoints } from './MatchupScore'
 
 export type CoachTab = 'Overview' | 'League' | 'Draft Grade' | 'Start / Sit' | 'Waivers' | 'Lineup' | 'Matchup' | 'Player Watch' | 'Ask Shiva' | 'Players'
 type SelectedPlayer = PlayerDetailData & { slot?: string; percentStarted?: number | null }
@@ -144,7 +145,6 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
 
   const roster = useMemo(() => league && teamId !== null ? league.roster.filter((row) => String(row.teamId) === String(teamId)) : [], [league, teamId])
   const starters = useMemo(() => roster.filter((row) => row.slot !== 'BE' && row.slot !== 'IR'), [roster])
-  const bench = useMemo(() => roster.filter((row) => row.slot === 'BE' || row.slot === 'IR'), [roster])
   const lineupGroups = useMemo(() => {
     const order = Array.from(new Set([...(league?.league.rosterSlots || []), ...roster.map((row) => row.slot)]))
     return order.map((slot) => ({ slot, rows:roster.filter((row) => row.slot === slot) })).filter((group) => group.rows.length)
@@ -341,7 +341,6 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
   const rosterRows = (rows: LeagueState['roster']) => <div className="espn-roster">{rows.map((row) => <button type="button" className="espn-roster-row clickable-player" key={`${row.teamId}-${row.playerId}-${row.slot}`} onClick={() => openRosterPlayer(row)}><span className="espn-slot">{row.slot}</span><PlayerAvatar playerId={row.playerId} name={row.player} /><div className="espn-player-copy"><b>{row.player}</b><small>{row.proTeam || PRO_TEAM[row.proTeamId || 0] || row.position || ''}{row.injuryStatus ? ` · ${row.injuryStatus}` : ''}</small></div><span className="espn-row-rank">{rankedByName(row.player)?.rank && rankedByName(row.player)!.rank < 10000 ? `#${rankedByName(row.player)!.rank}` : ''}</span></button>)}</div>
 
   const watchCurrent = rankedByName(watchPlayer)
-  const currentTeam = league?.teams.find(team => String(team.id) === String(teamId))
   const playerACurrent = playerA ? rankedByName(playerA) : undefined
   const playerBCurrent = playerB ? rankedByName(playerB) : undefined
 
@@ -350,11 +349,30 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
 
     {activeSaved?.syncError && <p className="shiva-note" role="status">Showing saved league data. {activeSaved.syncError}</p>}
     {account?.error && <p className="shiva-note" role="status">{account.error}</p>}
-    {league && <div className="panel league-context" aria-label="Active league and team"><label>League<select aria-label="Active league" value={activeSavedId || savedLeagues.find((item) => item.league_data?.league.id === league.league.id)?.id || ''} onChange={(event) => switchLeague(event.target.value)}><option value="">{league.league.name}</option>{savedLeagues.map((item) => <option key={item.id} value={item.id}>{item.nickname || item.league_name || `League ${item.league_id}`}</option>)}</select></label><label>Team<select aria-label="Active team" value={teamId ?? ''} onChange={(event) => switchTeam(event.target.value)}>{league.teams.map((team) => <option value={String(team.id)} key={team.id}>{team.name}</option>)}</select></label></div>}
+    {league && <div className="panel league-context" aria-label="Active league and team"><label>League<select aria-label="Active league" value={activeSavedId || savedLeagues.find((item) => item.league_data?.league.id === league.league.id)?.id || ''} onChange={(event) => switchLeague(event.target.value)}><option value="">{league.league.name}</option>{savedLeagues.map((item) => <option key={item.id} value={item.id}>{item.nickname || item.league_name || item.league_data?.league.name || `League ${item.league_id}`}</option>)}</select></label><label>Team<select aria-label="Active team" value={teamId ?? ''} onChange={(event) => switchTeam(event.target.value)}>{league.teams.map((team) => <option value={String(team.id)} key={team.id}>{team.name}</option>)}</select></label></div>}
 
     {tab === 'Overview' && <><div className="coach-hero overview-connect-card"><h2>{league ? `${league.league.name} is connected.` : 'Sync Your League'}</h2>{league ? <><p>{roster.length} players loaded for your selected team. Start/Sit, waivers and lineup checks can use that roster now.</p><button className="ghost-button compact" onClick={() => setTab('League')}>View League →</button></> : <><p className="sync-league-tagline">Partner with Shiva to whoop your friends&apos; ass this season.</p><div className="overview-connect-row provider-connect-row"><label className="provider-field">Provider<select aria-label="League provider" value={provider} onChange={(event) => setProvider(event.target.value as LeagueProvider)}><option value="espn">ESPN</option><option value="sleeper">Sleeper</option></select></label><label className="league-id-field">League ID<input value={leagueId} onChange={(event) => {setLeagueId(event.target.value);setAuthRequired(false)}} inputMode="numeric" placeholder={provider === 'sleeper' ? 'Sleeper league ID' : 'ESPN league ID'} /></label><button className="primary-button compact-connect-button" onClick={connect} disabled={!leagueId.trim() || connectStatus.startsWith('Importing')}>Go</button></div>{connectStatus && <div className="connect-status-row"><p className="status-copy" role="status">{connectStatus}</p>{authRequired&&<button type="button" className="primary-button inline-auth-button" onClick={openAuthForPendingLeague}>Sign Up / Sign In</button>}</div>}</>}</div><div className="strategy-grid"><article className="panel"><span className="eyebrow">LINEUP EDGE</span><h2>{lineupWarnings.some((item) => item.danger) ? 'Thursday FLEX issue found' : 'No Thursday FLEX trap found'}</h2><p>{roster.length ? `Lineup checks use the connected ${league?.league.provider === 'sleeper' ? 'Sleeper' : 'ESPN'} roster.` : 'Connect a league to run the lineup rule engine.'}</p></article><article className="panel"><span className="eyebrow">DRAFT EDGE</span><h2>Rank + ADP, not rank alone</h2><p>Shiva Draft IQ protects against reaching while still filling roster needs.</p></article></div></>}
 
-    {tab === 'League' && <>{league ? <div className="league-stack"><div className="panel league-panel"><h2>{league.league.name}</h2><p>{league.league.season} · Week {league.league.scoringPeriod ?? '—'} · {league.league.provider === 'espn' ? 'ESPN' : 'Sleeper'}</p>{league.syncedAt && !activeSaved?.syncError && <p>Synced {new Date(league.syncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}<button className="shiva-link" onClick={() => window.dispatchEvent(new CustomEvent('shiva:refresh-leagues'))}>Refresh standings</button></div><div className="panel standings-panel"><div className="section-heading compact-heading"><div><div className="section-kicker">CURRENT TABLE</div><h2>League Standings</h2></div></div><div className="standings-list">{standings.map((team, index) => <div className={`standing-row ${String(team.id) === String(teamId) ? 'mine' : ''}`} key={team.id}><span>{index + 1}</span><div><b>{team.name}</b><small>{team.owners.join(', ') || `${league.league.provider.toUpperCase()} team`}</small></div><strong>{team.wins ?? '—'}-{team.losses ?? '—'}{team.ties ? `-${team.ties}` : ''}{team.pointsFor != null && <small>{num(team.pointsFor)} PF</small>}</strong></div>)}</div></div><div className="panel league-panel"><h3>{currentTeam?.name || 'Your Team'}</h3><div className="section-kicker" style={{marginTop:14}}>STARTERS</div>{rosterRows(starters)}{bench.length > 0 && <><div className="section-kicker" style={{marginTop:14}}>BENCH / IR</div>{rosterRows(bench)}</>}</div></div> : <div className="empty-state"><p>Add an ESPN or Sleeper league to load its standings, teams, rosters and Draft Analyzer.</p><button type="button" className="primary-button" onClick={() => setTab('Overview')}>Add League</button></div>}</>}
+    {tab === 'League' && (league ? <section className="shiva-surface standings-panel">
+      <header className="shiva-standings-header">
+        <div>
+          <h2>League Standings</h2>
+          <p className="shiva-note">{league.league.name} · Week {league.league.scoringPeriod ?? '—'}</p>
+          {league.syncedAt && !activeSaved?.syncError && <p className="shiva-note">Synced {new Date(league.syncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
+        </div>
+        <button className="shiva-link" onClick={() => window.dispatchEvent(new CustomEvent('shiva:refresh-leagues'))}>Refresh standings</button>
+      </header>
+      <table className="shiva-standings-table">
+        <thead><tr><th scope="col">#</th><th scope="col">Team</th><th scope="col">Record</th><th scope="col"><abbr title="Points For">PF</abbr></th></tr></thead>
+        <tbody>{standings.map((team, index) => <tr key={team.id} className={`shiva-standing-row${String(team.id) === String(teamId) ? ' mine' : ''}`}>
+          <td>{index + 1}</td>
+          <th scope="row"><b>{team.name}</b>{team.owners.length > 0 && <small>{team.owners.join(', ')}</small>}</th>
+          <td>{team.wins ?? '—'}-{team.losses ?? '—'}{team.ties ? `-${team.ties}` : ''}</td>
+          <td>{num(team.pointsFor)}</td>
+        </tr>)}</tbody>
+      </table>
+    </section> : <div className="empty-state"><p>Add an ESPN or Sleeper league to view its standings and rosters.</p>
+      <button type="button" className="primary-button" onClick={() => setTab('Overview')}>Add League</button></div>)}
 
     {tab === 'Draft Grade' && <>{!league || !draftAnalysis?.selected ? <div className="empty-state"><p>Add a league first. Shiva grades the real roster for every team in that league.</p><button type="button" className="primary-button" onClick={() => setTab('Overview')}>Add League</button></div> : <div className="draft-analyzer" aria-label="Draft Analyzer"><div className="draft-analyzer-hero"><span>SHIVA DRAFT IQ</span><h2>Draft Analyzer</h2><p>Live roster strength, depth and positional balance for {draftAnalysis.selected.teamName}.</p></div><section className="draft-grade-card"><small>DRAFT GRADE</small><strong>{draftAnalysis.selected.grade}</strong><b>{draftAnalysis.selected.score}/100</b><p>#{draftAnalysis.selected.overallRank} of {draftAnalysis.teams.length} teams</p></section><section className="draft-grade-summary"><div><span>Starter Strength</span><b>{draftAnalysis.selected.starterRank} of {draftAnalysis.teams.length}</b></div><div><span>Bench Strength</span><b>{draftAnalysis.selected.benchRank} of {draftAnalysis.teams.length}</b></div><div><span>Projected Pts/Week</span><b>{draftAnalysis.selected.projected.toFixed(1)}</b></div><div><span>League Average</span><b>{draftAnalysis.leagueAverage.toFixed(1)}</b></div></section><section className="draft-position-section"><h3>POSITION GRADES</h3><div className="draft-position-grades">{draftAnalysis.selected.positionGrades.map(item => <div key={item.position}><span>{item.position}</span><b>{item.grade}</b></div>)}</div></section><section className="draft-league-table"><h3>LEAGUE DRAFT GRADES</h3>{draftAnalysis.teams.map(team => <button type="button" className={String(team.teamId) === String(teamId) ? 'active' : ''} key={team.teamId} onClick={() => switchTeam(String(team.teamId))}><span>{team.overallRank}</span><b>{team.teamName}</b><em>{team.projected.toFixed(1)} proj</em><strong>{team.grade}</strong></button>)}</section><section className="draft-team-notes"><h3>YOUR TEAM NOTES</h3>{draftAnalysis.selected.notes.map(note => <p key={note}>{note}</p>)}</section></div>}</>}
 
@@ -363,21 +381,37 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
     {tab === 'Waivers' && <><div className="section-heading"><div><h2>Waiver Wire</h2></div>{league?.playerPoolAvailable === false && <small>Showing last available player pool</small>}</div>{!league ? <div className="empty-state">Connect ESPN to rank your league’s actual free-agent pool.</div> : <div className="player-pool">{waiverRows.map(({ agent, player }, index) => <button type="button" className="pool-row waiver-photo-row clickable-player" key={agent.playerId || agent.player} onClick={() => openRanked(agent.player, { id:agent.playerId, espnId:agent.playerId, team:PRO_TEAM[agent.proTeamId || 0] || player?.team || '', injuryStatus:agent.injuryStatus, percentOwned:agent.percentOwned, percentStarted:agent.percentStarted, rank:player?.rank, posRank:player?.posRank, pos:player?.pos })}><div className="pool-rank">{index + 1}</div><PlayerAvatar playerId={agent.playerId} name={agent.player} /><span className={`pos-chip pos-${player?.pos || 'NA'}`}>{player?.pos || '—'}</span><div className="pool-name"><b>{agent.player}</b><small>{player ? `${player.team} · Shiva ${player.rank < 10000 ? `#${player.rank}` : '—'}` : 'ESPN free agent'}{agent.injuryStatus ? ` · ${agent.injuryStatus}` : ''}</small></div><div className="owned"><b>{num(agent.percentOwned,0,'%')}</b><span>Owned</span></div></button>)}</div>}</>}
 
     {tab === 'Matchup' && (() => {
-      const period = league?.league.matchupPeriod ?? league?.league.scoringPeriod
-      const current = league?.matchups?.find(match => match.period === period
-        && [match.homeTeamId, match.awayTeamId].some(id => String(id) === String(teamId)))
-      if (!current) return <p className="empty-state">{league ? 'No matchup is scheduled for your team in this period.' : 'Connect a league to see your matchup.'}</p>
-      const sides = [
-        { id: current.homeTeamId, points: current.homeScore, projection: current.homeProjected },
-        { id: current.awayTeamId, points: current.awayScore, projection: current.awayProjected },
-      ]
+      const sides = league && teamId != null ? currentMatchup(league, teamId) : null
+      if (!league || !sides) return <p className="empty-state">{league ? 'No matchup is scheduled for your team in this period.' : 'Connect a league to see your matchup.'}</p>
+      const lineups = sides.map(side => league.roster.filter(row => String(row.teamId) === String(side.id)
+        && !['BE', 'BN', 'IR'].includes(row.slot)))
+      const slots = [...new Set([...league.league.rosterSlots, ...lineups.flatMap(rows => rows.map(row => row.slot))])]
+        .filter(slot => !['BE', 'BN', 'IR'].includes(slot))
+
+      const playerCell = (row?: LeagueState['roster'][number]) => row
+        ? <button type="button" className="shiva-match-player" onClick={() => openRosterPlayer(row)}>
+            <PlayerAvatar playerId={row.playerId} name={row.player} />
+            <span><b>{row.player}</b><small>{[row.position, row.proTeam || PRO_TEAM[row.proTeamId || 0]].filter(Boolean).join(' · ')}</small></span>
+            <strong>{formatPoints(row.projectedPoints)}</strong>
+          </button>
+        : <span className="shiva-match-empty">Open slot</span>
+
       return <div className="shiva-matchup-detail">
-        <h2>Matchup {period}</h2>
-        {sides.map(side => <section key={side.id} className="shiva-surface">
-          <h3>{league?.teams.find(team => String(team.id) === String(side.id))?.name}</h3>
-          <p>{num(side.points)} scored · {num(side.projection)} projected</p>
-          {rosterRows(league?.roster.filter(row => String(row.teamId) === String(side.id) && !['BE', 'BN', 'IR'].includes(row.slot)) ?? [])}
-        </section>)}
+        <section className="shiva-surface">
+          <h2>Matchup {league.league.matchupPeriod ?? league.league.scoringPeriod}</h2>
+          <MatchupScore sides={sides} />
+        </section>
+        <section className="shiva-surface shiva-match-lines" aria-label="Starting lineups">
+          <header><h2>Starting Lineups</h2><small>Projected points</small></header>
+          {slots.flatMap(slot => {
+            const [left, right] = lineups.map(rows => rows.filter(row => row.slot === slot))
+            const assigned = league.league.rosterSlots.filter(item => item === slot).length
+            return Array.from({ length: Math.max(left.length, right.length, assigned) }, (_, index) =>
+              <div className="shiva-match-row" key={`${slot}-${index}`}>
+                {playerCell(left[index])}<span className="shiva-match-slot">{slot}</span>{playerCell(right[index])}
+              </div>)
+          })}
+        </section>
       </div>
     })()}
 
