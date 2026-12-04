@@ -350,3 +350,14 @@ body .account-overlay :is(input,select,.account-modal) { background-color:#191a1
 .shiva-app .team-roster-slot[data-position="D"] {--slot-outline:#648B8C;--slot-tint:#253334;}
 .shiva-app .team-roster-slot[data-position="K"] {--slot-outline:#85878C;--slot-tint:#2C2D30;}
 .shiva-app .team-roster-slot:is([data-position="DST"],[data-position="D/ST"]) {--slot-outline:#648B8C;--slot-tint:#253334;}
+
+/* Approved translucent badges with bold matching lettering. */
+.shiva-app .team-roster-slot {color:var(--slot-outline,#ACAFB5)!important;font-weight:900!important;}
+.shiva-app .team-roster-slot[data-position="QB"] {--slot-outline:#BD858D;--slot-tint:#302629;}
+.shiva-app .team-roster-slot[data-position="RB"] {--slot-outline:#8DBA95;--slot-tint:#253029;}
+.shiva-app .team-roster-slot[data-position="WR"] {--slot-outline:#C99468;--slot-tint:#352B23;}
+.shiva-app .team-roster-slot[data-position="TE"] {--slot-outline:#C6B17D;--slot-tint:#322D24;}
+.shiva-app .team-roster-slot[data-position="FLEX"] {--slot-outline:#B29AC8;--slot-tint:#302938;}
+.shiva-app .team-roster-slot[data-position="D"] {--slot-outline:#85B5B5;--slot-tint:#253334;}
+.shiva-app .team-roster-slot[data-position="K"] {--slot-outline:#ACAFB5;--slot-tint:#2C2D30;}
+.shiva-app .team-roster-slot:is([data-position="DST"],[data-position="D/ST"]) {--slot-outline:#85B5B5;--slot-tint:#253334;}
