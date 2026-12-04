@@ -302,3 +302,7 @@ html body, html body .app-shell.shiva-app, html body .launch-screen { background
 body .account-overlay.shiva-account-full,.shiva-welcome { background:#0f1011 !important; color:white !important; }
 body .account-overlay :is(input,select,.account-modal) { background-color:#191a1c !important; border-color:#343537 !important; color:white !important; }
 @media(max-width:699px){ .shiva-app .shiva-header .shiva-header-inner {height:48px;} .shiva-app .shiva-nav.og-bottom.spec-bottom {height:calc(49px + env(safe-area-inset-bottom)) !important;padding-block:2px calc(2px + env(safe-area-inset-bottom)) !important;} .shiva-app .shiva-nav.og-bottom.spec-bottom button {min-height:44px !important; height:44px !important;gap:2px !important;} .shiva-app .shiva-nav .og-icon{width:18px !important;height:18px !important;} .shiva-app .shiva-nav button>span{font-size:10px !important;} }
+
+/* Approved electric blue for all five primary navigation icons. */
+.shiva-app .shiva-nav.og-bottom.spec-bottom button .og-icon { color: #488CFF !important; }
+.shiva-app .shiva-nav.og-bottom.spec-bottom button.active .og-icon { color: #488CFF !important; }
