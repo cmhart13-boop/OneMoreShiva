@@ -81,6 +81,31 @@ const firstPaintCss = `
     content: none !important;
     display: none !important;
   }
+  .launch-screen .launch-trophy-wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .launch-screen .launch-wordmark {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 0;
+    right: 0;
+    text-align: center;
+    white-space: nowrap;
+    font-family: "Inter Variable", Inter, system-ui, sans-serif;
+    font-size: clamp(28px, 8vw, 46px);
+    font-weight: 850;
+    line-height: 1;
+    letter-spacing: .035em;
+    color: #ffffff;
+  }
+  .launch-screen .launch-wordmark span { color: #488CFF; }
+  @media (max-height: 500px) {
+    .launch-screen .launch-wordmark { bottom: calc(100% + 4px); font-size: 20px; }
+    .launch-screen .launch-trophy-wrap { max-height: 72dvh; }
+    .launch-screen .launch-trophy-wrap img { max-height: 72dvh !important; }
+  }
   .launch-screen img {
     display: block !important;
     width: min(97.5vw, 488px) !important;
