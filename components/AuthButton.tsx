@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ADD_LEAGUE_EVENT, activateLeague, clearActiveLeague, importLeague, importSaveActivate, openAddLeague, PENDING_LEAGUE_KEY, readActiveLeague, saveLeague } from '../lib/league-client'
 import type { LeagueProvider, LeagueState, SavedLeague } from '../lib/types'
+import type { LeagueImportRequest } from '../lib/league-client'
 
 type SessionUser = { id: string; email: string; firstName?: string; lastName?: string }
 type Mode = 'signin' | 'signup'
@@ -35,7 +36,7 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
   const [nickname, setNickname] = useState('')
   const [swid, setSwid] = useState('')
   const [espnS2, setEspnS2] = useState('')
-  const [preview, setPreview] = useState<LeagueState | null>(null)
+  const [preview, setPreview] = useState<{ state: LeagueState; input: LeagueImportRequest } | null>(null)
   const [teamId, setTeamId] = useState('')
   const overlay = useRef<HTMLDivElement>(null)
 
@@ -249,16 +250,16 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       if (!preview) {
         const league = await importLeague(input)
         if (!league.teams.length) throw new Error('This league has no teams to choose from yet.')
-        setPreview(league)
+        setPreview({ state: league, input })
         setTeamId('')
         return
       }
-      if (!preview.teams.some(team => String(team.id) === teamId)) {
+      if (!preview.state.teams.some(team => String(team.id) === teamId)) {
         throw new Error('Choose your team to save this league.')
       }
       const selected = readActiveLeague()
-      const saved = await saveLeague(input, preview, teamId)
-      if (!selected?.savedId || selected.savedId === saved.id) activateLeague(preview, teamId, saved.id)
+      const saved = await saveLeague(preview.input, preview.state, teamId)
+      if (!selected?.savedId || selected.savedId === saved.id) activateLeague(preview.state, teamId, saved.id)
       window.dispatchEvent(new CustomEvent('shiva:refresh-leagues'))
       setLeagueId('')
       setNickname('')
@@ -334,9 +335,9 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
         </div>
       </div>, document.body) : null}
 
-    {open && typeof document !== 'undefined' ? createPortal(<div ref={overlay} tabIndex={-1} className={`account-overlay shiva-account-flow${!user || addRequested ? ' shiva-account-full' : ''}`} role="presentation" onKeyDown={event => { if (event.key === 'Escape') closeAccount(true) }} onMouseDown={(event) => { if (event.target === event.currentTarget) closeAccount(true) }}>
+    {open && typeof document !== 'undefined' ? createPortal(<div ref={overlay} tabIndex={-1} className={`account-overlay shiva-account-flow${!user || addRequested ? ' shiva-account-full' : ''}`} role="presentation" onKeyDown={event => { if (event.key === 'Escape' && !busy) closeAccount(true) }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) closeAccount(true) }}>
       <section className="account-modal" role="dialog" aria-modal="true" aria-label="Shiva account">
-        <button type="button" className="account-close" aria-label={formFromWelcome ? "Back" : "Close"} onClick={() => closeAccount(true)}>×</button>
+        <button type="button" className="account-close" aria-label={formFromWelcome ? "Back" : "Close"} disabled={busy} onClick={() => closeAccount(true)}>×</button>
         <div className="account-brand">
           <ShivaMark />
           <div><strong>{addRequested && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</strong></div>
@@ -360,21 +361,36 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
           </>}
           <form className="account-form account-league-form" onSubmit={addLeague}>
             {preview ? <>
-              <div className="shiva-league-found"><strong>{preview.league.name}</strong><small>{preview.teams.length} {preview.teams.length === 1 ? 'team' : 'teams'} · {preview.league.season}</small></div>
-              <label>Choose your team<select autoFocus value={teamId} onChange={event => setTeamId(event.target.value)} required>
+              <div className="shiva-league-found"><strong>{preview.state.league.name}</strong><small>{preview.state.teams.length} {preview.state.teams.length === 1 ? 'team' : 'teams'} · {preview.state.league.season}</small></div>
+              <label>Choose your team<select autoFocus disabled={busy} value={teamId} onChange={event => setTeamId(event.target.value)} required>
                 <option value="" disabled>Select a team</option>
-                {preview.teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+                {preview.state.teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
               </select></label>
               <button type="button" className="shiva-welcome-skip" disabled={busy} onClick={() => { setPreview(null); setTeamId(''); setError('') }}>Change League ID</button>
             </> : <>
-            {!addRequested && <div className="account-form-title">Add Your League</div>}
-            <label>Provider<select aria-label="League provider" value={provider} onChange={(event) => setProvider(event.target.value as LeagueProvider)}><option value="espn">ESPN</option><option value="sleeper">Sleeper</option></select></label>
-            <div className="account-form-grid"><label>League ID<input ref={leagueInput} inputMode="numeric" required value={leagueId} onChange={(event) => setLeagueId(event.target.value)} placeholder={provider === 'sleeper' ? 'Sleeper league ID' : 'ESPN league ID'} /></label><label>Season<input inputMode="numeric" required value={season} onChange={(event) => setSeason(Number(event.target.value))} /></label></div>
-            <label>Nickname <span className="optional">optional</span><input value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="Shiva 2.0" /></label>
-            {provider === 'espn' && <details className="account-private"><summary>Private ESPN league</summary><label>SWID<input type="password" value={swid} onChange={(event) => setSwid(event.target.value)} /></label><label>espn_s2<input type="password" value={espnS2} onChange={(event) => setEspnS2(event.target.value)} /></label><p>Saved in this browser for automatic ESPN refresh. Reconnect on a new device.</p></details>}
+              {!addRequested && <div className="account-form-title">Add Your League</div>}
+              <label>Provider<select aria-label="League provider" value={provider} onChange={event => setProvider(event.target.value as LeagueProvider)}>
+                <option value="espn">ESPN</option>
+                <option value="sleeper">Sleeper</option>
+              </select></label>
+              <label>League ID<input ref={leagueInput} inputMode="numeric" required value={leagueId}
+                onChange={event => setLeagueId(event.target.value)} placeholder={provider === 'sleeper' ? 'Sleeper league ID' : 'ESPN league ID'} /></label>
+              <details className="account-private">
+                <summary>League options</summary>
+                {provider === 'espn' && <label>Season<input type="number" inputMode="numeric" required min="2000" value={season}
+                  onChange={event => setSeason(Number(event.target.value))} /></label>}
+                <label>Nickname <span className="optional">optional</span>
+                  <input value={nickname} onChange={event => setNickname(event.target.value)} placeholder="Shiva 2.0" /></label>
+              </details>
+              {provider === 'espn' && <details className="account-private">
+                <summary>Private ESPN league</summary>
+                <label>SWID<input type="password" value={swid} onChange={event => setSwid(event.target.value)} /></label>
+                <label>espn_s2<input type="password" value={espnS2} onChange={event => setEspnS2(event.target.value)} /></label>
+                <p>Saved in this browser for automatic ESPN refresh. Reconnect on a new device.</p>
+              </details>}
             </>}
             {error && <p className="account-error" role="status">{error}</p>}
-            <button type="submit" className="account-submit" disabled={busy || Boolean(preview && !teamId)}>{busy ? 'Working…' : preview ? 'Save Team' : 'Find League'}</button>
+            <button type="submit" className="account-submit" disabled={busy || Boolean(preview && !teamId)}>{busy ? (preview ? 'Saving Team…' : 'Finding League…') : preview ? 'Save Team' : 'Find League'}</button>
           </form>
           {!addRequested && <button type="button" className="account-signout" disabled={busy} onClick={signOut}>Sign Out</button>}
         </div> : <>

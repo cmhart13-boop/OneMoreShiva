@@ -133,22 +133,22 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
       <details className="shiva-home-insights">
         <summary>Player insights</summary>
         <div className="shiva-insights-grid">
-      <WeeklyRankings players={players} week={playerWeek ?? week} league={league} error={playerError} onAll={() => open('Players')} />
-      <article className="shiva-surface og-snapshot-card og-key-players">
-        <header><h2>Key Players</h2><button className="shiva-link" onClick={() => open(league ? 'Start / Sit' : 'Players')}>{league ? 'Start / Sit ›' : 'Players ›'}</button></header>
-        {keyPlayers.length > 0 ? <div className="og-key-list">{keyPlayers.map(player => {
-          const context = [player.row.position || player.ranked?.pos || player.row.slot, player.row.proTeam || player.ranked?.team,
-            player.opponent && `${player.opponentPrefix} ${player.opponent}`,
-            player.defenseRank && `${player.defenseLabel} #${player.defenseRank}`,
-            player.projection > 0 && `${player.projection.toFixed(1)} proj`].filter(Boolean).join(' · ')
-          return <div className={player.state} data-recommendation={player.state} data-defense-rank={player.defenseRank || ''} key={player.row.playerId}>
-            <PlayerAvatar playerId={player.ranked?.espnId || player.row.playerId} name={player.row.player} />
-            <span><b>{player.row.player}</b><small>{context}</small></span>
-            <em className={player.state}>{player.state.toUpperCase()}</em>
-          </div>
-        })}</div> : <div className="shiva-note"><AppIcon name="users" /> {league
-          ? 'Recommendations appear as ESPN projections become available.' : 'Connect a league for recommendations from your roster.'}</div>}
-      </article>
+          <WeeklyRankings players={players} week={playerWeek ?? week} league={league} error={playerError} onAll={() => open('Players')} />
+          <article className="shiva-surface og-snapshot-card og-key-players">
+            <header><h2>Key Players</h2><button className="shiva-link" onClick={() => open(league ? 'Start / Sit' : 'Players')}>{league ? 'Start / Sit ›' : 'Players ›'}</button></header>
+            {keyPlayers.length > 0 ? <div className="og-key-list">{keyPlayers.map(player => {
+              const context = [player.row.position || player.ranked?.pos || player.row.slot, player.row.proTeam || player.ranked?.team,
+                player.opponent && `${player.opponentPrefix} ${player.opponent}`,
+                player.defenseRank && `${player.defenseLabel} #${player.defenseRank}`,
+                player.projection > 0 && `${player.projection.toFixed(1)} proj`].filter(Boolean).join(' · ')
+              return <div className={player.state} data-recommendation={player.state} data-defense-rank={player.defenseRank || ''} key={player.row.playerId}>
+                <PlayerAvatar playerId={player.ranked?.espnId || player.row.playerId} name={player.row.player} />
+                <span><b>{player.row.player}</b><small>{context}</small></span>
+                <em className={player.state}>{player.state.toUpperCase()}</em>
+              </div>
+            })}</div> : <div className="shiva-note"><AppIcon name="users" /> {league
+              ? 'Recommendations appear as ESPN projections become available.' : 'Connect a league for recommendations from your roster.'}</div>}
+          </article>
         </div>
       </details>
     </div>

@@ -102,6 +102,7 @@ body .shiva-account-full .account-modal {
 }
 .shiva-league-found strong, .shiva-league-found small { display: block; }
 .shiva-league-found small { color: #bfc2bc; margin-top: 3px; }
+.shiva-welcome:focus, .shiva-account-flow:focus { outline: 0; }
 .shiva-welcome button:focus-visible,
 .shiva-account-flow :is(button, input, select):focus-visible { outline: 2px solid #efd08b; outline-offset: 3px; }
 

@@ -7,7 +7,7 @@ export default function ShivaMark({ className = '' }: { className?: string }) {
       <filter id={filter} colorInterpolationFilters="sRGB">
         <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  .333 .333 .333 0 0" result="luminance" />
         <feComponentTransfer in="luminance" result="alpha">
-          <feFuncA type="table" tableValues="0 0 0 .18 .55 .85 1 1 1 1" />
+          <feFuncA type="linear" slope="7" intercept="-.45" />
         </feComponentTransfer>
         <feComposite in="SourceGraphic" in2="alpha" operator="in" />
       </filter>
