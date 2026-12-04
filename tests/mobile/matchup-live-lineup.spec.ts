@@ -56,13 +56,15 @@ test('league refresh updates standings and the starting lineup from any tab', as
   expect(refreshes).toBeGreaterThanOrEqual(2)
 })
 
-test('My Team fits all nine starters in one striped list on mobile', async ({page}) => {
+test('My Team fits all nine starters above the fold and scrolls into the bench', async ({page}) => {
+  test.skip((page.viewportSize()?.width ?? 0) >= 700, 'Mobile viewport layout')
   const data = league('New Quarterback')
   data.league.rosterSlots = ['QB','RB','RB','WR','WR','TE','DST','K','BE','IR','FLEX']
   for (const [slot, player, position] of [
     ['RB','Second Runner','RB'], ['WR','Second Receiver','WR'],
     ['DST','Starting Defense','DST'], ['K','Starting Kicker','K'],
     ['FLEX','Flex Receiver','WR'], ['IR','Injured Receiver','WR'],
+    ['BE','Reserve Receiver','WR'], ['BE','Reserve Runner','RB'], ['BE','Reserve Tight End','TE'],
   ]) {
     data.roster.push({...data.roster[2], slot, player, position, playerId:player, slotId:slot})
   }
@@ -84,13 +86,12 @@ test('My Team fits all nine starters in one striped list on mobile', async ({pag
   await expect(page.getByRole('combobox', {name:'Active team'})).toHaveValue('1')
   const slots = starters.locator('.team-roster-slot')
   await expect(slots).toHaveText(['QB','RB','RB','WR','WR','TE','FLEX','D','K'])
-  await expect(bench.locator('.team-roster-slot')).toHaveText(['BE','IR'])
+  await expect(bench.locator('.team-roster-slot')).toHaveText(['BE','BE','BE','BE','IR'])
 
   const geometry = await starters.locator('.team-roster-row').evaluateAll(rows => rows.map(row => {
     const { top, bottom, height } = row.getBoundingClientRect()
     return { top, bottom, height, color:getComputedStyle(row).backgroundColor }
   }))
-  expect(geometry[0].height).toBeLessThanOrEqual(50)
   const colors = geometry.slice(0, 2).map(row => row.color)
   expect(colors[0]).not.toBe(colors[1])
   for (const [index, row] of geometry.entries()) {
@@ -99,10 +100,31 @@ test('My Team fits all nine starters in one striped list on mobile', async ({pag
     if (index > 0) expect(row.top).toBeCloseTo(geometry[index - 1].bottom, 1)
   }
 
-  await page.evaluate(() => window.scrollTo({top:36, behavior:'instant'}))
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThanOrEqual(36)
-  const navTop = (await page.getByRole('navigation', {name:'Primary navigation'}).boundingBox())!.y
-  const kicker = (await starters.getByRole('button', {name:'View Starting Kicker'}).boundingBox())!
-  expect(kicker.y + kicker.height).toBeLessThanOrEqual(navTop)
-  await expect(quarterback).toBeInViewport()
+  const rosterTabs = page.getByRole('navigation', {name:'League views'})
+  const navigation = page.getByRole('navigation', {name:'Primary navigation'})
+  const players = starters.getByRole('button')
+  const bottomOffset = async (player: typeof quarterback) => {
+    const bounds = (await player.boundingBox())!
+    return bounds.y + bounds.height - (await navigation.boundingBox())!.y
+  }
+  await expect.poll(() => bottomOffset(players.last())).toBeCloseTo(0, 0)
+  const navTop = (await navigation.boundingBox())!.y
+  expect((await bench.boundingBox())!.y).toBeGreaterThanOrEqual(navTop - 1)
+
+  const tabs = (await rosterTabs.boundingBox())!
+  const scrollPast = async (player: typeof quarterback) => {
+    const bounds = (await player.boundingBox())!
+    const distance = bounds.y + bounds.height - (tabs.y + tabs.height) + 1
+    await page.evaluate(top => window.scrollBy({top, behavior:'instant'}), distance)
+    await expect.poll(async () => {
+      const row = (await player.boundingBox())!
+      return row.y + row.height
+    }).toBeLessThanOrEqual(tabs.y + tabs.height + 1)
+  }
+  await scrollPast(quarterback)
+  expect((await bench.boundingBox())!.y).toBeLessThan(navTop)
+  expect((await rosterTabs.boundingBox())!.y).toBeCloseTo(tabs.y, 0)
+  expect((await players.nth(1).boundingBox())!.y + geometry[1].height).toBeGreaterThan(tabs.y + tabs.height)
+  await scrollPast(players.nth(2))
+  expect((await players.nth(3).boundingBox())!.y + geometry[3].height).toBeGreaterThan(tabs.y + tabs.height)
 })

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import type { LeagueRosterRow, LeagueState, SavedLeague } from '../lib/types'
 import { currentMatchup, formatPoints } from './MatchupScore'
 import { PlayerAvatar } from './PlayerMedia'
@@ -90,6 +91,36 @@ export default function TeamRoster({
   const reserves = roster.filter(row => reserveSlots.has(row.slot))
     .sort((a, b) => Number(a.slot === 'IR') - Number(b.slot === 'IR'))
   const week = league.league.scoringPeriod
+  const starterRows = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const rows = starterRows.current
+    const shell = rows?.closest('.shiva-roster-screen')
+    const navigation = shell?.querySelector('.shiva-nav')
+    if (!rows || !shell || !navigation || starters.length !== 9) return
+
+    const viewport = window.visualViewport
+    const fitStarters = () => {
+      const top = rows.getBoundingClientRect().top + window.scrollY
+      const bottom = Math.min(navigation.getBoundingClientRect().top, viewport?.height ?? window.innerHeight)
+      const height = Math.max(36, (bottom - top) / 9)
+      rows.style.setProperty('--starter-row-height', `${height}px`)
+      rows.toggleAttribute('data-tight', height < 44)
+    }
+    const observer = new ResizeObserver(fitStarters)
+    observer.observe(shell)
+    observer.observe(navigation)
+    window.addEventListener('resize', fitStarters)
+    viewport?.addEventListener('resize', fitStarters)
+    fitStarters()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', fitStarters)
+      viewport?.removeEventListener('resize', fitStarters)
+      rows.style.removeProperty('--starter-row-height')
+      rows.removeAttribute('data-tight')
+    }
+  }, [starters.length])
 
   function renderRow(slot: string, key: string, row?: LeagueRosterRow) {
     const badge = <span className="team-roster-slot">{slotLabel(slot)}</span>
@@ -149,7 +180,7 @@ export default function TeamRoster({
     </section>
     {team && <section className="team-roster-list" aria-label="Starting roster">
       <header><h2>Starters</h2><span>Projected</span></header>
-      {starters.length ? <div>{starters.map(({ slot, key, player }) => renderRow(slot, key, player))}</div>
+      {starters.length ? <div className="team-roster-starters" ref={starterRows}>{starters.map(({ slot, key, player }) => renderRow(slot, key, player))}</div>
         : <p className="team-roster-message">No starters available.</p>}
     </section>}
     {reserves.length > 0 && <section className="team-roster-list" aria-label="Bench and injured reserve">

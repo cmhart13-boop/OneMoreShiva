@@ -115,7 +115,7 @@ export default function ShivaApp() {
   const navTarget = inLeague || inHistory ? 'League' : inTeam ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
 
   return <>{launching&&<div className="launch-screen" aria-label="Shiva loading"><img src="/shiva-trophy.png" alt="The Shiva trophy"/></div>}
-    <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}`}>
+    <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}${screen === 'Lineup' ? ' shiva-roster-screen' : ''}`}>
       <header className="shiva-header">
         <div className="shiva-header-inner">
           <button className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva home">
