@@ -36,7 +36,7 @@ test('Shiva home exposes league tools and account controls in the mobile shell',
     {id:'4',espnId:'4',name:'Delta Flex',team:'DET',pos:'WR',rank:4,percentStarted:41,projectedPoints:13},
     {id:'5',espnId:'5',name:'Echo Back',team:'LV',pos:'RB',rank:5,percentStarted:10,projectedPoints:8,injuryStatus:'OUT'},
   ]})}))
-  await page.goto('/',{waitUntil:'networkidle'});await expect(page.locator('.spec-shell')).toBeVisible();await assertMobileShell(page);await assertHome(page);await page.screenshot({path:'test-results/mobile-home.png',fullPage:true})
+  await page.goto('/',{waitUntil:'domcontentloaded'});await expect(page.locator('.spec-shell')).toBeVisible();await assertMobileShell(page);await assertHome(page);await page.screenshot({path:'test-results/mobile-home.png',fullPage:true})
   await heroAuthIsViewportSafe(page)
   await page.locator('.og-bottom').getByRole('button',{name:'My Team',exact:true}).click();await assertMobileShell(page)
   await page.locator('.og-bottom').getByRole('button',{name:'Leagues',exact:true}).click();await assertMobileShell(page)
@@ -72,13 +72,15 @@ test('selected league team drives personalized Key Players and roster start sit'
     {id:'e',espnId:'e',name:'Alpha Quarterback',team:'LV',pos:'QB',rank:5,percentStarted:92,projectedPoints:20},
     {id:'x',espnId:'x',name:'Wrong Team Star',team:'MIA',pos:'QB',rank:1,percentStarted:99,projectedPoints:30}
   ]})}))
-  await page.goto('/',{waitUntil:'networkidle'})
+  await page.route('**/api/news*', route => route.fulfill({json:{articles:[]}}))
+  await page.route('**/api/defense-matchups*', route => route.fulfill({json:{defenses:{}}}))
+  await page.goto('/', {waitUntil:'domcontentloaded'})
   const dashboard=page.locator('.og-snapshot-page').first();await expect(dashboard.getByText('My Selected Team',{exact:true})).toBeVisible();const keyPlayers=dashboard.locator('.og-key-players');await expect(keyPlayers.getByText('Wrong Team Star',{exact:true})).toHaveCount(0);for(const name of ['Starter Back','Bench Back','Alpha Receiver','Alpha Tight End','Alpha Quarterback'])await expect(keyPlayers.getByText(name,{exact:true})).toBeVisible();const starterRow=keyPlayers.locator('.og-key-list>div').filter({hasText:'Starter Back'});const benchRow=keyPlayers.locator('.og-key-list>div').filter({hasText:'Bench Back'});await expect(starterRow).toHaveAttribute('data-recommendation','sit');await expect(starterRow.getByText('SIT',{exact:true})).toBeVisible();await expect(benchRow).toHaveAttribute('data-recommendation','start');await expect(benchRow.getByText('START',{exact:true})).toBeVisible();await expect(benchRow).toContainText('vs NYJ');await expect(starterRow).toContainText('@ CAR')
 })
 
 test('Ask Shiva scope, composer and answer actions are interactive',async({page})=>{
   await page.route('**/api/ask',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:'Start Jeanty. Better volume and matchup.'})}))
-  await page.goto('/',{waitUntil:'networkidle'})
+  await page.goto('/',{waitUntil:'domcontentloaded'})
   const ask=page.locator('.og-home-ask')
   await ask.getByRole('button',{name:'All My Leagues',exact:true}).click()
   await expect(ask.getByRole('button',{name:'All My Leagues',exact:true})).toHaveClass(/active/)
@@ -110,7 +112,7 @@ test('Add League sign-in dialog fits the viewport and closes cleanly', async ({p
 })
 
 test('Guide remains native and expandable',async({page})=>{
-  await page.goto('/',{waitUntil:'networkidle'});await page.locator('.og-shortcuts').getByRole('button',{name:/^Draft Guide/}).click();await expect(page.getByRole('heading',{level:1,name:'Shiva’s Draft Guide',exact:true})).toBeVisible();await expect(page.locator('iframe')).toHaveCount(0);await expect(page.getByRole('link',{name:/Full Draft Guide PDF/i})).toBeVisible();const topics=page.locator('.guide-topic-pills');await topics.getByRole('button',{name:'Charts',exact:true}).click();await expect(page.getByRole('heading',{level:1,name:'Charts',exact:true})).toBeVisible();await expect(page.locator('.guide-chart-image-button img')).toHaveCount(6)
+  await page.goto('/',{waitUntil:'domcontentloaded'});await page.locator('.og-shortcuts').getByRole('button',{name:/^Draft Guide/}).click();await expect(page.getByRole('heading',{level:1,name:'Shiva’s Draft Guide',exact:true})).toBeVisible();await expect(page.locator('iframe')).toHaveCount(0);await expect(page.getByRole('link',{name:/Full Draft Guide PDF/i})).toBeVisible();const topics=page.locator('.guide-topic-pills');await topics.getByRole('button',{name:'Charts',exact:true}).click();await expect(page.getByRole('heading',{level:1,name:'Charts',exact:true})).toBeVisible();await expect(page.locator('.guide-chart-image-button img')).toHaveCount(6)
 })
 
 test('live football APIs return usable data and article links',async({request})=>{
