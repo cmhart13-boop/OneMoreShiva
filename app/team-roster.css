@@ -195,7 +195,7 @@
 
 .team-roster-slot {
   padding: 3px 2px;
-  border: 1px solid #658EEF;
+  border: 1px solid #488CFF;
   border-radius: 999px;
   color: var(--accent);
   font-size: 10px;
@@ -281,7 +281,7 @@
 }
 
 /* Shared charcoal interface — final cascade for every app screen. */
-:root, .shiva-app, .shiva-app.shiva-team-screen { --bg:#0f1011; --paper:#0f1011; --panel:#191a1c; --panel2:#212224; --surface:#191a1c; --field:#212224; --control:#2b2c2e; --selected:#303033; --line:#343537; --line2:#292a2c; --text:#ffffff; --ink:#ffffff; --muted:#a3a3a7; --muted2:#929296; --accent:#ffffff; --gold:#ffffff; --aqua:#658EEF; --position:#658EEF; --roster-name:#ffffff; --roster-header:#0f1011; --roster-row:#191a1c; --roster-row-alt:#212224; }
+:root, .shiva-app, .shiva-app.shiva-team-screen { --bg:#0f1011; --paper:#0f1011; --panel:#191a1c; --panel2:#212224; --surface:#191a1c; --field:#212224; --control:#2b2c2e; --selected:#303033; --line:#343537; --line2:#292a2c; --text:#ffffff; --ink:#ffffff; --muted:#a3a3a7; --muted2:#929296; --accent:#ffffff; --gold:#ffffff; --aqua:#488CFF; --position:#488CFF; --roster-name:#ffffff; --roster-header:#0f1011; --roster-row:#191a1c; --roster-row-alt:#212224; }
 html body, html body .app-shell.shiva-app, html body .launch-screen { background:#0f1011 !important; }
 .shiva-app .shiva-header, .shiva-app .shiva-nav.og-bottom.spec-bottom, .shiva-app .shiva-league-tabs { background:#0f1011 !important; border-color:var(--line) !important; }
 .shiva-app .shiva-nav.og-bottom.spec-bottom { grid-template-columns:repeat(5,minmax(0,1fr)) !important; box-shadow:none !important; }
@@ -290,7 +290,7 @@ html body, html body .app-shell.shiva-app, html body .launch-screen { background
 .shiva-app .shiva-home .shiva-dashboard .shiva-dashboard-grid .shiva-team-carousel { background:var(--surface) !important; border-color:var(--line) !important; border-radius:12px !important; }
 .shiva-app .shiva-home .shiva-tools .og-shortcuts > button, .shiva-app .shiva-home .shiva-tools .og-shortcuts > button:first-child, .shiva-app .shiva-team-carousel .shiva-match-actions button { background:var(--field) !important; border-color:var(--line) !important; color:white !important; }
 .shiva-app .shiva-page :is(.panel,.coach-hero,.guide-card,.article-card,.article-detail,.draft-iq,.rec-card,.clock-card,.round-plan>div,.rank-row,.pool-row,.watch-card,.compare-card,.answer-card,.lineup-alert,.player-card,.shiva-surface,.score-card) { background:var(--surface) !important; border-color:var(--line) !important; box-shadow:none !important; }
-.shiva-app :is(.team-roster-slot,.pos-chip,.slot-chip,.shiva-match-slot,[class*="pos-chip pos-"]) { color:var(--position) !important; background:transparent !important; border:1px solid #658EEF !important; border-radius:999px !important; text-transform:uppercase; }
+.shiva-app :is(.team-roster-slot,.pos-chip,.slot-chip,.shiva-match-slot,[class*="pos-chip pos-"]) { color:var(--position) !important; background:transparent !important; border:1px solid #488CFF !important; border-radius:999px !important; text-transform:uppercase; }
 .shiva-app .team-roster-player>b,.shiva-app .team-roster-team-select select { color:white !important; }
 .shiva-app .team-roster-player>small { color:var(--muted) !important; }
 .shiva-app .team-roster-row:nth-of-type(odd) { background:var(--roster-row) !important; }
