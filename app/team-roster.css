@@ -137,7 +137,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--roster-header);
+  background: var(--paper);
   color: var(--muted);
   border-bottom: 1px solid var(--roster-divider);
 }
@@ -210,6 +210,32 @@
 .team-roster-message { margin: 0; padding: 12px; }
 
 @media (max-width: 699px) {
+  .shiva-app.shiva-roster-screen .shiva-header {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    border-bottom: 0;
+    background: var(--paper);
+  }
+  .shiva-app.shiva-roster-screen .shiva-header-inner { height: 48px; }
+  .shiva-app.shiva-roster-screen .shiva-league-tabs {
+    position: sticky;
+    top: calc(48px + env(safe-area-inset-top));
+    z-index: 11;
+    margin-bottom: 0;
+  }
+  .shiva-app.shiva-roster-screen .shiva-content { animation: none; }
+  .shiva-roster-screen .team-roster-starters > .team-roster-row {
+    min-height: 0;
+    height: var(--starter-row-height, 3rem);
+  }
+  .shiva-roster-screen .team-roster-starters[data-tight] .team-roster-avatar,
+  .shiva-app .team-roster-starters[data-tight] .team-roster-avatar :is(.player-avatar, .player-silhouette) {
+    width: 30px !important;
+    height: 30px !important;
+  }
+  .team-roster-starters[data-tight] .team-roster-player small:nth-child(3) { display: none; }
+
   .shiva-app.shiva-team-screen .og-content.spec-content.shiva-content { padding: 0 0 10px !important; }
   .shiva-app.shiva-team-screen .shiva-page { gap: 0; }
   .shiva-team-screen .shiva-page > .shiva-note,
