@@ -336,8 +336,8 @@ body .account-overlay :is(input,select,.account-modal) { background-color:#191a1
 
 .shiva-app .shiva-home .shiva-team-carousel .shiva-match-actions button{color:#488CFF!important;}
 
-/* Player names blue; position and projection values white. */
-.shiva-app .team-roster-player>b,.shiva-app .espn-player-copy b,.shiva-app .player-inline-copy b,.player-page .player-page-copy h2,.player-modal .player-modal-hero h2 {color:#488CFF!important;}
+/* Player names and projection values white. */
+.shiva-app .team-roster-player>b,.shiva-app .espn-player-copy b,.shiva-app .player-inline-copy b,.player-page .player-page-copy h2,.player-modal .player-modal-hero h2 {color:#FFFFFF!important;}
 .shiva-app :is(.team-roster-slot,.pos-chip,.slot-chip,.espn-slot),.shiva-app .team-roster-score strong,.shiva-app .team-roster-score small,.shiva-app .espn-row-rank,.player-page .player-projection-card>b {color:#ffffff!important;}
 
 /* Subtle position differentiation, white lettering, no geometry changes. */
