@@ -122,7 +122,8 @@ export default function ShivaApp() {
       <section className="content spec-content og-content shiva-content">
         {screen === 'Home' && <div className="og-home shiva-home">
           <LeaguePicker account={account} />
-          <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players} />
+          <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players}
+            playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} />
           <section className="shiva-surface shiva-tools" aria-label="Shiva tools">
             <h2>Tools</h2>
             <nav className="og-shortcuts" aria-label="Shiva features">
@@ -132,28 +133,26 @@ export default function ShivaApp() {
           <AskHome open={open} leagues={account.leagues} />
           <HomeFantasyNews />
         </div>}
-        {inLeague && <div className="og-inner-page shiva-page">
-          <h1>My Leagues</h1>
-          <div className="shiva-segments" role="tablist" aria-label="My Leagues tools">
+        {(inLeague || inTeam || inPlayers) && <div className="og-inner-page shiva-page">
+          {(inLeague || inTeam) && <h1>{inLeague ? 'My Leagues' : 'My Team'}</h1>}
+          <nav className="shiva-segments shiva-league-tabs" aria-label="League views">
+            <button aria-pressed={inTeam && teamSection === 'Lineup'} onClick={() => open('Lineup')}>Roster</button>
+            <button aria-pressed={inTeam && teamSection === 'Matchup'} onClick={() => open('Matchup')}>Matchup</button>
+            <button aria-pressed={inPlayers} onClick={() => open('Players')}>Players</button>
+            <button aria-pressed={inLeague} onClick={() => open('League')}>Standings</button>
+          </nav>
+          {inLeague && <div className="shiva-segments shiva-league-subtabs" role="tablist" aria-label="My Leagues tools">
             <button role="tab" aria-selected={leagueSection !== 'Draft Grade'} onClick={() => setLeagueSection('League')}>League</button>
             <button role="tab" aria-selected={leagueSection === 'Draft Grade'} onClick={() => setLeagueSection('Draft Grade')}>Draft Analyzer</button>
-          </div>
-          <CoachView {...coachProps} showTabs={false} activeTab={leagueSection} onTabChange={setLeagueSection} />
-        </div>}
-        {inTeam && <div className="og-inner-page shiva-page">
-          <h1>My Team</h1>
-          <div className="shiva-segments" aria-label="Team views">
-            <button aria-pressed={teamSection === 'Lineup'} onClick={() => setTeamSection('Lineup')}>Lineup</button>
-            <button aria-pressed={teamSection === 'Matchup'} onClick={() => setTeamSection('Matchup')}>Matchup</button>
-          </div>
-          <CoachView {...coachProps} showTabs={false} activeTab={teamSection} onTabChange={setTeamSection} />
+          </div>}
+          <CoachView {...coachProps} showTabs={false} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
+            onTabChange={inLeague ? setLeagueSection : inTeam ? setTeamSection : setPlayerSection} />
         </div>}
         {screen === 'Trade Analyzer' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
           <TradeNavigator key={`${active?.id || ''}:${active?.team_id || ''}`} league={league} teamId={active?.team_id ?? league?.teams[0]?.id ?? null}
             players={livePlayers.players} playerError={livePlayers.playerError} open={open} showLeaguePicker={Boolean(active)} />
         </div>}
-        {inPlayers && <div className="og-inner-page shiva-page"><CoachView {...coachProps} showTabs={false} activeTab={playerSection} onTabChange={setPlayerSection} /></div>}
         {(screen === 'Waivers' || screen === 'Start / Sit') && <div className="og-inner-page shiva-page"><CoachView {...coachProps} showTabs={false} activeTab={screen} /></div>}
         {screen === 'Ask Shiva' && <div className="og-inner-page shiva-page"><AskHome open={open} leagues={account.leagues} /></div>}
         {screen === 'Guide' && <div className="og-inner-page shiva-page"><GuideView /></div>}
