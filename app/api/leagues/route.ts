@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { importEspnLeague } from '../../../lib/league-adapters/espn'
+import { getEspnLeagueHistory, importEspnLeague } from '../../../lib/league-adapters/espn'
 import { importSleeperLeague } from '../../../lib/league-adapters/sleeper'
 import { espnCookieName, espnCookieOptions, espnCredentials, readEspnCredentials } from '../../../lib/espn-league-cookies'
-import type { SavedLeague } from '../../../lib/types'
+import shivaHistory from '../../../data/shiva-one-history.json'
+import type { LeagueHistorySeason, SavedLeague } from '../../../lib/types'
 import { supabaseConfig } from '../../../lib/supabase-config'
 import { sessionUser } from '../../../lib/server-session'
 
@@ -29,6 +30,33 @@ export async function GET(request: NextRequest) {
   try {
     const user = await sessionUser(request)
     if (!user) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 })
+    const history = request.nextUrl.searchParams.get('history')
+    if (history !== null) {
+      const id = request.nextUrl.searchParams.get('id')
+      const season = Number(history)
+      if (!id || !Number.isInteger(season) || season < 2000) {
+        return NextResponse.json({ error: 'Select a saved league and a past season.' }, { status: 400 })
+      }
+      const savedResponse = await db(`user_leagues?id=eq.${encodeURIComponent(id)}&select=provider,league_id,season`, user.access)
+      if (!savedResponse.ok) return apiError(savedResponse)
+      const [saved] = await savedResponse.json() as SavedLeague[]
+      if (!saved) return NextResponse.json({ error: 'Saved league unavailable.' }, { status: 404 })
+      if (saved.provider !== 'espn' || season >= saved.season) {
+        return NextResponse.json({ error: 'Select a past season for a saved ESPN league.' }, { status: 400 })
+      }
+      const archive = saved.league_id === shivaHistory.leagueId
+        ? (shivaHistory.seasons as Record<string, LeagueHistorySeason>)[season] : undefined
+      // The original league archive includes early seasons ESPN no longer returns.
+      if (archive && season < 2018) return NextResponse.json({ archive })
+      const credentials = readEspnCredentials(request.cookies.get(espnCookieName(user.id, saved.league_id, saved.season))?.value)
+      try {
+        const espnArchive = await getEspnLeagueHistory(saved.league_id, season, credentials?.swid, credentials?.espnS2)
+        return NextResponse.json({ archive: espnArchive.champion || !archive ? espnArchive : archive })
+      } catch (error) {
+        if (archive) return NextResponse.json({ archive })
+        return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not load the ESPN archive.' }, { status: 502 })
+      }
+    }
     const response = await db('user_leagues?select=id,provider,league_id,season,nickname,team_id,league_name,team_name,league_data,created_at&order=created_at.asc', user.access)
     if (!response.ok) return apiError(response)
     const saved: SavedLeague[] = await response.json()

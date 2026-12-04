@@ -9,6 +9,8 @@ import HomeDashboard from '../components/HomeDashboard'
 import HomeFantasyNews from '../components/HomeFantasyNews'
 import ScoresView from '../components/ScoresView'
 import TradeNavigator from '../components/TradeNavigator'
+import LineupAssist from '../components/LineupAssist'
+import LeagueHistory from '../components/LeagueHistory'
 import { ACTIVE_LEAGUE_KEY, ACTIVE_TEAM_KEY, activateLeague } from '../lib/league-client'
 import { useLiveLeagues, type LiveLeagues } from '../lib/live-leagues'
 import { useLivePlayers } from '../lib/live-players'
@@ -26,6 +28,8 @@ const navigation = [
 ] as const
 
 const tools: Array<{ label: string; icon: IconName; target: string }> = [
+  { label: 'Shiva Assist', icon: 'bars', target: 'Shiva Assist' },
+  { label: 'League History', icon: 'trophy', target: 'League History' },
   { label: 'Start / Sit', icon: 'swap', target: 'Start / Sit' },
   { label: 'Waivers', icon: 'player-add', target: 'Waivers' },
   { label: 'Trade Analyzer', icon: 'swap', target: 'Trade Analyzer' },
@@ -105,9 +109,10 @@ export default function ShivaApp() {
   }
 
   const inLeague = screen === 'League' || screen === 'Draft Grade'
+  const inHistory = screen === 'League History'
   const inTeam = screen === 'Lineup' || screen === 'Matchup'
   const inPlayers = screen === 'Players' || screen === 'Player Watch'
-  const navTarget = inLeague ? 'League' : inTeam ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
+  const navTarget = inLeague || inHistory ? 'League' : inTeam ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
 
   return <>{launching&&<div className="launch-screen" aria-label="Shiva loading"><img src="/shiva-trophy.png" alt="The Shiva trophy"/></div>}
     <main className="app-shell spec-shell og-shell shiva-app">
@@ -122,12 +127,15 @@ export default function ShivaApp() {
       <section className="content spec-content og-content shiva-content">
         {screen === 'Home' && <div className="og-home shiva-home">
           <LeaguePicker account={account} />
+          <button className="shiva-assist-entry" onClick={() => open('Shiva Assist')}>
+            <AppIcon name="bars" /><span><b>Shiva Assist</b><small>See how a lineup change could swing your matchup.</small></span><span aria-hidden="true">›</span>
+          </button>
           <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players}
             playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} />
           <section className="shiva-surface shiva-tools" aria-label="Shiva tools">
             <h2>Tools</h2>
             <nav className="og-shortcuts" aria-label="Shiva features">
-              {tools.map(item => <button key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b></button>)}
+              {tools.filter(item => item.target !== 'Shiva Assist').map(item => <button key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b></button>)}
             </nav>
           </section>
           <AskHome open={open} leagues={account.leagues} />
@@ -144,9 +152,19 @@ export default function ShivaApp() {
           {inLeague && <div className="shiva-segments shiva-league-subtabs" role="tablist" aria-label="My Leagues tools">
             <button role="tab" aria-selected={leagueSection !== 'Draft Grade'} onClick={() => setLeagueSection('League')}>League</button>
             <button role="tab" aria-selected={leagueSection === 'Draft Grade'} onClick={() => setLeagueSection('Draft Grade')}>Draft Analyzer</button>
+            <button type="button" onClick={() => open('League History')}>History</button>
           </div>}
           <CoachView {...coachProps} showTabs={false} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
             onTabChange={inLeague ? setLeagueSection : inTeam ? setTeamSection : setPlayerSection} />
+        </div>}
+        {screen === 'Shiva Assist' && <div className="og-inner-page shiva-page">
+          <LeaguePicker account={account} />
+          <LineupAssist key={active?.id} league={league} teamId={active?.team_id}
+            players={livePlayers.players} week={livePlayers.playerWeek} />
+        </div>}
+        {inHistory && <div className="og-inner-page shiva-page">
+          <LeaguePicker account={account} />
+          <LeagueHistory key={active?.id} saved={active} />
         </div>}
         {screen === 'Trade Analyzer' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />

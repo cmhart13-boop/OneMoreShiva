@@ -132,3 +132,23 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
 
   return { ...normalizeEspnLeague(league, leagueId, season, freeAgents), syncedAt: new Date().toISOString(), playerPoolAvailable: freeAgents !== undefined }
 }
+
+export async function getEspnLeagueHistory(leagueId: string, season: number, swid?: string, espnS2?: string) {
+  const views = 'view=mSettings&view=mTeam&view=mStandings&view=mStatus'
+  const id = encodeURIComponent(leagueId)
+  const url = season < 2018
+    ? `${BASE}/leagueHistory/${id}?seasonId=${season}&${views}`
+    : `${BASE}/seasons/${season}/segments/0/leagues/${id}?${views}`
+  const data = await espnJson(url, cookieHeader(swid, espnS2))
+  const raw = Array.isArray(data) ? data.find(item => Number(item.seasonId) === season) : data
+  if (!Array.isArray(raw?.teams) || !raw.teams.length) throw new Error(`ESPN has no archived standings for ${season}.`)
+  const normalized = normalizeEspnLeague(raw, leagueId, season)
+  const leaders = raw.teams.filter((team: any) =>
+    Number(team.rankCalculatedFinal || team.finalStandingsPosition) === 1)
+  const champion = leaders.length === 1 ? normalized.teams.find(team => team.id === Number(leaders[0].id)) : undefined
+  const standings = normalized.teams.map(team => {
+    const source = raw.teams.find((item: any) => Number(item.id) === team.id)
+    return { ...team, standingRank: numberOrNull(source?.rankCalculatedFinal || source?.finalStandingsPosition) }
+  })
+  return { source: 'ESPN' as const, name: normalized.league.name, season, champion, standings }
+}
