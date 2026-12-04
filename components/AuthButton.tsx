@@ -1,19 +1,23 @@
 'use client'
 
+import ShivaMark from './ShivaMark'
 import { getSession } from '../lib/client-session'
 import { FormEvent, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ADD_LEAGUE_EVENT, activateLeague, clearActiveLeague, importSaveActivate, openAddLeague, PENDING_LEAGUE_KEY } from '../lib/league-client'
-import type { LeagueProvider, SavedLeague } from '../lib/types'
+import { ADD_LEAGUE_EVENT, activateLeague, clearActiveLeague, importLeague, importSaveActivate, openAddLeague, PENDING_LEAGUE_KEY, readActiveLeague, saveLeague } from '../lib/league-client'
+import type { LeagueProvider, LeagueState, SavedLeague } from '../lib/types'
 
 type SessionUser = { id: string; email: string; firstName?: string; lastName?: string }
 type Mode = 'signin' | 'signup'
 
 const REMEMBERED_EMAIL_KEY = 'shiva-remembered-email'
+const WELCOME_SEEN_KEY = 'shiva-welcome-seen'
 
 export default function AuthButton({ respondToAuthRequests = true }: { respondToAuthRequests?: boolean }) {
   const [user, setUser] = useState<SessionUser | null>(null)
   const [open, setOpen] = useState(false)
+  const [welcome, setWelcome] = useState(false)
+  const [formFromWelcome, setFormFromWelcome] = useState(false)
   const [addRequested, setAddRequested] = useState(false)
   const [checkingSession, setCheckingSession] = useState(false)
   const [sessionCheckFailed, setSessionCheckFailed] = useState(false)
@@ -22,16 +26,18 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
-  const [rememberEmail, setRememberEmail] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [leagues, setLeagues] = useState<SavedLeague[]>([])
   const [leagueId, setLeagueId] = useState('')
   const [provider, setProvider] = useState<LeagueProvider>('espn')
-  const [season, setSeason] = useState(2026)
+  const [season, setSeason] = useState(() => new Date().getMonth() < 2 ? new Date().getFullYear() - 1 : new Date().getFullYear())
   const [nickname, setNickname] = useState('')
   const [swid, setSwid] = useState('')
   const [espnS2, setEspnS2] = useState('')
+  const [preview, setPreview] = useState<LeagueState | null>(null)
+  const [teamId, setTeamId] = useState('')
+  const overlay = useRef<HTMLDivElement>(null)
 
   async function loadLeagues() {
     const response = await fetch('/api/leagues', { cache: 'no-store' })
@@ -48,7 +54,6 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       const remembered = window.localStorage.getItem(REMEMBERED_EMAIL_KEY) || ''
       if (remembered) {
         setEmail(remembered)
-        setRememberEmail(true)
       }
     } catch {}
 
@@ -60,6 +65,10 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
         const nextUser = data?.user ?? null
         setUser(nextUser)
         if (nextUser) loadLeagues().catch(() => {})
+        else if (respondToAuthRequests) {
+          try { setWelcome(!window.localStorage.getItem(WELCOME_SEEN_KEY)) }
+          catch { setWelcome(true) }
+        }
       })
       .catch(() => {})
     const sync = (event: Event) => {
@@ -67,19 +76,24 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       const nextUser = (event as CustomEvent<SessionUser | null>).detail
       setUser(nextUser)
       if (!nextUser) setLeagues([])
+      else setWelcome(false)
     }
     window.addEventListener('shiva:auth-changed', sync)
     return () => {
       cancelled = true
       window.removeEventListener('shiva:auth-changed', sync)
     }
-  }, [])
+  }, [respondToAuthRequests])
 
   useEffect(() => {
     if (!respondToAuthRequests) return
     let active = true
     const beginAddLeague = async () => {
       setAddRequested(true)
+      setWelcome(false)
+      setFormFromWelcome(false)
+      setPreview(null)
+      setTeamId('')
       setMode('signin')
       setError('')
       setCheckingSession(true)
@@ -107,10 +121,42 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
   }, [respondToAuthRequests])
 
   useEffect(() => {
-    if (open && addRequested && !checkingSession && !sessionCheckFailed && user) leagueInput.current?.focus()
-  }, [open, addRequested, checkingSession, sessionCheckFailed, user])
+    if (open && addRequested && !preview && !checkingSession && !sessionCheckFailed && user) leagueInput.current?.focus()
+  }, [open, addRequested, preview, checkingSession, sessionCheckFailed, user])
 
-  function closeAccount() {
+  useEffect(() => {
+    if (!(welcome || open)) return
+    const shell = overlay.current?.parentElement?.querySelector('main')
+    const previous = document.body.style.overflow
+    const previousFocus = document.activeElement
+    if (shell) shell.inert = true
+    document.body.style.overflow = 'hidden'
+    overlay.current?.focus()
+    return () => {
+      if (shell) shell.inert = false
+      document.body.style.overflow = previous
+      if (previousFocus instanceof HTMLElement) previousFocus.focus()
+    }
+  }, [welcome, open])
+
+  function rememberWelcome() {
+    try { window.localStorage.setItem(WELCOME_SEEN_KEY, '1') } catch {}
+  }
+
+  function beginAuth(nextMode: Mode) {
+    setWelcome(false)
+    setFormFromWelcome(true)
+    setMode(nextMode)
+    setOpen(true)
+  }
+
+  function closeAccount(returnToWelcome = false) {
+    if (returnToWelcome && formFromWelcome && !user) setWelcome(true)
+    setFormFromWelcome(false)
+    setPreview(null)
+    setTeamId('')
+    setSwid('')
+    setEspnS2('')
     setOpen(false)
     setAddRequested(false)
     setError('')
@@ -135,11 +181,11 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       if (!response.ok) throw new Error(data.error || 'Unable to sign in.')
       if (data.user) {
         setUser(data.user)
+        rememberWelcome()
         window.dispatchEvent(new CustomEvent('shiva:auth-changed', { detail: data.user }))
         form.reset()
         try {
-          if (rememberEmail) window.localStorage.setItem(REMEMBERED_EMAIL_KEY, String(data.user.email || email).trim().toLowerCase())
-          else window.localStorage.removeItem(REMEMBERED_EMAIL_KEY)
+          window.localStorage.setItem(REMEMBERED_EMAIL_KEY, String(data.user.email || email).trim().toLowerCase())
         } catch {}
         const pendingRaw = localStorage.getItem(PENDING_LEAGUE_KEY)
         if (pendingRaw && !addRequested) {
@@ -152,9 +198,7 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       } else if (mode === 'signup' && data.confirmationRequired) {
         setMode('signin')
         form.reset()
-        if (rememberEmail) {
-          try { window.localStorage.setItem(REMEMBERED_EMAIL_KEY, email.trim().toLowerCase()) } catch {}
-        }
+        try { window.localStorage.setItem(REMEMBERED_EMAIL_KEY, email.trim().toLowerCase()) } catch {}
         setError('Account created. Check your email to confirm it, then sign in.')
       } else if (mode === 'signup') {
         setMode('signin')
@@ -201,7 +245,21 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
         window.dispatchEvent(new CustomEvent('shiva:auth-changed', { detail: null }))
         return
       }
-      await importSaveActivate({ provider, leagueId:leagueId.trim(), season, nickname, swid, espnS2 })
+      const input = { provider, leagueId: leagueId.trim(), season, nickname, swid, espnS2 }
+      if (!preview) {
+        const league = await importLeague(input)
+        if (!league.teams.length) throw new Error('This league has no teams to choose from yet.')
+        setPreview(league)
+        setTeamId('')
+        return
+      }
+      if (!preview.teams.some(team => String(team.id) === teamId)) {
+        throw new Error('Choose your team to save this league.')
+      }
+      const selected = readActiveLeague()
+      const saved = await saveLeague(input, preview, teamId)
+      if (!selected?.savedId || selected.savedId === saved.id) activateLeague(preview, teamId, saved.id)
+      window.dispatchEvent(new CustomEvent('shiva:refresh-leagues'))
       setLeagueId('')
       setNickname('')
       setSwid('')
@@ -246,11 +304,11 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
     }
   }
 
-  const greeting = user?.firstName ? `Hey ${user.firstName}` : user ? 'My Account' : 'Sign In / Sign Up'
+  const greeting = user ? 'Account' : 'Log In'
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ')
 
   return <div className="account-control">
-    <button type="button" className={`account-button${user ? ' signed-in' : ''}`} aria-label={user ? `Open Shiva account${user.firstName ? ` for ${user.firstName}` : ''}` : 'Login or sign up'} onClick={() => { setAddRequested(false); setError(''); setOpen(true) }}>
+    <button type="button" className={`account-button${user ? ' signed-in' : ''}`} aria-label={user ? `Open Shiva account${user.firstName ? ` for ${user.firstName}` : ''}` : 'Login or sign up'} onClick={() => { setAddRequested(false); setWelcome(false); setFormFromWelcome(false); setMode('signin'); setError(''); setOpen(true) }}>
       <span className="account-icon-circle" aria-hidden="true">
         <span className="account-silhouette">
           <svg viewBox="0 0 24 24" role="img">
@@ -262,12 +320,26 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       <span className="account-button-label">{greeting}</span>
     </button>
 
-    {open && typeof document !== 'undefined' ? createPortal(<div className="account-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAccount() }}>
+    {welcome && !open && typeof document !== 'undefined' ? createPortal(
+      <div ref={overlay} tabIndex={-1} className="shiva-welcome" role="dialog" aria-modal="true" aria-label="Welcome to Shiva">
+        <div className="shiva-welcome-brand">
+          <ShivaMark />
+          <h1>Shiva <span>Fantasy IQ</span></h1>
+          <p>All your fantasy teams, one home.</p>
+        </div>
+        <div className="shiva-welcome-actions">
+          <button type="button" className="account-submit" onClick={() => beginAuth('signup')}>Create Account</button>
+          <button type="button" className="shiva-welcome-login" onClick={() => beginAuth('signin')}>Log In</button>
+          <button type="button" className="shiva-welcome-skip" onClick={() => { rememberWelcome(); setWelcome(false) }}>Explore Shiva</button>
+        </div>
+      </div>, document.body) : null}
+
+    {open && typeof document !== 'undefined' ? createPortal(<div ref={overlay} tabIndex={-1} className={`account-overlay shiva-account-flow${!user || addRequested ? ' shiva-account-full' : ''}`} role="presentation" onKeyDown={event => { if (event.key === 'Escape') closeAccount(true) }} onMouseDown={(event) => { if (event.target === event.currentTarget) closeAccount(true) }}>
       <section className="account-modal" role="dialog" aria-modal="true" aria-label="Shiva account">
-        <button type="button" className="account-close" aria-label="Close" onClick={closeAccount}>×</button>
+        <button type="button" className="account-close" aria-label={formFromWelcome ? "Back" : "Close"} onClick={() => closeAccount(true)}>×</button>
         <div className="account-brand">
-          <img src="/shiva-logo-trophy.webp" alt="" />
-          <div><strong>Shiva</strong><span>Your leagues. Your teams. Your account.</span></div>
+          <ShivaMark />
+          <div><strong>{addRequested && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</strong></div>
         </div>
 
         {checkingSession ? <p role="status">Checking your account…</p> : addRequested && sessionCheckFailed ? <>
@@ -287,29 +359,36 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
           </div>
           </>}
           <form className="account-form account-league-form" onSubmit={addLeague}>
-            <div className="account-form-title">Add Your League</div>
+            {preview ? <>
+              <div className="shiva-league-found"><strong>{preview.league.name}</strong><small>{preview.teams.length} {preview.teams.length === 1 ? 'team' : 'teams'} · {preview.league.season}</small></div>
+              <label>Choose your team<select autoFocus value={teamId} onChange={event => setTeamId(event.target.value)} required>
+                <option value="" disabled>Select a team</option>
+                {preview.teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+              </select></label>
+              <button type="button" className="shiva-welcome-skip" disabled={busy} onClick={() => { setPreview(null); setTeamId(''); setError('') }}>Change League ID</button>
+            </> : <>
+            {!addRequested && <div className="account-form-title">Add Your League</div>}
             <label>Provider<select aria-label="League provider" value={provider} onChange={(event) => setProvider(event.target.value as LeagueProvider)}><option value="espn">ESPN</option><option value="sleeper">Sleeper</option></select></label>
             <div className="account-form-grid"><label>League ID<input ref={leagueInput} inputMode="numeric" required value={leagueId} onChange={(event) => setLeagueId(event.target.value)} placeholder={provider === 'sleeper' ? 'Sleeper league ID' : 'ESPN league ID'} /></label><label>Season<input inputMode="numeric" required value={season} onChange={(event) => setSeason(Number(event.target.value))} /></label></div>
             <label>Nickname <span className="optional">optional</span><input value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="Shiva 2.0" /></label>
             {provider === 'espn' && <details className="account-private"><summary>Private ESPN league</summary><label>SWID<input type="password" value={swid} onChange={(event) => setSwid(event.target.value)} /></label><label>espn_s2<input type="password" value={espnS2} onChange={(event) => setEspnS2(event.target.value)} /></label><p>Saved in this browser for automatic ESPN refresh. Reconnect on a new device.</p></details>}
+            </>}
             {error && <p className="account-error" role="status">{error}</p>}
-            <button type="submit" className="account-submit" disabled={busy}>{busy ? 'Working…' : 'Add League'}</button>
+            <button type="submit" className="account-submit" disabled={busy || Boolean(preview && !teamId)}>{busy ? 'Working…' : preview ? 'Save Team' : 'Find League'}</button>
           </form>
           {!addRequested && <button type="button" className="account-signout" disabled={busy} onClick={signOut}>Sign Out</button>}
         </div> : <>
           {addRequested && <p className="account-returning">Sign in to save leagues to your Shiva account.</p>}
-          <div className="account-tabs">
-            <button type="button" className={mode === 'signin' ? 'active' : ''} onClick={() => { setMode('signin'); setError('') }}>Sign In</button>
-            <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError('') }}>Create Account</button>
-          </div>
           <form className="account-form" onSubmit={submit}>
             {mode === 'signup' ? <div className="account-name-grid"><label>First name<input type="text" autoComplete="given-name" required value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Last name<input type="text" autoComplete="family-name" required value={lastName} onChange={(event) => setLastName(event.target.value)} /></label></div> : null}
             <label>Email<input name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-            <label className="account-remember"><input type="checkbox" checked={rememberEmail} onChange={(event) => setRememberEmail(event.target.checked)} />Remember my email on this device</label>
             <label>Password<input key={mode} name="password" type="password" minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required /></label>
             {error && <p className="account-error" role="status">{error}</p>}
             <button type="submit" className="account-submit" disabled={busy}>{busy ? 'Working…' : mode === 'signin' ? 'Sign In' : 'Create Account'}</button>
           </form>
+          <button type="button" className="shiva-welcome-skip" disabled={busy} onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setError('') }}>
+            {mode === 'signin' ? 'Create an account' : 'Already have an account? Log in'}
+          </button>
         </>}
       </section>
     </div>, document.body) : null}

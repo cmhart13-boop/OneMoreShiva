@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('shiva-welcome-seen', '1'))
+})
+
 async function assertMobileShell(page:any){
   const body=page.locator('body');await expect(body).toBeVisible()
   const overflow=await page.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:window.innerWidth}))
@@ -12,6 +16,7 @@ async function assertHome(page:any){
   await expect(page.locator('.shiva-header')).toContainText('Fantasy IQ')
   const dashboard = page.getByRole('region', {name:'League dashboard'})
   await expect(dashboard.getByRole('heading',{name:'My Matchup'})).toBeVisible()
+  await dashboard.getByText('Player insights', {exact:true}).click()
   await expect(dashboard.getByRole('heading',{name:'Key Players'})).toBeVisible()
   await expect(dashboard.getByRole('button',{name:'Connect League'})).toBeVisible()
   const features = page.getByRole('navigation',{name:'Shiva features'})
@@ -75,6 +80,7 @@ test('selected league team drives personalized Key Players and roster start sit'
   await page.route('**/api/news*', route => route.fulfill({json:{articles:[]}}))
   await page.route('**/api/defense-matchups*', route => route.fulfill({json:{defenses:{}}}))
   await page.goto('/', {waitUntil:'domcontentloaded'})
+  await page.getByText('Player insights', {exact:true}).click()
   const dashboard=page.locator('.og-snapshot-page').first();await expect(dashboard.getByText('My Selected Team',{exact:true})).toBeVisible();const keyPlayers=dashboard.locator('.og-key-players');await expect(keyPlayers.getByText('Wrong Team Star',{exact:true})).toHaveCount(0);for(const name of ['Starter Back','Bench Back','Alpha Receiver','Alpha Tight End','Alpha Quarterback'])await expect(keyPlayers.getByText(name,{exact:true})).toBeVisible();const starterRow=keyPlayers.locator('.og-key-list>div').filter({hasText:'Starter Back'});const benchRow=keyPlayers.locator('.og-key-list>div').filter({hasText:'Bench Back'});await expect(starterRow).toHaveAttribute('data-recommendation','sit');await expect(starterRow.getByText('SIT',{exact:true})).toBeVisible();await expect(benchRow).toHaveAttribute('data-recommendation','start');await expect(benchRow.getByText('START',{exact:true})).toBeVisible();await expect(benchRow).toContainText('vs NYJ');await expect(starterRow).toContainText('@ CAR')
 })
 

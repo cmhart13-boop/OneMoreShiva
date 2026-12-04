@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
+import ShivaMark from '../components/ShivaMark'
 import AuthButton from '../components/AuthButton'
 import CoachView, { type CoachTab } from '../components/CoachView'
 import GuideView from '../components/GuideView'
@@ -63,7 +63,7 @@ function activeLeagueContext(){
 function AskHome({open,leagues}:{open:(target:string)=>void;leagues:SavedLeague[]}){
   const [scope,setScope]=useState<AskScope>('league');const [question,setQuestion]=useState('');const [answer,setAnswer]=useState('');const [status,setStatus]=useState('');const input=useRef<HTMLInputElement>(null)
   const ask=async()=>{if(!question.trim())return input.current?.focus();if(status==='Thinking…')return;setStatus('Thinking…');setAnswer('');const active=activeLeagueContext();const context:string[]=[];if(scope==='league'){const fallback=leagues[0];const league=active?.league||fallback?.league_data;const team=active?.team||league?.teams?.find((item:any)=>String(item.id)===String(fallback?.team_id));const roster=active?.roster||(league?.roster||[]).filter((row:any)=>String(row.teamId)===String(fallback?.team_id));if(league?.league?.name)context.push(`League: ${league.league.name}`);if(team?.name)context.push(`Team: ${team.name}`);if(roster?.length)context.push(`Roster: ${roster.map((row:any)=>`${row.slot} ${row.player}`).join(', ')}`)}else{for(const saved of leagues){const team=saved.league_data?.teams?.find((item:any)=>String(item.id)===String(saved.team_id));const roster=(saved.league_data?.roster||[]).filter((row:any)=>String(row.teamId)===String(saved.team_id));context.push(`League: ${saved.league_data?.league?.name||saved.league_name||saved.league_id}; Team: ${team?.name||saved.team_name||''}; Roster: ${roster.map((row:any)=>`${row.slot} ${row.player}`).join(', ')}`)}}try{const response=await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:question.trim(),context:context.join('\n')})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Shiva Intelligence unavailable.');setAnswer(data.answer||'');setStatus('')}catch(error){setStatus(error instanceof Error?error.message:'Shiva Intelligence unavailable.')}}
-  return <section className="og-home-ask" aria-label="Ask Shiva"><header><div className="og-home-ask-title"><span><Image src="/shiva-logo-trophy.webp" alt="" width={32} height={32}/></span><h2>Ask Shiva</h2></div><div className="og-home-scope"><button type="button" className={scope==='league'?'active':''} onClick={()=>setScope('league')}>This League</button><button type="button" className={scope==='all'?'active':''} onClick={()=>setScope('all')}>All My Leagues</button></div></header><div className="og-home-composer"><input ref={input} aria-label="Ask Shiva home question" value={question} onChange={e=>{setQuestion(e.target.value);setAnswer('');setStatus('')}} onKeyDown={e=>{if(e.key==='Enter')ask()}} placeholder="Ask Shiva a question…"/>{question&&<button type="button" className="og-home-clear" aria-label="Clear home question" onClick={()=>{setQuestion('');setAnswer('');setStatus('')}}>×</button>}<button type="button" className="og-home-send" aria-label="Send home question to Shiva" onClick={ask}>➤</button></div>{(answer||status)&&<div className="og-home-answer"><div className="og-home-answer-head"><b>SHIVA SAYS</b></div><p>{status||answer}</p><div className="og-home-answer-actions"><button onClick={()=>open('Lineup')}><AppIcon name="document"/>Fix Lineup</button><button onClick={()=>{setQuestion(current=>current?`Why? ${current}`:'Why is this the best move?');setAnswer('');requestAnimationFrame(()=>input.current?.focus())}}><span>?</span>Ask Why</button><button onClick={()=>open('Players')}><AppIcon name="bars"/>See Options</button></div></div>}</section>
+  return <section className="og-home-ask" aria-label="Ask Shiva"><header><div className="og-home-ask-title"><span><ShivaMark /></span><h2>Ask Shiva</h2></div><div className="og-home-scope"><button type="button" className={scope==='league'?'active':''} onClick={()=>setScope('league')}>This League</button><button type="button" className={scope==='all'?'active':''} onClick={()=>setScope('all')}>All My Leagues</button></div></header><div className="og-home-composer"><input ref={input} aria-label="Ask Shiva home question" value={question} onChange={e=>{setQuestion(e.target.value);setAnswer('');setStatus('')}} onKeyDown={e=>{if(e.key==='Enter')ask()}} placeholder="Ask Shiva a question…"/>{question&&<button type="button" className="og-home-clear" aria-label="Clear home question" onClick={()=>{setQuestion('');setAnswer('');setStatus('')}}>×</button>}<button type="button" className="og-home-send" aria-label="Send home question to Shiva" onClick={ask}>➤</button></div>{(answer||status)&&<div className="og-home-answer"><div className="og-home-answer-head"><b>SHIVA SAYS</b></div><p>{status||answer}</p><div className="og-home-answer-actions"><button onClick={()=>open('Lineup')}><AppIcon name="document"/>Fix Lineup</button><button onClick={()=>{setQuestion(current=>current?`Why? ${current}`:'Why is this the best move?');setAnswer('');requestAnimationFrame(()=>input.current?.focus())}}><span>?</span>Ask Why</button><button onClick={()=>open('Players')}><AppIcon name="bars"/>See Options</button></div></div>}</section>
 }
 
 function LeaguePicker({ account }: { account: LiveLeagues }) {
@@ -79,7 +79,7 @@ function LeaguePicker({ account }: { account: LiveLeagues }) {
       }}>
         {account.leagues.map(row => <option key={row.id} value={row.id}>{row.nickname || row.league_name || row.league_data?.league.name || row.league_id}</option>)}
       </select>
-      <small>{active.team_name || league?.teams.find(team => String(team.id) === String(active.team_id))?.name}</small>
+      <small>{league?.teams.find(team => String(team.id) === String(active.team_id))?.name || active.team_name}</small>
     </div>
     <div className="shiva-week"><span>{active.provider === 'espn' ? 'ESPN' : 'Sleeper'}</span><b>{league?.league.scoringPeriod ? `Week ${league.league.scoringPeriod}` : league?.league.season || active.season}</b></div>
     {active.syncError && <p role="status">Showing saved league data. {active.syncError}</p>}
@@ -119,25 +119,22 @@ export default function ShivaApp() {
       <header className="shiva-header">
         <div className="shiva-header-inner">
           <button className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva home">
-            <Image src="/shiva-logo-trophy.webp" alt="" width={31} height={31} priority /> <span>Shiva <small>Fantasy IQ</small></span>
+            <ShivaMark /><span>Shiva <small>Fantasy IQ</small></span>
           </button>
           <div className="live-profile"><AuthButton /></div>
         </div>
       </header>
       <section className="content spec-content og-content shiva-content">
         {screen === 'Home' && <div className="og-home shiva-home">
-          <LeaguePicker account={account} />
-          <button className="shiva-assist-entry" onClick={() => open('Shiva Assist')}>
-            <AppIcon name="bars" /><span><b>Shiva Assist</b><small>See how a lineup change could swing your matchup.</small></span><span aria-hidden="true">›</span>
-          </button>
           <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players}
-            playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} />
-          <section className="shiva-surface shiva-tools" aria-label="Shiva tools">
-            <h2>Tools</h2>
-            <nav className="og-shortcuts" aria-label="Shiva features">
-              {tools.filter(item => item.target !== 'Shiva Assist').map(item => <button key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b></button>)}
-            </nav>
-          </section>
+            playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} leaguePicker={<LeaguePicker account={account} />}>
+            <section className="shiva-tools" aria-label="Shiva tools">
+              <h2>Fantasy Tools</h2>
+              <nav className="og-shortcuts" aria-label="Shiva features">
+                {tools.map(item => <button key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b></button>)}
+              </nav>
+            </section>
+          </HomeDashboard>
           <AskHome open={open} leagues={account.leagues} />
           <HomeFantasyNews />
         </div>}

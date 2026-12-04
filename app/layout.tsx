@@ -27,6 +27,7 @@ import './account-home-state.css'
 import './home-news-placement.css'
 import './league-analyzer.css'
 import './shiva-app.css'
+import './shiva-home-flow.css'
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {

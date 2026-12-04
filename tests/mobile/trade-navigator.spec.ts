@@ -62,7 +62,7 @@ test('sign-in submits an existing password shorter than the new-account policy',
     return route.fulfill({ json:{user:{id:'1',email:'owner@example.com',firstName:'Chris'}} })
   })
   await page.goto('/')
-  await page.getByRole('button',{name:'Login or sign up'}).click()
+  await page.getByRole('dialog',{name:'Welcome to Shiva'}).getByRole('button',{name:'Log In',exact:true}).click()
   const dialog = page.getByRole('dialog',{name:'Shiva account'})
   await dialog.getByLabel('Email', {exact:true}).fill('owner@example.com')
   await dialog.getByLabel('Password').fill('abc123')
