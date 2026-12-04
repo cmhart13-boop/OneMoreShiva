@@ -11,7 +11,6 @@ const sleeper = normalizeSleeperLeague({
 })
 const sleeperTwo = { ...sleeper, league:{ ...sleeper.league, id:'sl-2', name:'Second League' }, teams:[{ ...sleeper.teams[0], id:'2', name:'Second Team' }], roster:sleeper.roster.map((row) => ({ ...row, teamId:'2', team:'Second Team' })) }
 
-async function openHomeAddLeague(page:any){await page.locator('.og-bottom').getByRole('button',{name:'Leagues',exact:true}).click();await page.getByRole('button',{name:'Add League',exact:true}).click();await expect(page.getByLabel('League provider')).toBeVisible()}
 async function openTeam(page:any){await page.locator('.og-bottom').getByRole('button',{name:'My Team',exact:true}).click();await expect(page.getByText(/My Team|Lineup/i).first()).toBeVisible()}
 
 test('provider adapters normalize ESPN and Sleeper into the same league model',()=>{
@@ -20,12 +19,86 @@ test('provider adapters normalize ESPN and Sleeper into the same league model',(
   expect(espn.league.provider).toBe('espn');expect(espn.league.rosterSlots).toEqual(['QB','RB','RB','BE','BE','BE','BE','BE']);expect(espn.matchups?.[0]).toMatchObject({period:1,homeTeamId:1,awayTeamId:2,homeScore:101.2,awayScore:98.7})
 })
 
-test('signed-out Go preserves provider and league id while opening account gate',async({page})=>{
-  await page.route('**/api/auth/session',route=>route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({error:'Sign in required.'})}));await page.goto('/');await openHomeAddLeague(page);await page.getByLabel('League provider').selectOption('sleeper');await page.getByLabel('League ID',{exact:true}).fill('123456789');await page.getByRole('button',{name:'Go',exact:true}).click();await expect(page.getByRole('dialog',{name:'Shiva account'})).toBeVisible();await expect(page.getByText('It will continue automatically.')).toBeVisible();await expect(page.getByLabel('League provider')).toHaveValue('sleeper');await expect(page.getByLabel('League ID',{exact:true})).toHaveValue('123456789')
+test('signed-out Add League asks for sign-in before showing the form', async ({page}) => {
+  await page.route('**/api/auth/session', route => route.fulfill({json:{user:null}}))
+  await page.goto('/')
+  await page.locator('.og-bottom').getByRole('button', {name:'Leagues', exact:true}).click()
+  await page.getByRole('button', {name:'Add League', exact:true}).click()
+  const dialog = page.getByRole('dialog', {name:'Shiva account'})
+  await expect(dialog.getByText('Sign in to save leagues to your Shiva account.')).toBeVisible()
+  await expect(dialog.getByLabel('Password')).toBeVisible()
+  await expect(page.getByLabel('League ID', {exact:true})).toHaveCount(0)
 })
 
-test('authentication resumes the pending import and persists it',async({page})=>{
-  await page.route('**/api/auth/session',route=>route.fulfill({status:401,contentType:'application/json',body:'{}'}));await page.route('**/api/auth/signin',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u',email:'u@test.dev'}})}));await page.route('**/api/league-import',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(sleeper)}));let saved=false;await page.route('**/api/leagues*',async route=>{if(route.request().method()==='POST'){saved=true;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{id:'saved',team_id:'1'}})})}return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[]})})});await page.goto('/');await openHomeAddLeague(page);await page.getByLabel('League provider').selectOption('sleeper');await page.getByLabel('League ID',{exact:true}).fill('sl-1');await page.getByRole('button',{name:'Go',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Sign In',exact:true}).first().click();await page.getByLabel('Email').fill('u@test.dev');await page.getByLabel('Password').fill('password123');await page.getByRole('button',{name:'Sign In',exact:true}).last().click();await expect.poll(()=>saved).toBeTruthy()
+test('sign in once, add multiple leagues and restore them after reopening or signing back in', async ({page}) => {
+  const user = {id:'u', email:'u@test.dev', firstName:'Chris'}
+  const leagues: Array<Record<string, unknown>> = []
+  let signedIn = false
+  let signIns = 0
+  let imports = 0
+  await page.route('**/api/auth/session', route => route.fulfill({json:{user:signedIn ? user : null}}))
+  await page.route('**/api/auth/signin', route => {
+    signedIn = true
+    signIns++
+    return route.fulfill({json:{user}})
+  })
+  await page.route('**/api/auth/signout', route => {
+    signedIn = false
+    return route.fulfill({json:{ok:true}})
+  })
+  await page.route('**/api/leagues*', async route => {
+    if (!signedIn) return route.fulfill({status:401, json:{error:'Sign in required.'}})
+    if (route.request().method() === 'GET') return route.fulfill({json:{leagues}})
+    const input = route.request().postDataJSON()
+    const saved = {id:input.leagueId, league_id:input.leagueId, team_id:input.teamId,
+      league_name:input.leagueName, team_name:input.teamName, league_data:input.leagueData,
+      provider:input.provider, season:input.season}
+    leagues.push(saved)
+    return route.fulfill({json:{league:saved}})
+  })
+  await page.route('**/api/league-import', route => {
+    imports++
+    return route.fulfill({json:route.request().postDataJSON().leagueId === 'sl-1' ? sleeper : sleeperTwo})
+  })
+  await page.route('**/api/rankings*', route => route.fulfill({json:{players:[]}}))
+  await page.route('**/api/news*', route => route.fulfill({json:{articles:[]}}))
+  await page.goto('/')
+  const dialog = page.getByRole('dialog', {name:'Shiva account'})
+  const login = async () => {
+    await dialog.getByLabel('Email', {exact:true}).fill(user.email)
+    await dialog.getByLabel('Password').fill('password123')
+    await dialog.getByRole('button', {name:'Sign In', exact:true}).last().click()
+  }
+  const addLeague = async (id: string) => {
+    await dialog.getByLabel('League provider').selectOption('sleeper')
+    await dialog.getByLabel('League ID', {exact:true}).fill(id)
+    await dialog.getByRole('button', {name:'Add League', exact:true}).click()
+    await expect(dialog).toHaveCount(0)
+  }
+  await page.getByRole('button', {name:'Connect League'}).click()
+  await login()
+  await addLeague('sl-1')
+  await page.locator('.og-bottom').getByRole('button', {name:'Leagues', exact:true}).click()
+  await page.getByRole('button', {name:'Add League', exact:true}).click()
+  await expect(dialog.getByLabel('Password')).toHaveCount(0)
+  await addLeague('sl-2')
+  expect(signIns).toBe(1)
+  expect(imports).toBe(2)
+
+  await page.reload()
+  await expect(page.getByLabel('Active league', {exact:true})).toHaveValue('sl-2')
+  const account = page.getByRole('button', {name:'Open Shiva account for Chris'})
+  await account.click()
+  await expect(dialog.getByRole('button', {name:/Sleeper Test/})).toBeVisible()
+  await expect(dialog.getByRole('button', {name:/Second League/})).toBeVisible()
+  await dialog.getByRole('button', {name:'Sign Out'}).click()
+  await page.getByRole('button', {name:'Login or sign up'}).click()
+  await login()
+  await expect(dialog).toHaveCount(0)
+  await account.click()
+  await expect(dialog.getByRole('button', {name:/Sleeper Test/})).toBeVisible()
+  await expect(dialog.getByRole('button', {name:/Second League/})).toBeVisible()
+  expect(imports).toBe(2)
 })
 
 test('signed-in import saves, activates real roster and switches to team view',async({page},testInfo)=>{

@@ -1,9 +1,9 @@
 'use client'
 
 import { getSession } from '../lib/client-session'
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { activateLeague, clearActiveLeague, importSaveActivate, PENDING_LEAGUE_KEY, type LeagueImportRequest } from '../lib/league-client'
+import { ADD_LEAGUE_EVENT, activateLeague, clearActiveLeague, importSaveActivate, openAddLeague, PENDING_LEAGUE_KEY } from '../lib/league-client'
 import type { LeagueProvider, SavedLeague } from '../lib/types'
 
 type SessionUser = { id: string; email: string; firstName?: string; lastName?: string }
@@ -14,6 +14,10 @@ const REMEMBERED_EMAIL_KEY = 'shiva-remembered-email'
 export default function AuthButton({ respondToAuthRequests = true }: { respondToAuthRequests?: boolean }) {
   const [user, setUser] = useState<SessionUser | null>(null)
   const [open, setOpen] = useState(false)
+  const [addRequested, setAddRequested] = useState(false)
+  const [checkingSession, setCheckingSession] = useState(false)
+  const [sessionCheckFailed, setSessionCheckFailed] = useState(false)
+  const leagueInput = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<Mode>('signin')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -73,16 +77,44 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
 
   useEffect(() => {
     if (!respondToAuthRequests) return
-    const requireAuth = (event: Event) => {
-      const detail = (event as CustomEvent<LeagueImportRequest>).detail
-      if (detail) localStorage.setItem(PENDING_LEAGUE_KEY, JSON.stringify(detail))
+    let active = true
+    const beginAddLeague = async () => {
+      setAddRequested(true)
       setMode('signin')
-      setError(detail ? 'Sign in to save this league. It will continue automatically.' : '')
+      setError('')
+      setCheckingSession(true)
+      setSessionCheckFailed(false)
       setOpen(true)
+      try {
+        const response = await getSession()
+        if (!response.ok && response.status !== 401) throw new Error('Could not check your account. Try Add League again.')
+        const nextUser = response.ok ? (await response.json()).user : null
+        if (active) setUser(nextUser ?? null)
+      } catch (error) {
+        if (active) {
+          setSessionCheckFailed(true)
+          setError(error instanceof Error ? error.message : 'Could not check your account. Try again.')
+        }
+      } finally {
+        if (active) setCheckingSession(false)
+      }
     }
-    window.addEventListener('shiva:require-auth', requireAuth)
-    return () => window.removeEventListener('shiva:require-auth', requireAuth)
+    window.addEventListener(ADD_LEAGUE_EVENT, beginAddLeague)
+    return () => {
+      active = false
+      window.removeEventListener(ADD_LEAGUE_EVENT, beginAddLeague)
+    }
   }, [respondToAuthRequests])
+
+  useEffect(() => {
+    if (open && addRequested && !checkingSession && !sessionCheckFailed && user) leagueInput.current?.focus()
+  }, [open, addRequested, checkingSession, sessionCheckFailed, user])
+
+  function closeAccount() {
+    setOpen(false)
+    setAddRequested(false)
+    setError('')
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -110,13 +142,13 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
           else window.localStorage.removeItem(REMEMBERED_EMAIL_KEY)
         } catch {}
         const pendingRaw = localStorage.getItem(PENDING_LEAGUE_KEY)
-        if (pendingRaw) {
+        if (pendingRaw && !addRequested) {
           setError('Importing your league…')
           await importSaveActivate(JSON.parse(pendingRaw))
-          setOpen(false)
         }
+        if (addRequested) localStorage.removeItem(PENDING_LEAGUE_KEY)
         await loadLeagues()
-        setOpen(false)
+        if (!addRequested) closeAccount()
       } else if (mode === 'signup' && data.confirmationRequired) {
         setMode('signin')
         form.reset()
@@ -156,17 +188,26 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
 
   async function addLeague(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!leagueId.trim()) return
+    if (busy || !leagueId.trim()) return
     setBusy(true)
     setError('')
     try {
+      const session = await getSession()
+      if (!session.ok && session.status !== 401) throw new Error('Could not check your account. Try again.')
+      if (!session.ok || !(await session.json()).user) {
+        setAddRequested(true)
+        setMode('signin')
+        setError('Sign in again to save this league.')
+        window.dispatchEvent(new CustomEvent('shiva:auth-changed', { detail: null }))
+        return
+      }
       await importSaveActivate({ provider, leagueId:leagueId.trim(), season, nickname, swid, espnS2 })
       setLeagueId('')
       setNickname('')
       setSwid('')
       setEspnS2('')
+      closeAccount()
       await loadLeagues()
-      setOpen(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to add league.')
     } finally {
@@ -209,7 +250,7 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ')
 
   return <div className="account-control">
-    <button type="button" className={`account-button${user ? ' signed-in' : ''}`} aria-label={user ? `Open Shiva account${user.firstName ? ` for ${user.firstName}` : ''}` : 'Login or sign up'} onClick={() => setOpen(true)}>
+    <button type="button" className={`account-button${user ? ' signed-in' : ''}`} aria-label={user ? `Open Shiva account${user.firstName ? ` for ${user.firstName}` : ''}` : 'Login or sign up'} onClick={() => { setAddRequested(false); setError(''); setOpen(true) }}>
       <span className="account-icon-circle" aria-hidden="true">
         <span className="account-silhouette">
           <svg viewBox="0 0 24 24" role="img">
@@ -221,17 +262,20 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       <span className="account-button-label">{greeting}</span>
     </button>
 
-    {open && typeof document !== 'undefined' ? createPortal(<div className="account-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false) }}>
+    {open && typeof document !== 'undefined' ? createPortal(<div className="account-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeAccount() }}>
       <section className="account-modal" role="dialog" aria-modal="true" aria-label="Shiva account">
-        <button type="button" className="account-close" aria-label="Close" onClick={() => setOpen(false)}>×</button>
+        <button type="button" className="account-close" aria-label="Close" onClick={closeAccount}>×</button>
         <div className="account-brand">
           <img src="/shiva-logo-trophy.webp" alt="" />
           <div><strong>Shiva</strong><span>Your leagues. Your teams. Your account.</span></div>
         </div>
 
-        {user ? <div className="account-signed-in">
+        {checkingSession ? <p role="status">Checking your account…</p> : addRequested && sessionCheckFailed ? <>
+          <p className="account-error" role="status">{error}</p>
+          <button type="button" className="account-submit" onClick={openAddLeague}>Try again</button>
+        </> : user ? <div className="account-signed-in">
           <div className="account-identity"><span>Signed in as</span><strong>{fullName || user.email}</strong>{fullName ? <small>{user.email}</small> : null}</div>
-          <div className="account-leagues-head"><strong>My Leagues</strong><span>{leagues.length}</span></div>
+          {!addRequested && <><div className="account-leagues-head"><strong>My Leagues</strong><span>{leagues.length}</span></div>
           <div className="account-league-list">
             {leagues.length ? leagues.map((league) => <div className="account-league-row" key={league.id}>
               <button type="button" className="account-league-main" disabled={busy} onClick={() => useLeague(league)}>
@@ -241,26 +285,27 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
               <button type="button" className="account-league-remove" aria-label="Remove league" disabled={busy} onClick={() => removeLeague(league.id)}>×</button>
             </div>) : <p className="account-empty">No saved leagues yet.</p>}
           </div>
+          </>}
           <form className="account-form account-league-form" onSubmit={addLeague}>
             <div className="account-form-title">Add Your League</div>
-            <label>Provider<select value={provider} onChange={(event) => setProvider(event.target.value as LeagueProvider)}><option value="espn">ESPN</option><option value="sleeper">Sleeper</option></select></label>
-            <div className="account-form-grid"><label>League ID<input inputMode="numeric" required value={leagueId} onChange={(event) => setLeagueId(event.target.value)} placeholder={provider === 'sleeper' ? 'Sleeper league ID' : 'ESPN league ID'} /></label><label>Season<input inputMode="numeric" required value={season} onChange={(event) => setSeason(Number(event.target.value))} /></label></div>
+            <label>Provider<select aria-label="League provider" value={provider} onChange={(event) => setProvider(event.target.value as LeagueProvider)}><option value="espn">ESPN</option><option value="sleeper">Sleeper</option></select></label>
+            <div className="account-form-grid"><label>League ID<input ref={leagueInput} inputMode="numeric" required value={leagueId} onChange={(event) => setLeagueId(event.target.value)} placeholder={provider === 'sleeper' ? 'Sleeper league ID' : 'ESPN league ID'} /></label><label>Season<input inputMode="numeric" required value={season} onChange={(event) => setSeason(Number(event.target.value))} /></label></div>
             <label>Nickname <span className="optional">optional</span><input value={nickname} onChange={(event) => setNickname(event.target.value)} placeholder="Shiva 2.0" /></label>
             {provider === 'espn' && <details className="account-private"><summary>Private ESPN league</summary><label>SWID<input type="password" value={swid} onChange={(event) => setSwid(event.target.value)} /></label><label>espn_s2<input type="password" value={espnS2} onChange={(event) => setEspnS2(event.target.value)} /></label><p>Saved in this browser for automatic ESPN refresh. Reconnect on a new device.</p></details>}
             {error && <p className="account-error" role="status">{error}</p>}
             <button type="submit" className="account-submit" disabled={busy}>{busy ? 'Working…' : 'Add League'}</button>
           </form>
-          <button type="button" className="account-signout" disabled={busy} onClick={signOut}>Sign Out</button>
+          {!addRequested && <button type="button" className="account-signout" disabled={busy} onClick={signOut}>Sign Out</button>}
         </div> : <>
+          {addRequested && <p className="account-returning">Sign in to save leagues to your Shiva account.</p>}
           <div className="account-tabs">
             <button type="button" className={mode === 'signin' ? 'active' : ''} onClick={() => { setMode('signin'); setError('') }}>Sign In</button>
             <button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setError('') }}>Create Account</button>
           </div>
           <form className="account-form" onSubmit={submit}>
-            {mode === 'signin' && email ? <p className="account-returning">Welcome back — your email is remembered.</p> : null}
             {mode === 'signup' ? <div className="account-name-grid"><label>First name<input type="text" autoComplete="given-name" required value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Last name<input type="text" autoComplete="family-name" required value={lastName} onChange={(event) => setLastName(event.target.value)} /></label></div> : null}
             <label>Email<input name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-            <label className="account-remember"><input type="checkbox" checked={rememberEmail} onChange={(event) => setRememberEmail(event.target.checked)} />Remember me on this device</label>
+            <label className="account-remember"><input type="checkbox" checked={rememberEmail} onChange={(event) => setRememberEmail(event.target.checked)} />Remember my email on this device</label>
             <label>Password<input key={mode} name="password" type="password" minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required /></label>
             {error && <p className="account-error" role="status">{error}</p>}
             <button type="submit" className="account-submit" disabled={busy}>{busy ? 'Working…' : mode === 'signin' ? 'Sign In' : 'Create Account'}</button>

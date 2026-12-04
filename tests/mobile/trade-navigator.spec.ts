@@ -64,7 +64,7 @@ test('sign-in submits an existing password shorter than the new-account policy',
   await page.goto('/')
   await page.getByRole('button',{name:'Login or sign up'}).click()
   const dialog = page.getByRole('dialog',{name:'Shiva account'})
-  await dialog.getByLabel('Email').fill('owner@example.com')
+  await dialog.getByLabel('Email', {exact:true}).fill('owner@example.com')
   await dialog.getByLabel('Password').fill('abc123')
   await dialog.getByRole('button',{name:'Sign In',exact:true}).last().click()
   await expect(dialog).toHaveCount(0)
