@@ -635,3 +635,47 @@ body:has(.shiva-app),
     justify-content: center !important;
   }
 }
+
+.shiva-assist { display: grid; gap: 12px; }
+.shiva-assist-entry {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--selected);
+  color: var(--ink);
+  padding: 12px 14px;
+  text-align: left;
+}
+.shiva-assist-entry .og-icon { width: 22px; height: 22px; color: var(--accent); }
+.shiva-assist-entry b, .shiva-assist-entry small { display: block; }
+.shiva-assist-entry small { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.shiva-assist-summary { display: grid; gap: 8px; }
+.shiva-assist-summary h2, .shiva-assist-heading h2 { margin: 0; }
+.shiva-assist-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.shiva-assist-scores small { display: block; color: var(--muted); font-size: 12px; }
+.shiva-assist-scores strong { display: block; margin-top: 3px; font-size: 27px; }
+.shiva-assist-scores > div + div, .shiva-assist-impact { color: var(--accent); }
+.shiva-assist-row {
+  display: grid;
+  grid-template-columns: minmax(29px, auto) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.shiva-assist-row.changed { border-left: 2px solid var(--accent); background: var(--selected); }
+.shiva-assist-row b, .shiva-assist-row small { display: block; overflow-wrap: anywhere; }
+.shiva-assist-row small, .shiva-assist-row > span { color: var(--muted); font-size: 11px; }
+.shiva-assist-row b { font-size: 13px; }
+.shiva-assist-row.shiva-assist-heading { display: flex; justify-content: space-between; padding: 0 0 7px; }
+.shiva-assist-row + .shiva-note { margin-top: 10px; }
+.shiva-history { display: grid; gap: 12px; }
+.shiva-history h1, .shiva-history h2 { margin: 0; }
+.shiva-history-season { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 13px; }
+.shiva-history-season select { min-height: 38px; padding: 5px 10px; border-radius: 7px; color: var(--ink); background: var(--field); border: 1px solid var(--line); }
+.shiva-history-champion { display: grid; gap: 3px; padding: 10px; border-left: 2px solid var(--accent); background: var(--selected); }
+.shiva-history-champion small { color: var(--accent); }
+.shiva-history-champion span { color: var(--muted); font-size: 12px; }

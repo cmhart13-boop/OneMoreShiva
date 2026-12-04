@@ -110,3 +110,11 @@ export type SavedLeague = {
 }
 
 export type NewsArticle = { headline: string; description: string; published: string; url: string; image: string }
+
+export type LeagueHistorySeason = {
+  source?: 'ESPN' | 'Shiva archive'
+  name: string
+  season: number
+  champion?: LeagueTeam
+  standings: LeagueTeam[]
+}

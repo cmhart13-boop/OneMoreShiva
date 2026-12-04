@@ -41,7 +41,7 @@ const result = await page.evaluate(() => ({
 }))
 assert.ok(result.overflow <= 2)
 assert.equal(result.navButtons, 5)
-assert.equal(result.featureButtons, 6)
+assert.equal(result.featureButtons, 7)
 assert.equal(result.askValue, '')
 await page.locator('.live-profile').getByRole('button',{name:'Login or sign up',exact:true}).click()
 const dialog=page.getByRole('dialog',{name:'Shiva account'})
