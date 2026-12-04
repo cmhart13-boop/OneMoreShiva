@@ -31,7 +31,7 @@ await page.route('**/*', async route => {
 })
 
 await page.goto('http://shiva.local/',{waitUntil:'networkidle'})
-await page.waitForTimeout(2700)
+await page.getByRole('button',{name:'Explore Shiva'}).click()
 await page.screenshot({path:'test-results/mobile-home-final.png',fullPage:true})
 const result = await page.evaluate(() => ({
   overflow: document.documentElement.scrollWidth - window.innerWidth,
@@ -41,7 +41,7 @@ const result = await page.evaluate(() => ({
 }))
 assert.ok(result.overflow <= 2)
 assert.equal(result.navButtons, 5)
-assert.equal(result.featureButtons, 7)
+assert.equal(result.featureButtons, 0)
 assert.equal(result.askValue, '')
 await page.locator('.live-profile').getByRole('button',{name:'Login or sign up',exact:true}).click()
 const dialog=page.getByRole('dialog',{name:'Shiva account'})

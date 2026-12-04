@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { PlayerAvatar } from './PlayerMedia'
 import { activateLeague, openAddLeague } from '../lib/league-client'
 import MatchupScore, { currentMatchup } from './MatchupScore'
@@ -17,7 +17,6 @@ type KeyPlayer = { row:LeagueRosterRow; ranked?:Player; projection:number; expec
 
 const key = (name:string) => name.toLowerCase().replace(/[^a-z0-9]/g, '')
 const BENCH = new Set(['BE','BN','IR'])
-const SLOT_ORDER = ['QB','RB','RB','WR','WR','TE','FLEX','OP','SUPERFLEX','DST','K']
 
 function AppIcon({ name }: AppIconProps) { if(name!=='users')return null; return <svg className="og-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.4-3.5 2.3-5 5.5-5s5.1 1.5 5.5 5M15 5.5a3 3 0 0 1 0 5.8M16.5 14c2.5.3 3.8 1.8 4 4.5"/></svg> }
 function injuryFactor(status:string){ if(/out|ir|suspend/i.test(status))return 0;if(/doubtful/i.test(status))return .45;if(/questionable/i.test(status))return .88;return 1 }
@@ -26,14 +25,6 @@ function projectionFor(row:LeagueRosterRow,ranked:Player|undefined){ if(row.proj
 function matchupFor(team:string,games:Game[]){ if(!team)return{opponent:'',opponentPrefix:''};const game=games.find(item=>item.teams?.some(side=>side.abbreviation===team));if(!game)return{opponent:'',opponentPrefix:''};const mine=game.teams.find(side=>side.abbreviation===team);const opponent=game.teams.find(side=>side.abbreviation!==team)?.abbreviation||'';return{opponent,opponentPrefix:mine?.homeAway==='away'?'@':'vs'} }
 function fantasyPosition(row:LeagueRosterRow,ranked?:Player):DefensePosition|null { const pos=(row.position||ranked?.pos||row.slot||'').toUpperCase();return ['QB','RB','WR','TE'].includes(pos)?pos as DefensePosition:null }
 function defenseAdjustment(opponent:string,pos:DefensePosition|null,data:DefenseData|null){ const matchup=pos&&opponent?data?.defenses?.[opponent]?.[pos]:undefined;if(!matchup)return{defenseRank:null,defenseFactor:1,defenseLabel:''};return{defenseRank:matchup.rank,defenseFactor:matchup.factor,defenseLabel:matchup.rank<=10?'Tough D':matchup.rank>=23?'Favorable D':'Neutral D'} }
-function startingLineup(rows:LeagueRosterRow[]){
-  const starters=rows.filter(row=>!BENCH.has(String(row.slot).toUpperCase()))
-  return starters.sort((a,b)=>{
-    const ai=SLOT_ORDER.indexOf(String(a.slot).toUpperCase());const bi=SLOT_ORDER.indexOf(String(b.slot).toUpperCase())
-    return (ai<0?99:ai)-(bi<0?99:bi)||String(a.player).localeCompare(String(b.player))
-  })
-}
-
 function buildKeyPlayers(roster:LeagueRosterRow[],playerMap:Map<string,Player>,games:Game[],defenseData:DefenseData|null):KeyPlayer[]{
   if(!roster.length)return[]
   const candidates=roster.filter(row=>row.slot!=='IR' && (row.projectedPoints != null || playerMap.get(key(row.player))?.projectedPoints != null)).map(row=>{const ranked=playerMap.get(key(row.player));const projection=projectionFor(row,ranked);const startPct=ranked?.percentStarted??row.percentStarted??50;const roleFactor=.97+Math.max(0,Math.min(100,startPct))/1666;const team=row.proTeam||ranked?.team||'';const schedule=matchupFor(team,games);const defense=defenseAdjustment(schedule.opponent,fantasyPosition(row,ranked),defenseData);const expected=projection*injuryFactor(row.injuryStatus||'')*roleFactor*defense.defenseFactor;return{row,ranked,projection,expected,...schedule,...defense}})
@@ -42,15 +33,14 @@ function buildKeyPlayers(roster:LeagueRosterRow[],playerMap:Map<string,Player>,g
   return evaluated.sort((a,b)=>b.importance-a.importance||b.projection-a.projection).slice(0,5)
 }
 
-export default function HomeDashboard({ open, leagues, activeId, players, playerWeek, playerError, leaguePicker, children }: {
+export default function HomeDashboard({ open, leagues, activeId, players, playerWeek, playerError, error }: {
   open: (target: string) => void
   leagues: SavedLeague[]
   activeId: string
   players: Player[]
   playerWeek?: number | null
   playerError?: string
-  leaguePicker: ReactNode
-  children?: ReactNode
+  error?: string
 }) {
   const [games, setGames] = useState<Game[]>([])
   const [defenseData, setDefenseData] = useState<DefenseData | null>(null)
@@ -62,6 +52,7 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
   const season = league?.league.season
   const team = league?.teams.find(team => String(team.id) === String(selected.team_id)) ?? league?.teams[0]
   const sides = league && team ? currentMatchup(league, team.id) : null
+  const title = selected?.nickname || selected?.league_name || league?.league.name || selected?.league_id
   const roster = league?.roster.filter(row => String(row.teamId) === String(team?.id)) || []
   const playerMap = useMemo(() => new Map(players.map(player => [key(player.name), player])), [players])
   const keyPlayers = buildKeyPlayers(roster, playerMap, games, defenseData)
@@ -89,47 +80,50 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
 
   return <section className="shiva-dashboard og-snapshots" aria-label="League dashboard">
     <div className="shiva-dashboard-grid og-snapshot-page">
-      <article className="shiva-surface og-snapshot-card og-my-matchup shiva-team-carousel" aria-label="My Teams"
-        onTouchStart={event => {
-          const touch = event.touches[0]
-          swipeOrigin.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
-        }}
-        onTouchCancel={() => { swipeOrigin.current = null }}
-        onTouchEnd={event => {
-          const start = swipeOrigin.current
-          swipeOrigin.current = null
-          const touch = event.changedTouches[0]
-          if (!start || !touch) return
-          const x = touch.clientX - start.x
-          const y = touch.clientY - start.y
-          if (Math.abs(x) > 44 && Math.abs(x) > Math.abs(y) * 1.35) select(selectedIndex + (x < 0 ? 1 : -1))
-        }}>
-        <header><h2>My Teams</h2>{league && <button className="shiva-link shiva-card-add" onClick={openAddLeague}>+ Add League</button>}</header>
-        {leaguePicker}
-        <h3>My Matchup</h3>
-        {league ? <>{sides ? <MatchupScore sides={sides} />
-          : <p className="shiva-note">{team?.name} has no scheduled matchup for this period.</p>}
-        <div className="shiva-match-actions">
-          <button onClick={() => open('Lineup')}>My Roster</button>
-          <button onClick={() => open('Matchup')}>View Matchup</button>
-          <button onClick={() => open('League')}>Standings</button>
-        </div>
-        {roster.length > 0 && <details className="shiva-starting-lineup" data-live-lineup="true">
-          <summary>Starting lineup</summary>
-          {startingLineup(roster).map(row => <div key={row.playerId}><span>{row.slot}</span><b>{row.player}</b></div>)}
-        </details>}
-        <p className="shiva-note">{selected?.syncError ? 'Last saved lineup' : league.syncedAt
-          ? `Synced ${new Date(league.syncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
-          : `${league.league.provider === 'espn' ? 'ESPN' : 'Sleeper'} lineup`}</p>
+      <section className="shiva-team-deck" aria-label="Saved teams">
+        <header className="shiva-team-deck-header">
+          <h2>My Teams</h2>
+          {league && <button className="shiva-link" type="button" onClick={openAddLeague}>+ Add League</button>}
+        </header>
+        <article className="shiva-surface og-snapshot-card og-my-matchup shiva-team-carousel" aria-label="My Teams"
+          onTouchStart={event => {
+            const touch = event.touches[0]
+            swipeOrigin.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
+          }}
+          onTouchCancel={() => { swipeOrigin.current = null }}
+          onTouchEnd={event => {
+            const start = swipeOrigin.current
+            swipeOrigin.current = null
+            const touch = event.changedTouches[0]
+            if (!start || !touch) return
+            const x = touch.clientX - start.x
+            const y = touch.clientY - start.y
+            if (Math.abs(x) > 44 && Math.abs(x) > Math.abs(y) * 1.35) select(selectedIndex + (x < 0 ? 1 : -1))
+          }}>
+          {league ? <>
+            <header className="shiva-card-heading">
+              <h3 aria-live="polite">{title}</h3>
+              <small>{week ? `Week ${week}` : season}</small>
+            </header>
+            {sides ? <MatchupScore sides={sides} />
+              : <p className="shiva-note">{team?.name} has no scheduled matchup for this period.</p>}
+            <div className="shiva-match-actions">
+              <button type="button" onClick={() => open('Lineup')}>My Roster</button>
+              <button type="button" onClick={() => open('Matchup')}>View Matchup</button>
+            </div>
+            {selected?.syncError && <p className="shiva-note" role="status">Showing saved league data. {selected.syncError}</p>}
+          </> : <>
+            {error && <p className="shiva-note" role="status">{error}</p>}
+            <p className="shiva-note">Connect your league to see your matchup, roster and standings.</p>
+            <button className="shiva-primary" type="button" onClick={openAddLeague}>Connect League</button>
+          </>}
+        </article>
         {leagues.length > 1 && <nav className="shiva-league-pagination" aria-label="Team cards">
-          <button type="button" aria-label="Previous league" disabled={selectedIndex < 1} onClick={() => select(selectedIndex - 1)}>‹</button>
-          <span aria-live="polite">{selectedIndex + 1} / {leagues.length}</span>
-          <button type="button" aria-label="Next league" disabled={selectedIndex >= leagues.length - 1} onClick={() => select(selectedIndex + 1)}>›</button>
-        </nav>}</> :
-          <><p className="shiva-note">Connect your league to see your matchup, roster and standings.</p>
-            <button className="shiva-primary" onClick={openAddLeague}>Connect League</button></>}
-      </article>
-      {children}
+          {leagues.map((row, index) => <button type="button" key={row.id} aria-current={index === selectedIndex ? 'true' : undefined}
+            aria-label={row.nickname || row.league_name || row.league_data?.league.name || row.league_id}
+            onClick={() => select(index)} />)}
+        </nav>}
+      </section>
       <details className="shiva-home-insights">
         <summary>Player insights</summary>
         <div className="shiva-insights-grid">

@@ -14,13 +14,15 @@ export function useLiveLeagues() {
     let disposed = false
     let current: AbortController | undefined
     let lastRequest = 0
+    let openFirstLeague = true
 
     const apply = (rows: SavedLeague[]) => {
       const selection = readActiveLeague()
-      const selected = rows.find(row => row.id === selection?.savedId)
+      const restored = rows.find(row => row.id === selection?.savedId)
         ?? rows.find(row => row.provider === selection?.league.league.provider
           && row.league_id === selection.league.league.id && row.season === selection.league.league.season)
-        ?? rows[0]
+      const selected = openFirstLeague ? rows[0] : restored ?? rows[0]
+      if (selected) openFirstLeague = false
       setLeagues(selected ? rows.map(row => row.id === selected.id && selection?.savedId === selected.id
         ? { ...row, team_id: selection.teamId ?? row.team_id } : row) : rows)
       setActiveId(selected?.id ?? '')
@@ -99,6 +101,7 @@ export function useLiveLeagues() {
     const authChanged = (event: Event) => {
       if (!(event as CustomEvent).detail) {
         current?.abort()
+        openFirstLeague = true
         setLeagues([])
         setActiveId('')
         setError('')

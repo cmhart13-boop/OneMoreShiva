@@ -3,10 +3,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Evidence, NewsArticle, Player } from '../lib/types'
 
-const TEAM_COLOR: Record<string, string> = {
-  ARI:'#97233f', ATL:'#a71930', BAL:'#241773', BUF:'#00338d', CAR:'#0085ca', CHI:'#0b162a', CIN:'#fb4f14', CLE:'#311d00', DAL:'#003594', DEN:'#fb4f14', DET:'#0076b6', GB:'#203731', HOU:'#03202f', IND:'#002c5f', JAX:'#006778', KC:'#e31837', LV:'#000000', LAC:'#0080c6', LAR:'#003594', MIA:'#008e97', MIN:'#4f2683', NE:'#002244', NO:'#d3bc8d', NYG:'#0b2265', NYJ:'#125740', PHI:'#004c54', PIT:'#101820', SEA:'#002244', SF:'#aa0000', TB:'#d50a0a', TEN:'#0c2340', WAS:'#5a1414'
-}
-
 export function playerHeadshotUrl(playerId: string, large = false) {
   if (!playerId) return ''
   const size = large ? '&w=320&h=230' : '&w=96&h=70'
@@ -74,7 +70,6 @@ export function PlayerDetailOverlay({ player, onClose }: { player: PlayerDetailD
   const ppg = player.ppg ?? evidence?.ppg ?? null
   const seasonPoints = player.seasonPoints ?? (evidence?.ppg != null && evidence?.games ? evidence.ppg * evidence.games : null)
   const posRank = player.posRank ?? null
-  const teamColor = TEAM_COLOR[player.team || ''] || '#12344a'
 
   const tabs = ['Overview','News','Stats','Game Log','Projections'] as const
   const log = [...(evidence?.gameLog || [])].sort((a,b) => b.week-a.week)
@@ -82,7 +77,7 @@ export function PlayerDetailOverlay({ player, onClose }: { player: PlayerDetailD
   return <div className="player-page-backdrop" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="player-page" role="dialog" aria-modal="true" aria-label={`${player.name} player page`} onClick={(event) => event.stopPropagation()}>
       <button ref={closeButton} className="player-page-close" type="button" aria-label="Close player page" onClick={onClose}><span aria-hidden="true">×</span><span>Back</span></button>
-      <div className="player-page-hero" style={{ '--team-color': teamColor } as React.CSSProperties}>
+      <div className="player-page-hero">
         <div className="player-page-copy">
           <h2>{player.name}</h2>
           <div className="player-page-meta">{[player.team, player.pos, player.injuryStatus].filter(Boolean).join(' · ')}</div>

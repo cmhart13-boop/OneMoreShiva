@@ -5,8 +5,8 @@
   overflow: hidden;
 }
 .shiva-header .shiva-brand { gap: 10px; }
-.shiva-header .shiva-header-inner { height: 66px; }
-.shiva-header .shiva-brand .shiva-mark { width: 34px; height: 54px; }
+.shiva-header .shiva-header-inner { height: 48px; }
+.shiva-header .shiva-brand .shiva-mark { width: 28px; height: 44px; }
 .shiva-header .shiva-brand small { display: inline; }
 .shiva-app .og-home-ask-title .shiva-mark { width: 23px; height: 34px; }
 
@@ -106,111 +106,95 @@ body .shiva-account-full .account-modal {
 .shiva-welcome button:focus-visible,
 .shiva-account-flow :is(button, input, select):focus-visible { outline: 2px solid #efd08b; outline-offset: 3px; }
 
-.shiva-app .shiva-home .shiva-dashboard .shiva-team-carousel {
-  grid-column: 1 / -1;
-  touch-action: pan-y;
-  background: linear-gradient(145deg, #252a30, #1c2025 58%) !important;
-  padding: clamp(14px, 4vw, 22px) !important;
+.shiva-team-deck, .shiva-home-insights { grid-column: 1 / -1; }
+.shiva-team-deck-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
 }
-.shiva-team-carousel .shiva-league-strip {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  margin: 8px 0 14px;
+.shiva-team-deck {
+  --home-lime: #b3f56d;
+  --home-sky: #83b9ff;
+  --home-coral: #ff9d91;
 }
-.shiva-team-carousel .shiva-league-strip label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
+.shiva-team-deck-header > h2 {
+  margin: 0;
+  padding-left: 9px;
+  border-left: 3px solid var(--home-lime);
 }
-.shiva-team-carousel .shiva-league-strip select { font-size: clamp(19px, 5vw, 26px); display: block; }
-.shiva-team-carousel .shiva-league-strip small { font-size: 14px; overflow-wrap: anywhere; }
-.shiva-team-carousel .shiva-card-add { margin: -5px 0; min-height: 44px; }
-.shiva-team-carousel h3 { margin: 12px 0 5px; font-size: 14px; }
+.shiva-app .shiva-team-deck-header > .shiva-link { color: var(--home-sky) !important; }
+.shiva-app .shiva-home .shiva-dashboard .shiva-team-carousel { touch-action: pan-y; }
+.shiva-team-carousel .shiva-card-heading h3 {
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: 16px;
+}
+.shiva-team-carousel .shiva-card-heading small {
+  border-radius: 999px;
+  background: #29382a;
+  color: var(--home-lime);
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.shiva-team-carousel .shiva-match-score {
+  border-block: 1px solid var(--line);
+  margin-top: 12px;
+  padding: 3px 0;
+}
+.shiva-team-carousel .shiva-team-mark {
+  background: #183454;
+  border-color: #3b6191;
+  color: var(--home-sky);
+}
+.shiva-team-carousel .shiva-score-side + .shiva-score-side .shiva-team-mark {
+  background: #452829;
+  border-color: #814b4c;
+  color: var(--home-coral);
+}
+.shiva-team-carousel .shiva-match-actions button {
+  min-height: 40px;
+  padding-inline: 6px !important;
+  border: 1px solid var(--home-sky) !important;
+  background: transparent !important;
+  color: var(--home-sky) !important;
+}
 .shiva-league-pagination {
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: 12px;
-  color: var(--muted);
-  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding-top: 2px;
 }
 .shiva-league-pagination button {
-  width: 44px;
-  height: 44px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  min-height: 32px;
+  padding: 0;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--accent);
-  font-size: 26px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
 }
-.shiva-league-pagination button:not(:disabled):hover { border-color: var(--line); }
+.shiva-league-pagination button::after {
+  content: "";
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.shiva-league-pagination button[aria-current="true"]::after {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--home-lime);
+  background: transparent;
+}
 .shiva-app .og-fantasy-news header h2 { margin: 0; }
 
-.shiva-app {
-  --paper: #10151d;
-  --surface: #19212c;
-  --line: #354559;
-  --ink: #f3f6fb;
-  --muted: #b7c4d5;
-  --field: #202c3b;
-  --accent: #ffd382;
-  --selected: #33303a;
-}
-.shiva-app .shiva-header {
-  background: #111823;
-  border-bottom: 1px solid #273344;
-}
-.shiva-app .shiva-home .shiva-dashboard .shiva-dashboard-grid .shiva-team-carousel {
-  background: radial-gradient(ellipse at 0 0, #213855 0, #17293e 51%, #172231 100%) !important;
-  border-color: #415c79 !important;
-  border-radius: 18px !important;
-}
-.shiva-team-carousel .shiva-league-strip {
-  margin: 9px 0 10px;
-  border-bottom: 1px solid #405268;
-  border-radius: 0;
-  padding-bottom: 11px;
-}
-.shiva-team-carousel .shiva-league-strip select { color: #fff; cursor: pointer; }
-.shiva-team-carousel .shiva-league-strip select option { color: #f3f6fb; background: #19212c; }
-.shiva-team-carousel h3 { color: #d6e2ef !important; }
-.shiva-team-carousel .shiva-match-actions {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 6px !important;
-}
-.shiva-team-carousel .shiva-match-actions button {
-  min-height: 42px;
-  font-size: 12px !important;
-  padding-inline: 4px !important;
-  border-color: #50667c !important;
-  background: #253a51 !important;
-}
-.shiva-team-carousel .shiva-match-actions button:first-child {
-  background: #f8ce86 !important;
-  color: #1e2025 !important;
-  border-color: #f8ce86 !important;
-}
-.shiva-home .shiva-tools,
-.shiva-home-insights { grid-column: 1 / -1; }
-.shiva-home .shiva-tools h2 { margin: 3px 0 9px; }
-.shiva-app .shiva-home .shiva-tools .og-shortcuts {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-}
-.shiva-app .shiva-home .shiva-tools .og-shortcuts > button {
-  border-radius: 11px !important;
-  background: #182534 !important;
-  min-height: 66px !important;
-  padding: 7px 3px !important;
-}
-.shiva-app .shiva-home .shiva-tools .og-shortcuts > button:first-child {
-  border-color: #a78956 !important;
-  background: #32303a !important;
-}
-.shiva-app .shiva-home .shiva-tools .og-shortcuts > button b { font-size: 11px !important; }
 .shiva-home-insights > summary {
   padding: 11px 14px;
   min-height: 44px;
@@ -223,6 +207,5 @@ body .shiva-account-full .account-modal {
 }
 .shiva-insights-grid { display: grid; gap: 10px; padding-top: 8px; }
 @media (min-width: 700px) {
-  .shiva-app .shiva-home .shiva-tools .og-shortcuts { grid-template-columns: repeat(8, minmax(0, 1fr)) !important; }
   .shiva-insights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -27,6 +27,7 @@ test('trade workspace builds offers, filters player tiers and finds a roster fit
   await page.route('**/api/news*', route => route.fulfill({ json:{articles:[]} }))
 
   await page.goto('/')
+  await page.getByRole('button',{name:'More',exact:true}).click()
   await page.getByRole('button',{name:'Trade Analyzer',exact:true}).click()
   await expect(page.getByRole('heading',{name:'Trade Navigator'})).toBeVisible()
   await page.getByRole('button',{name:'Add Starting Quarterback to send'}).click()
