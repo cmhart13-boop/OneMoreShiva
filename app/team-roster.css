@@ -311,3 +311,30 @@ body .account-overlay :is(input,select,.account-modal) { background-color:#191a1
 .shiva-app, .shiva-app.shiva-team-screen, body .account-overlay, .shiva-welcome { --ink:#488CFF; --text:#488CFF; --accent:#488CFF; --gold:#488CFF; --roster-name:#488CFF; color:#488CFF; }
 .shiva-app :is(h1,h2,h3,h4,h5,h6), .shiva-app .team-roster-player>b, .shiva-app .team-roster-team-select select, .shiva-app .shiva-nav.og-bottom.spec-bottom button.active > span, .shiva-app .shiva-brand > span, .shiva-app .shiva-header .account-button-label { color:#488CFF !important; }
 .shiva-app :is(input,select,textarea) { color:#488CFF !important; }
+
+/* Compact ESPN-inspired home matchup card, scoped to home only. */
+.shiva-app .shiva-home .shiva-dashboard .shiva-dashboard-grid .shiva-team-carousel {padding:14px 16px 10px !important;display:block!important;min-height:0!important;gap:0!important;border:0!important;border-radius:12px!important;}
+.shiva-app .shiva-team-carousel .shiva-home-league-heading{display:flex;align-items:center;gap:9px;margin:0;padding:0 0 12px;border-bottom:1px dotted var(--line);}
+.shiva-home-league-heading h2{flex:1;min-width:0;margin:0;font-size:14px!important;line-height:1.2;text-transform:uppercase;overflow-wrap:anywhere;}
+.shiva-home-league-heading small{font-size:10px;white-space:nowrap;background:#292a2c;border-radius:20px;padding:5px 8px;color:var(--muted);}
+.shiva-home-league-emblem{font-size:24px;}
+.shiva-home-score-grid,.shiva-home-prob-grid,.shiva-home-team-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;}
+.shiva-home-score-grid{padding:12px 0 6px;}
+.shiva-home-score{display:flex;align-items:center;gap:9px;min-width:0;}
+.shiva-home-score:last-child{flex-direction:row-reverse;text-align:right;}
+.shiva-home-team-emblem{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;background:#303033;font-size:14px;font-weight:800;}
+.shiva-home-score strong{display:block;font-size:clamp(25px,8vw,38px);line-height:1;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#488CFF;}
+.shiva-home-score small,.shiva-home-team-grid small{display:block;font-size:11px;color:var(--muted);margin-top:3px;}
+.shiva-home-prob{display:flex;align-items:center;gap:5px;font-size:11px;font-variant-numeric:tabular-nums;}
+.shiva-home-prob:last-child{flex-direction:row-reverse;}
+.shiva-home-prob-track{flex:1;min-width:0;height:6px;border-radius:8px;background:#3b3c3e;overflow:hidden;display:flex;}
+.shiva-home-prob:last-child .shiva-home-prob-track{justify-content:flex-end;}
+.shiva-home-prob-track i{display:block;height:100%;border-radius:8px;}
+.shiva-home-team-grid{margin-top:12px;padding:10px 0;border-top:1px dotted var(--line);border-bottom:1px dotted var(--line);}
+.shiva-home-team-grid>div:last-child{text-align:right;}
+.shiva-home-team-grid b{font-size:13px;line-height:1.2;overflow-wrap:anywhere;}
+.shiva-app .shiva-home .shiva-team-carousel .shiva-match-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;margin:9px 0 0!important;}
+.shiva-app .shiva-home .shiva-team-carousel .shiva-match-actions button{background:transparent!important;border:1px solid #488CFF!important;border-radius:999px!important;color:#488CFF!important;min-height:34px!important;font-size:13px!important;padding:4px!important;}
+.shiva-home-prob-note{display:block;text-align:center;font-size:9px;color:var(--muted);margin-top:6px;}
+.shiva-home-dots{grid-column:1/-1;margin:-8px 0!important;}
+.shiva-home-dots .shiva-league-dots button[aria-current=true]::after{background:transparent;border:2px solid #488CFF;width:9px;height:9px;}
