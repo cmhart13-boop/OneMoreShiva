@@ -12,15 +12,15 @@ body:has(.shiva-app),
 }
 
 .shiva-app {
-  --paper: #121316;
-  --surface: #1c1e24;
-  --ink: #ebedf1;
-  --muted: #b0b4bf;
-  --line: #343740;
-  --control: #2c3038;
-  --accent: #e1c57d;
-  --field: #25272e;
-  --selected: #3d3626;
+  --paper: #0f1011;
+  --surface: #191a1c;
+  --ink: #ffffff;
+  --muted: #a3a3a7;
+  --line: #343537;
+  --control: #2b2c2e;
+  --accent: #ffffff;
+  --field: #212224;
+  --selected: #303033;
   color-scheme: dark;
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -35,7 +35,7 @@ body:has(.shiva-app),
 }
 
 .shiva-header {
-  background: #17181d;
+  background: #0f1011;
   color: white;
   padding: env(safe-area-inset-top) 18px 0;
 }
@@ -196,7 +196,7 @@ body:has(.shiva-app),
 .shiva-week { border-left: 1px solid var(--line); padding-left: 13px; text-align: right; }
 .shiva-week span { display: block; color: var(--muted); font-size: 11px; }
 .shiva-week b { display: block; margin-top: 2px; font-size: 14px; white-space: nowrap; }
-.shiva-league-strip p { grid-column: 1 / -1; margin: 0; color: #edc980; font-size: 12px; }
+.shiva-league-strip p { grid-column: 1 / -1; margin: 0; color: #ffffff; font-size: 12px; }
 
 .shiva-app .shiva-home .shiva-dashboard { display: block !important; flex: initial !important; }
 .shiva-app .shiva-home .shiva-dashboard-grid {

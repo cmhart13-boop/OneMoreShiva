@@ -1,12 +1,12 @@
 .shiva-app.shiva-team-screen {
-  --paper: #0d0e10;
-  --ink: #c6c5c0;
+  --paper: #0f1011;
+  --ink: #ffffff;
   --muted: #9ea1a8;
-  --roster-header: #0d0e10;
+  --roster-header: #0f1011;
   --roster-row: #191a1c;
   --roster-row-alt: #212224;
   --roster-divider: #2e3036;
-  --roster-name: #efca83;
+  --roster-name: #ffffff;
 }
 
 .shiva-team-screen .shiva-header {
@@ -195,7 +195,7 @@
 
 .team-roster-slot {
   padding: 3px 2px;
-  border: 1px solid #7e6d4d;
+  border: 1px solid #78977b;
   border-radius: 999px;
   color: var(--accent);
   font-size: 10px;
@@ -279,3 +279,26 @@
 @media (hover: hover) {
   .shiva-app button.team-roster-row:hover { background: var(--roster-divider); }
 }
+
+/* Shared charcoal interface — final cascade for every app screen. */
+:root, .shiva-app, .shiva-app.shiva-team-screen { --bg:#0f1011; --paper:#0f1011; --panel:#191a1c; --panel2:#212224; --surface:#191a1c; --field:#212224; --control:#2b2c2e; --selected:#303033; --line:#343537; --line2:#292a2c; --text:#ffffff; --ink:#ffffff; --muted:#a3a3a7; --muted2:#929296; --accent:#ffffff; --gold:#ffffff; --aqua:#b9e7b5; --position:#b9e7b5; --roster-name:#ffffff; --roster-header:#0f1011; --roster-row:#191a1c; --roster-row-alt:#212224; }
+html body, html body .app-shell.shiva-app, html body .launch-screen { background:#0f1011 !important; }
+.shiva-app .shiva-header, .shiva-app .shiva-nav.og-bottom.spec-bottom, .shiva-app .shiva-league-tabs { background:#0f1011 !important; border-color:var(--line) !important; }
+.shiva-app .shiva-nav.og-bottom.spec-bottom { grid-template-columns:repeat(5,minmax(0,1fr)) !important; box-shadow:none !important; }
+.shiva-app .shiva-nav.og-bottom.spec-bottom::after { background:#0f1011 !important; }
+.shiva-app .shiva-nav.og-bottom.spec-bottom button.active { background:var(--selected) !important; color:white !important; }
+.shiva-app .shiva-home .shiva-dashboard .shiva-dashboard-grid .shiva-team-carousel { background:var(--surface) !important; border-color:var(--line) !important; border-radius:12px !important; }
+.shiva-app .shiva-home .shiva-tools .og-shortcuts > button, .shiva-app .shiva-home .shiva-tools .og-shortcuts > button:first-child, .shiva-app .shiva-team-carousel .shiva-match-actions button { background:var(--field) !important; border-color:var(--line) !important; color:white !important; }
+.shiva-app .shiva-page :is(.panel,.coach-hero,.guide-card,.article-card,.article-detail,.draft-iq,.rec-card,.clock-card,.round-plan>div,.rank-row,.pool-row,.watch-card,.compare-card,.answer-card,.lineup-alert,.player-card,.shiva-surface,.score-card) { background:var(--surface) !important; border-color:var(--line) !important; box-shadow:none !important; }
+.shiva-app :is(.team-roster-slot,.pos-chip,.slot-chip,.shiva-match-slot,[class*="pos-chip pos-"]) { color:var(--position) !important; background:transparent !important; border:1px solid #78977b !important; border-radius:999px !important; text-transform:uppercase; }
+.shiva-app .team-roster-player>b,.shiva-app .team-roster-team-select select { color:white !important; }
+.shiva-app .team-roster-player>small { color:var(--muted) !important; }
+.shiva-app .team-roster-row:nth-of-type(odd) { background:var(--roster-row) !important; }
+.shiva-app .team-roster-row:nth-of-type(even) { background:var(--roster-row-alt) !important; }
+.shiva-app .shiva-league-dots { display:flex; align-items:center; gap:2px; }
+.shiva-app .shiva-league-pagination .shiva-league-dots button { width:24px; height:44px; padding:0; border:0; display:grid; place-items:center; background:transparent !important; }
+.shiva-app .shiva-league-dots button::after { content:''; width:7px; height:7px; border-radius:50%; background:#737477; }
+.shiva-app .shiva-league-dots button[aria-current=true]::after { background:#fff; }
+body .account-overlay.shiva-account-full,.shiva-welcome { background:#0f1011 !important; color:white !important; }
+body .account-overlay :is(input,select,.account-modal) { background-color:#191a1c !important; border-color:#343537 !important; color:white !important; }
+@media(max-width:699px){ .shiva-app .shiva-header .shiva-header-inner {height:48px;} .shiva-app .shiva-nav.og-bottom.spec-bottom {height:calc(49px + env(safe-area-inset-bottom)) !important;padding-block:2px calc(2px + env(safe-area-inset-bottom)) !important;} .shiva-app .shiva-nav.og-bottom.spec-bottom button {min-height:44px !important; height:44px !important;gap:2px !important;} .shiva-app .shiva-nav .og-icon{width:18px !important;height:18px !important;} .shiva-app .shiva-nav button>span{font-size:10px !important;} }

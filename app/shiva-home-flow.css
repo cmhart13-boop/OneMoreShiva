@@ -16,7 +16,7 @@ body .account-overlay.shiva-account-full {
   inset: 0;
   z-index: 15000;
   color: #f4f1ea;
-  background: radial-gradient(ellipse at 50% 15%, #252724 0, #131719 56%, #101315 100%);
+  background: #0f1011;
   font: 16px/1.45 "Inter Variable", system-ui, sans-serif;
   overflow-y: auto;
 }
@@ -46,7 +46,7 @@ body .account-overlay.shiva-account-full {
   display: block;
   margin-top: 10px;
   font-size: .32em;
-  color: #efd08b;
+  color: #ffffff;
   letter-spacing: .24em;
   text-transform: uppercase;
 }
@@ -69,14 +69,14 @@ body .account-overlay.shiva-account-full {
 .shiva-account-flow .account-submit {
   border: 0 !important;
   border-radius: 12px !important;
-  background: #ebca82 !important;
-  color: #1b160f !important;
+  background: #303033 !important;
+  color: #ffffff !important;
 }
 .shiva-welcome-login { background: #25292a; color: #fff; border: 1px solid #555b5a; }
 .shiva-welcome-skip {
   border: 0;
   background: transparent;
-  color: #f0d394;
+  color: #ffffff;
 }
 .shiva-account-flow .shiva-welcome-skip { min-height: 44px; width: 100%; }
 .shiva-account-flow .account-brand .shiva-mark { width: 32px; height: 49px; }
@@ -104,12 +104,12 @@ body .shiva-account-full .account-modal {
 .shiva-league-found small { color: #bfc2bc; margin-top: 3px; }
 .shiva-welcome:focus, .shiva-account-flow:focus { outline: 0; }
 .shiva-welcome button:focus-visible,
-.shiva-account-flow :is(button, input, select):focus-visible { outline: 2px solid #efd08b; outline-offset: 3px; }
+.shiva-account-flow :is(button, input, select):focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
 
 .shiva-app .shiva-home .shiva-dashboard .shiva-team-carousel {
   grid-column: 1 / -1;
   touch-action: pan-y;
-  background: linear-gradient(145deg, #252a30, #1c2025 58%) !important;
+  background: var(--surface) !important;
   padding: clamp(14px, 4vw, 22px) !important;
 }
 .shiva-team-carousel .shiva-league-strip {
@@ -150,33 +150,33 @@ body .shiva-account-full .account-modal {
 .shiva-app .og-fantasy-news header h2 { margin: 0; }
 
 .shiva-app {
-  --paper: #10151d;
-  --surface: #19212c;
-  --line: #354559;
-  --ink: #f3f6fb;
-  --muted: #b7c4d5;
-  --field: #202c3b;
-  --accent: #ffd382;
-  --selected: #33303a;
+  --paper: #0f1011;
+  --surface: #191a1c;
+  --line: #343537;
+  --ink: #ffffff;
+  --muted: #a3a3a7;
+  --field: #212224;
+  --accent: #ffffff;
+  --selected: #303033;
 }
 .shiva-app .shiva-header {
-  background: #111823;
-  border-bottom: 1px solid #273344;
+  background: #0f1011;
+  border-bottom: 1px solid #343537;
 }
 .shiva-app .shiva-home .shiva-dashboard .shiva-dashboard-grid .shiva-team-carousel {
-  background: radial-gradient(ellipse at 0 0, #213855 0, #17293e 51%, #172231 100%) !important;
-  border-color: #415c79 !important;
+  background: var(--surface) !important;
+  border-color: #343537 !important;
   border-radius: 18px !important;
 }
 .shiva-team-carousel .shiva-league-strip {
   margin: 9px 0 10px;
-  border-bottom: 1px solid #405268;
+  border-bottom: 1px solid #343537;
   border-radius: 0;
   padding-bottom: 11px;
 }
 .shiva-team-carousel .shiva-league-strip select { color: #fff; cursor: pointer; }
-.shiva-team-carousel .shiva-league-strip select option { color: #f3f6fb; background: #19212c; }
-.shiva-team-carousel h3 { color: #d6e2ef !important; }
+.shiva-team-carousel .shiva-league-strip select option { color: #ffffff; background: #191a1c; }
+.shiva-team-carousel h3 { color: #ffffff !important; }
 .shiva-team-carousel .shiva-match-actions {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -186,13 +186,13 @@ body .shiva-account-full .account-modal {
   min-height: 42px;
   font-size: 12px !important;
   padding-inline: 4px !important;
-  border-color: #50667c !important;
-  background: #253a51 !important;
+  border-color: #343537 !important;
+  background: #212224 !important;
 }
 .shiva-team-carousel .shiva-match-actions button:first-child {
-  background: #f8ce86 !important;
-  color: #1e2025 !important;
-  border-color: #f8ce86 !important;
+  background: #303033 !important;
+  color: #ffffff !important;
+  border-color: #303033 !important;
 }
 .shiva-home .shiva-tools,
 .shiva-home-insights { grid-column: 1 / -1; }
@@ -202,13 +202,13 @@ body .shiva-account-full .account-modal {
 }
 .shiva-app .shiva-home .shiva-tools .og-shortcuts > button {
   border-radius: 11px !important;
-  background: #182534 !important;
+  background: #212224 !important;
   min-height: 66px !important;
   padding: 7px 3px !important;
 }
 .shiva-app .shiva-home .shiva-tools .og-shortcuts > button:first-child {
-  border-color: #a78956 !important;
-  background: #32303a !important;
+  border-color: #343537 !important;
+  background: #212224 !important;
 }
 .shiva-app .shiva-home .shiva-tools .og-shortcuts > button b { font-size: 11px !important; }
 .shiva-home-insights > summary {

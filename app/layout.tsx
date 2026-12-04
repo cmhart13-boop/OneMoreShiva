@@ -50,7 +50,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#071019',
+  themeColor: '#0f1011',
   colorScheme: 'dark',
 }
 
@@ -58,8 +58,8 @@ const firstPaintCss = `
   html, body {
     margin: 0 !important;
     min-height: 100% !important;
-    background: #071019 !important;
-    background-color: #071019 !important;
+    background: #0f1011 !important;
+    background-color: #0f1011 !important;
     color-scheme: dark !important;
   }
   body {
@@ -70,8 +70,8 @@ const firstPaintCss = `
     position: fixed !important;
     inset: 0 !important;
     z-index: 2147483647 !important;
-    background: #071019 !important;
-    background-color: #071019 !important;
+    background: #0f1011 !important;
+    background-color: #0f1011 !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -95,17 +95,17 @@ const firstPaintCss = `
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" style={{ background: '#071019', backgroundColor: '#071019', colorScheme: 'dark' }}>
+    <html lang="en" style={{ background: '#0f1011', backgroundColor: '#0f1011', colorScheme: 'dark' }}>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black" />
-        <meta name="theme-color" content="#071019" />
+        <meta name="theme-color" content="#0f1011" />
         <link rel="apple-touch-startup-image" href="/apple-splash.svg" />
         <link rel="preload" as="image" href="/shiva-trophy.png" />
         <link rel="preload" as="image" href="/og-home-hero.jpg" />
         <style dangerouslySetInnerHTML={{ __html: firstPaintCss }} />
       </head>
-      <body style={{ margin: 0, minHeight: '100dvh', background: '#071019', backgroundColor: '#071019', colorScheme: 'dark' }}>
+      <body style={{ margin: 0, minHeight: '100dvh', background: '#0f1011', backgroundColor: '#0f1011', colorScheme: 'dark' }}>
         {children}
       </body>
     </html>

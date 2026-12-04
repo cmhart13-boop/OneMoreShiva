@@ -123,7 +123,7 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
           : `${league.league.provider === 'espn' ? 'ESPN' : 'Sleeper'} lineup`}</p>
         {leagues.length > 1 && <nav className="shiva-league-pagination" aria-label="Team cards">
           <button type="button" aria-label="Previous league" disabled={selectedIndex < 1} onClick={() => select(selectedIndex - 1)}>‹</button>
-          <span aria-live="polite">{selectedIndex + 1} / {leagues.length}</span>
+          <div className="shiva-league-dots" aria-label="Select team">{leagues.map((row, index) => <button type="button" key={row.id} aria-label={`Select team ${index + 1}`} aria-current={index === selectedIndex ? "true" : undefined} onClick={() => select(index)} />)}</div>
           <button type="button" aria-label="Next league" disabled={selectedIndex >= leagues.length - 1} onClick={() => select(selectedIndex + 1)}>›</button>
         </nav>}</> :
           <><p className="shiva-note">Connect your league to see your matchup, roster and standings.</p>
