@@ -3,6 +3,8 @@ name: Shiva Mobile QA
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -21,8 +23,8 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install mobile browser engines
+        run: npx playwright install --with-deps webkit chromium
 
       - name: Build checked-out Shiva batch
         run: npm run build
@@ -42,7 +44,7 @@ jobs:
           echo "Local Shiva batch did not become healthy"
           exit 1
 
-      - name: Run rendered QA against checked-out batch
+      - name: Verify iOS Safari and Android Chrome against the build
         env:
           SHIVA_BASE_URL: http://127.0.0.1:3000
         run: npm run test:mobile
