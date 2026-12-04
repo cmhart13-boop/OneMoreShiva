@@ -14,11 +14,11 @@ body:has(.shiva-app),
 .shiva-app {
   --paper: #0f1011;
   --surface: #191a1c;
-  --ink: #ffffff;
+  --ink: #488CFF;
   --muted: #a3a3a7;
   --line: #343537;
   --control: #2b2c2e;
-  --accent: #ffffff;
+  --accent: #488CFF;
   --field: #212224;
   --selected: #303033;
   color-scheme: dark;
@@ -36,7 +36,7 @@ body:has(.shiva-app),
 
 .shiva-header {
   background: #0f1011;
-  color: white;
+  color: #488CFF;
   padding: env(safe-area-inset-top) 18px 0;
 }
 
@@ -53,7 +53,7 @@ body:has(.shiva-app),
 .shiva-brand {
   background: none;
   border: 0;
-  color: white;
+  color: #488CFF;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -70,11 +70,11 @@ body:has(.shiva-app),
   border: 1px solid var(--line) !important;
   border-radius: 24px !important;
   background: var(--field) !important;
-  color: white !important;
+  color: #488CFF !important;
   min-height: 42px !important;
   padding: 4px 10px !important;
 }
-.shiva-header .account-button-label { color: white !important; font-size: 12px !important; }
+.shiva-header .account-button-label { color: #488CFF !important; font-size: 12px !important; }
 .shiva-header .account-icon-circle { background: transparent !important; color: var(--accent) !important; border: 0 !important; }
 .shiva-header .account-control { position: static !important; margin: 0 !important; }
 
@@ -127,7 +127,7 @@ body:has(.shiva-app),
 .shiva-primary,
 .shiva-app .shiva-page .primary-button {
   background: var(--control) !important;
-  color: white !important;
+  color: #488CFF !important;
   min-height: 42px;
   border: 1px solid var(--control) !important;
   border-radius: 8px !important;
@@ -196,7 +196,7 @@ body:has(.shiva-app),
 .shiva-week { border-left: 1px solid var(--line); padding-left: 13px; text-align: right; }
 .shiva-week span { display: block; color: var(--muted); font-size: 11px; }
 .shiva-week b { display: block; margin-top: 2px; font-size: 14px; white-space: nowrap; }
-.shiva-league-strip p { grid-column: 1 / -1; margin: 0; color: #ffffff; font-size: 12px; }
+.shiva-league-strip p { grid-column: 1 / -1; margin: 0; color: #488CFF; font-size: 12px; }
 
 .shiva-app .shiva-home .shiva-dashboard { display: block !important; flex: initial !important; }
 .shiva-app .shiva-home .shiva-dashboard-grid {
@@ -267,7 +267,7 @@ body:has(.shiva-app),
 .shiva-app .og-home .og-home-scope button.active,
 .shiva-app .og-home-scope button.active,
 .shiva-app .og-home .og-home-send,
-.shiva-app .og-home-send { color: white !important; background: var(--control) !important; }
+.shiva-app .og-home-send { color: #488CFF !important; background: var(--control) !important; }
 .shiva-app .og-home .og-home-composer input,
 .shiva-app .og-home-composer input { font-size: 16px !important; border-color: var(--line) !important; }
 .shiva-app .og-home-answer,
@@ -290,7 +290,7 @@ body:has(.shiva-app),
   font-weight: 730; font-size: 13px;
 }
 .shiva-segments button:is([aria-selected=true], [aria-pressed=true]),
-.trade-mode button[aria-pressed=true] { color: white; background: var(--selected); }
+.trade-mode button[aria-pressed=true] { color: #488CFF; background: var(--selected); }
 
 .trade-navigator { display: grid; gap: 12px; }
 .trade-navigator > h1 { margin-bottom: 0; }
@@ -358,7 +358,7 @@ body:has(.shiva-app),
 }
 .shiva-app .shiva-page .players-live-row :is(b,small,.players-live-rank,.players-live-proj span) { color: var(--ink) !important; }
 .shiva-app .shiva-page .players-live-row .team-logo { display: none !important; }
-.shiva-app .shiva-page .players-heading .live-dot { background: var(--control) !important; color: white !important; }
+.shiva-app .shiva-page .players-heading .live-dot { background: var(--control) !important; color: #488CFF !important; }
 .shiva-app .shiva-page :is(.league-panel, .start-sit-slot-row, .start-sit-player-picker, .provider-connect-row, .watch-controls) :is(select,input) {
   max-width: 100%; color: var(--ink) !important; background: var(--field) !important; border-color: var(--line) !important; font-size: 16px !important;
 }
