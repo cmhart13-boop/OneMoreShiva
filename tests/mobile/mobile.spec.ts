@@ -72,7 +72,9 @@ test('selected league team drives personalized Key Players and roster start sit'
     {id:'e',espnId:'e',name:'Alpha Quarterback',team:'LV',pos:'QB',rank:5,percentStarted:92,projectedPoints:20},
     {id:'x',espnId:'x',name:'Wrong Team Star',team:'MIA',pos:'QB',rank:1,percentStarted:99,projectedPoints:30}
   ]})}))
-  await page.goto('/',{waitUntil:'networkidle'})
+  await page.route('**/api/news*', route => route.fulfill({json:{articles:[]}}))
+  await page.route('**/api/defense-matchups*', route => route.fulfill({json:{defenses:{}}}))
+  await page.goto('/', {waitUntil:'domcontentloaded'})
   const dashboard=page.locator('.og-snapshot-page').first();await expect(dashboard.getByText('My Selected Team',{exact:true})).toBeVisible();const keyPlayers=dashboard.locator('.og-key-players');await expect(keyPlayers.getByText('Wrong Team Star',{exact:true})).toHaveCount(0);for(const name of ['Starter Back','Bench Back','Alpha Receiver','Alpha Tight End','Alpha Quarterback'])await expect(keyPlayers.getByText(name,{exact:true})).toBeVisible();const starterRow=keyPlayers.locator('.og-key-list>div').filter({hasText:'Starter Back'});const benchRow=keyPlayers.locator('.og-key-list>div').filter({hasText:'Bench Back'});await expect(starterRow).toHaveAttribute('data-recommendation','sit');await expect(starterRow.getByText('SIT',{exact:true})).toBeVisible();await expect(benchRow).toHaveAttribute('data-recommendation','start');await expect(benchRow.getByText('START',{exact:true})).toBeVisible();await expect(benchRow).toContainText('vs NYJ');await expect(starterRow).toContainText('@ CAR')
 })
 
