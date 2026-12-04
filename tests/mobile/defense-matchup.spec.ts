@@ -23,7 +23,8 @@ test('defense vs position model can flip a close RB start sit decision',async({p
     {id:'q',espnId:'q',name:'Quarterback',team:'LV',pos:'QB',rank:5,percentStarted:95,projectedPoints:21}
   ]})}))
   await page.route('**/api/defense-matchups',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({baselineSeason:2025,methodology:'test',source:'nflverse',defenses:{BAL:{RB:{rank:1,pointsAllowed:15,leagueAverage:24,factor:.88}},CAR:{RB:{rank:32,pointsAllowed:32,leagueAverage:24,factor:1.12}}}})}))
-  await page.goto('/',{waitUntil:'networkidle'})
+  await page.goto('/',{waitUntil:'domcontentloaded'})
+  await page.getByText('Player insights',{exact:true}).click()
   const keyPlayers=page.locator('.og-key-players')
   const starter=keyPlayers.locator('.og-key-list>div').filter({hasText:'Slightly Higher Projection'})
   const bench=keyPlayers.locator('.og-key-list>div').filter({hasText:'Better Matchup Back'})

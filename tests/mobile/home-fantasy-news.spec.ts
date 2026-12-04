@@ -16,7 +16,9 @@ test('ESPN fantasy news renders as four stacked rows below the dashboard',async(
   await page.route('**/api/news*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({articles,source:'espn-live'})}))
   await page.route('https://example.com/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mNk+M/wHwAF/gL+NqFrWQAAAABJRU5ErkJggg==','base64')}))
 
-  await page.goto('/',{waitUntil:'networkidle'})
+  await page.goto('/',{waitUntil:'domcontentloaded'})
+  await page.getByRole('button',{name:'Explore Shiva'}).click()
+  await page.getByText('Player insights',{exact:true}).click()
   const matchup=page.locator('.og-my-matchup').first()
   const keyPlayers=page.locator('.og-key-players').first()
   const news=page.locator('.og-fantasy-news')
@@ -40,12 +42,7 @@ test('ESPN fantasy news renders as four stacked rows below the dashboard',async(
   const keyBox=await keyPlayers.boundingBox()
   const newsBox=await news.boundingBox()
   expect(matchupBox).not.toBeNull();expect(keyBox).not.toBeNull();expect(newsBox).not.toBeNull()
-  if (await page.evaluate(() => innerWidth >= 700)) {
-    expect(Math.abs(matchupBox!.y-keyBox!.y)).toBeLessThan(4)
-    expect(matchupBox!.x+matchupBox!.width).toBeLessThanOrEqual(keyBox!.x+2)
-  } else {
-    expect(keyBox!.y).toBeGreaterThan(matchupBox!.y+matchupBox!.height)
-  }
+  expect(keyBox!.y).toBeGreaterThan(matchupBox!.y+matchupBox!.height)
   const lockedCardsBottom=Math.max(matchupBox!.y+matchupBox!.height,keyBox!.y+keyBox!.height)
   expect(newsBox!.y).toBeGreaterThanOrEqual(lockedCardsBottom+8)
   for(let i=1;i<4;i++){

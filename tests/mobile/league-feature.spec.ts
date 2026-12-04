@@ -22,6 +22,7 @@ test('provider adapters normalize ESPN and Sleeper into the same league model',(
 test('signed-out Add League asks for sign-in before showing the form', async ({page}) => {
   await page.route('**/api/auth/session', route => route.fulfill({json:{user:null}}))
   await page.goto('/')
+  await page.getByRole('button', {name:'Explore Shiva'}).click()
   await page.locator('.og-bottom').getByRole('button', {name:'Leagues', exact:true}).click()
   await page.getByRole('button', {name:'Add League', exact:true}).click()
   const dialog = page.getByRole('dialog', {name:'Shiva account'})
@@ -30,7 +31,7 @@ test('signed-out Add League asks for sign-in before showing the form', async ({p
   await expect(page.getByLabel('League ID', {exact:true})).toHaveCount(0)
 })
 
-test('sign in once, add multiple leagues and restore them after reopening or signing back in', async ({page}) => {
+test('welcome, choose teams, swipe through leagues and restore sign-in on reopen', async ({page}, testInfo) => {
   const user = {id:'u', email:'u@test.dev', firstName:'Chris'}
   const leagues: Array<Record<string, unknown>> = []
   let signedIn = false
@@ -58,7 +59,8 @@ test('sign in once, add multiple leagues and restore them after reopening or sig
   })
   await page.route('**/api/league-import', route => {
     imports++
-    return route.fulfill({json:route.request().postDataJSON().leagueId === 'sl-1' ? sleeper : sleeperTwo})
+    return route.fulfill({json:route.request().postDataJSON().leagueId === 'sl-1'
+      ? { ...sleeper, teams: [{...sleeper.teams[0], id:'9', name:'Someone Else'}, ...sleeper.teams] } : sleeperTwo})
   })
   await page.route('**/api/rankings*', route => route.fulfill({json:{players:[]}}))
   await page.route('**/api/news*', route => route.fulfill({json:{articles:[]}}))
@@ -69,24 +71,58 @@ test('sign in once, add multiple leagues and restore them after reopening or sig
     await dialog.getByLabel('Password').fill('password123')
     await dialog.getByRole('button', {name:'Sign In', exact:true}).last().click()
   }
-  const addLeague = async (id: string) => {
+  const addLeague = async (id: string, team: string) => {
     await dialog.getByLabel('League provider').selectOption('sleeper')
     await dialog.getByLabel('League ID', {exact:true}).fill(id)
-    await dialog.getByRole('button', {name:'Add League', exact:true}).click()
+    const savedCount = leagues.length
+    await dialog.getByRole('button', {name:'Find League', exact:true}).click()
+    const picker = dialog.getByLabel('Choose your team')
+    await expect(picker).toHaveValue('')
+    await expect(dialog.getByRole('button', {name:'Save Team'})).toBeDisabled()
+    expect(leagues).toHaveLength(savedCount)
+    await picker.selectOption(team)
+    await dialog.getByRole('button', {name:'Save Team'}).click()
     await expect(dialog).toHaveCount(0)
+    expect(leagues.at(-1)?.team_id).toBe(team)
   }
-  await page.getByRole('button', {name:'Connect League'}).click()
+  const welcome = page.getByRole('dialog', {name:'Welcome to Shiva'})
+  await expect(welcome.getByRole('heading', {name:'Shiva Fantasy IQ'})).toBeVisible()
+  await expect(welcome.locator('svg image')).toHaveAttribute('href', '/shiva-trophy.png')
+  await welcome.getByRole('button', {name:'Create Account', exact:true}).click()
+  await expect(dialog.getByRole('button', {name:'Create Account', exact:true})).toBeVisible()
+  await dialog.getByRole('button', {name:'Back', exact:true}).click()
+  await page.screenshot({path:testInfo.outputPath('shiva-welcome.png')})
+  await welcome.getByRole('button', {name:'Log In', exact:true}).click()
   await login()
-  await addLeague('sl-1')
-  await page.locator('.og-bottom').getByRole('button', {name:'Leagues', exact:true}).click()
-  await page.getByRole('button', {name:'Add League', exact:true}).click()
+  await expect(welcome).toHaveCount(0)
+  await page.getByRole('button', {name:'Connect League'}).click()
+  await addLeague('sl-1','1')
+  await page.locator('.shiva-team-carousel').getByRole('button', {name:/Add League/}).click()
   await expect(dialog.getByLabel('Password')).toHaveCount(0)
-  await addLeague('sl-2')
+  await addLeague('sl-2','2')
   expect(signIns).toBe(1)
   expect(imports).toBe(2)
 
+  const picker = page.getByLabel('Active league', {exact:true})
+  await expect(picker).toHaveValue('sl-1')
+  const card = page.getByRole('article', {name:'My Teams', exact:true})
+  await expect(card).toContainText('Shiva Dogs')
+  const viewport = page.viewportSize()!
+  const bounds = (await card.boundingBox())!
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1)
+  await page.screenshot({path:testInfo.outputPath('shiva-teams.png')})
+  await card.evaluate(element => {
+    element.dispatchEvent(Object.assign(new Event('touchstart', {bubbles:true}), {touches:[{clientX:280,clientY:170}]}))
+    element.dispatchEvent(Object.assign(new Event('touchend', {bubbles:true}), {changedTouches:[{clientX:75,clientY:173}]}))
+  })
+  await expect(picker).toHaveValue('sl-2')
+  await expect(card).toContainText('Second Team')
+  await card.getByRole('button', {name:'Previous league'}).click()
+  await expect(picker).toHaveValue('sl-1')
+
   await page.reload()
-  await expect(page.getByLabel('Active league', {exact:true})).toHaveValue('sl-2')
+  await expect(welcome).toHaveCount(0)
+  await expect(picker).toHaveValue('sl-1')
   const account = page.getByRole('button', {name:'Open Shiva account for Chris'})
   await account.click()
   await expect(dialog.getByRole('button', {name:/Sleeper Test/})).toBeVisible()

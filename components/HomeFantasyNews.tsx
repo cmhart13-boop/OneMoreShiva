@@ -18,18 +18,31 @@ export default function HomeFantasyNews(){
   const [articles,setArticles]=useState<NewsArticle[]>([])
 
   useEffect(()=>{
-    let cancelled=false
-    fetch('/api/news?fantasy=1&limit=4',{cache:'no-store'})
-      .then(r=>r.ok?r.json():null)
-      .then(data=>{if(!cancelled)setArticles((data?.articles||[]).slice(0,4))})
-      .catch(()=>{if(!cancelled)setArticles([])})
-    return()=>{cancelled=true}
+    let current: AbortController | undefined
+    function refresh() {
+      if (document.hidden || current) return
+      const controller = new AbortController()
+      current = controller
+      fetch('/api/news?fantasy=1&limit=4', { cache: 'no-store', signal: controller.signal })
+        .then(response => response.ok ? response.json() : null)
+        .then(data => { if (Array.isArray(data?.articles) && !controller.signal.aborted) setArticles(data.articles.slice(0, 4)) })
+        .catch(() => {})
+        .finally(() => { current = undefined })
+    }
+    refresh()
+    const timer = window.setInterval(refresh, 300000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      current?.abort()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   },[])
 
   if(!articles.length)return null
 
   return <section className="og-fantasy-news" aria-label="ESPN fantasy football news">
-    <header><div><b>Fantasy News</b><small>Top ESPN stories</small></div><span>ESPN</span></header>
+    <header><h2>Fantasy News</h2><span>ESPN</span></header>
     <div className="og-fantasy-news-list">
       {articles.map((article,index)=><a key={`${article.url}-${index}`} className="og-fantasy-news-row" href={article.url} target="_blank" rel="noreferrer" aria-label={`Read on ESPN: ${article.headline}`}>
         <span className="og-fantasy-news-thumb">{article.image?<img src={article.image} alt="" loading="lazy"/>:<span aria-hidden="true">ESPN</span>}</span>

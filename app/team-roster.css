@@ -21,7 +21,7 @@
 }
 
 .shiva-team-screen .shiva-brand { justify-self: start; min-width: 44px; }
-.shiva-team-screen .shiva-brand img { mix-blend-mode: screen; }
+.shiva-team-screen .shiva-header .shiva-brand .shiva-mark { width: 29px; height: 45px; }
 .shiva-team-screen .shiva-header .live-profile { justify-self: end; min-width: 0; }
 .shiva-team-screen .shiva-header .live-profile .account-button-label { display: none !important; }
 
