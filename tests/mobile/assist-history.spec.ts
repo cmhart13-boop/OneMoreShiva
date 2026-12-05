@@ -51,7 +51,7 @@ test('Shiva Assist finds a single change that flips the matchup and History open
   const rival = team(2, 'Division Rival')
   const league: LeagueState = {
     league:{id:'12345',provider:'espn',season:2026,name:'Test ESPN League',scoringPeriod:13,matchupPeriod:13,rosterSlots:slots,scoringSettings:{}},
-    roster, teams:[myTeam,rival],freeAgents:[],
+    roster, teams:[rival,myTeam],freeAgents:[],
     matchups:[{period:13,homeTeamId:1,awayTeamId:2,homeScore:null,awayScore:null,homeProjected:26,awayProjected:31}],
   }
   await page.route('**/api/auth/session', route => route.fulfill({json:{user}}))
@@ -70,7 +70,14 @@ test('Shiva Assist finds a single change that flips the matchup and History open
   await expect(page.getByRole('heading',{name:'Projected matchup flip'})).toBeVisible()
   await expect(page.getByText('One move to take the projected lead')).toBeVisible()
   await expect(page.getByText('+7.0 pts · 33.0 projected')).toBeVisible()
-  await expect(page.getByRole('link',{name:/Open my team in ESPN/})).toHaveAttribute('href',/leagueId=12345/)
+  const espnLineup = 'https://fantasy.espn.com/football/team?leagueId=12345&teamId=1&seasonId=2026'
+  const recommendedMove = page.locator('section').filter({has:page.getByRole('heading',{name:'One move to take the projected lead'})}).last()
+  const openEspn = recommendedMove.getByRole('link',{name:'Open my lineup in ESPN'})
+  await expect(openEspn).toHaveAttribute('href',espnLineup)
+  await page.route(espnLineup, route => route.fulfill({body:'ESPN roster'}))
+  await openEspn.click()
+  await expect(page).toHaveURL(espnLineup)
+  await page.goBack()
   await page.getByRole('button',{name:'Home',exact:true}).click()
   await page.getByRole('button',{name:'League History',exact:true}).click()
   await expect(page.getByRole('heading',{name:'Test ESPN League · 2025'})).toBeVisible()

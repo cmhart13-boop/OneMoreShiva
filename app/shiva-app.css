@@ -654,6 +654,16 @@ body:has(.shiva-app),
 .shiva-assist-entry small { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .shiva-assist-summary { display: grid; gap: 8px; }
 .shiva-assist-summary h2, .shiva-assist-heading h2 { margin: 0; }
+.shiva-assist .shiva-assist-espn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 44px;
+  margin-top: 8px;
+  text-decoration: none;
+}
 .shiva-assist-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .shiva-assist-scores small { display: block; color: var(--muted); font-size: 12px; }
 .shiva-assist-scores strong { display: block; margin-top: 3px; font-size: 27px; }

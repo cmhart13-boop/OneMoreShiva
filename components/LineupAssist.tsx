@@ -43,7 +43,18 @@ export default function LineupAssist({ league, teamId, players, week }: {
     ? analysis?.singleSwaps.find(swap => Math.round((swap.gain - gap) * 1000) > 0)
     : undefined
   const changes = analysis?.rows.filter(row => row.from?.playerId !== row.to?.playerId) ?? []
-  const espn = league.league.provider === 'espn' && /^\d+$/.test(league.league.id) && /^\d+$/.test(String(team.id))
+  const espnLineupUrl = league.league.provider === 'espn'
+    && (teamId == null || String(team.id) === String(teamId))
+    && /^\d+$/.test(league.league.id) && /^\d+$/.test(String(team.id))
+    ? `https://fantasy.espn.com/football/team?${new URLSearchParams({
+      leagueId: league.league.id,
+      teamId: String(team.id),
+      seasonId: String(league.league.season),
+    })}`
+    : null
+  const openEspnLineup = espnLineupUrl && <a className="shiva-primary shiva-assist-espn" href={espnLineupUrl}>
+    Open my lineup in ESPN <span aria-hidden="true">↗</span>
+  </a>
 
   return <section className="shiva-assist">
     <header><h1>Shiva Assist</h1><p className="shiva-note">{team.name}{scoreWeek ? ` · Week ${scoreWeek}` : ''}</p></header>
@@ -64,6 +75,7 @@ export default function LineupAssist({ league, teamId, players, week }: {
         <h2>One move to take the projected lead</h2>
         <p className="shiva-note">Start {singleMove.to.player} over {singleMove.from.player} at {singleMove.slot}.</p>
         <b className="shiva-assist-impact">{signed(singleMove.gain)} pts · {formatPoints(analysis.currentTotal! + singleMove.gain)} projected</b>
+        {openEspnLineup}
       </section>}
       <section className="shiva-surface">
         <div className="shiva-assist-row shiva-assist-heading">
@@ -78,9 +90,11 @@ export default function LineupAssist({ league, teamId, players, week }: {
           <div><small>What-if</small><b>{row.to?.player || 'Open slot'}</b><small>{formatPoints(row.toPoints)}</small></div>
         </div>)}
         <p className="shiva-note">Projection sandbox. Check injuries and locked slots before making changes.</p>
-        {espn && <a className="shiva-link" href={`https://fantasy.espn.com/football/team?leagueId=${league.league.id}&teamId=${team.id}&seasonId=${league.league.season}`}
-          target="_blank" rel="noreferrer">Open my team in ESPN ↗</a>}
+        {!singleMove && openEspnLineup}
       </section>
-    </> : <section className="shiva-surface"><p className="shiva-note">This roster needs starting slots and weekly projections to run the what-if.</p></section>}
+    </> : <section className="shiva-surface">
+      <p className="shiva-note">This roster needs starting slots and weekly projections to run the what-if.</p>
+      {openEspnLineup}
+    </section>}
   </section>
 }
