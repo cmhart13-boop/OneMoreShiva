@@ -1,27 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { fetchNflScoreboard } from '../../../lib/nfl-scoreboard'
 
-export const revalidate = 180
+export const revalidate = 15
 
 export async function GET(request: NextRequest) {
   try {
     const weekParam = Number(request.nextUrl.searchParams.get('week') || 0)
     const week = Number.isFinite(weekParam) && weekParam > 0 ? weekParam : 0
     const season = Number(request.nextUrl.searchParams.get('season'))
-    const data = await fetchNflScoreboard(week, season)
+    const data = await fetchNflScoreboard(week, season, revalidate)
     const games = (data.events || []).map((event: any) => {
       const competition = event.competitions?.[0] || {}
       const competitors = competition.competitors || []
       const statusType = event.status?.type || competition.status?.type || {}
+      const possessionId = competition.situation?.possession
+      const offense = statusType.state === 'in' && !/halftime|delay|suspend/i.test(String(statusType.name))
+        && possessionId != null
+        ? competitors.find((item: any) => String(item.team?.id ?? item.id) === String(possessionId))
+        : undefined
       return {
         id: String(event.id || ''),
         name: String(event.name || event.shortName || ''),
         date: String(event.date || ''),
         status: String(statusType.shortDetail || statusType.description || statusType.name || ''),
         detail: String(statusType.detail || ''),
+        state: String(statusType.state || ''),
+        possession: offense?.team?.abbreviation ?? null,
+        redZone: Boolean(offense && competition.situation?.isRedZone === true),
         completed: Boolean(statusType.completed),
         teams: competitors.map((item: any) => ({
           abbreviation: String(item.team?.abbreviation || ''),
+          logo: String(item.team?.logo || ''),
           displayName: String(item.team?.displayName || item.team?.shortDisplayName || ''),
           homeAway: String(item.homeAway || ''),
           score: String(item.score ?? ''),

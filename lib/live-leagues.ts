@@ -123,7 +123,7 @@ export function useLiveLeagues() {
     window.addEventListener('shiva:auth-changed', authChanged)
     window.addEventListener('focus', check)
     document.addEventListener('visibilitychange', check)
-    const timer = window.setInterval(check, 60000)
+    const timer = window.setInterval(check, 30_000)
     return () => {
       disposed = true
       current?.abort()

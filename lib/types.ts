@@ -40,7 +40,7 @@ export type Evidence = {
 }
 
 export type LeagueProvider = 'espn' | 'sleeper'
-export type LeagueTeam = { id: string | number; name: string; owners: string[]; wins: number | null; losses: number | null; ties?: number | null; pointsFor?: number | null; standingRank?: number | null }
+export type LeagueTeam = { logo?: string; id: string | number; name: string; owners: string[]; wins: number | null; losses: number | null; ties?: number | null; pointsFor?: number | null; standingRank?: number | null }
 export type LeagueMatchup = {
   period: number
   homeTeamId: string | number
@@ -65,6 +65,7 @@ export type LeagueRosterRow = {
   percentOwned: number | null
   percentStarted: number | null
   projectedPoints?: number | null
+  scoredPoints?: number | null
 }
 export type FreeAgent = {
   position?: string

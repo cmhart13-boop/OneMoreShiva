@@ -13,13 +13,16 @@ function numberOrNull(value: unknown) {
   return value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null
 }
 
-export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeason: number, freeAgents: LeagueState['freeAgents'] = []): LeagueState {
+export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeason: number, freeAgents: LeagueState['freeAgents'] = [], liveSchedule: any[] = []): LeagueState {
   const members = new Map((raw.members || []).map((member: any) => [String(member.id), member]))
   const teams: LeagueState['teams'] = []
   const roster: LeagueState['roster'] = []
   const scoringPeriod = currentScoringPeriod(raw)
   const season = Number(raw.seasonId || requestedSeason)
   const matchupPeriod = numberOrNull(raw.status?.currentMatchupPeriod)
+  const activeMatchups = liveSchedule.filter(matchup => Number(matchup.matchupPeriodId) === (matchupPeriod ?? scoringPeriod))
+  const liveSides = new Map(activeMatchups.flatMap(matchup => [matchup.home, matchup.away])
+    .filter(side => side?.teamId != null).map(side => [Number(side.teamId), side]))
   for (const team of raw.teams || []) {
     const id = Number(team.id || 0)
     const owners = (team.owners || []).map((ownerId: unknown) => {
@@ -27,19 +30,31 @@ export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeas
       return `${member.firstName || ''} ${member.lastName || ''}`.trim() || String(member.displayName || '')
     }).filter(Boolean)
     const name = `${team.location || ''} ${team.nickname || ''}`.trim() || team.name || `Team ${id}`
-    teams.push({ id, name, owners, wins:team.record?.overall?.wins ?? null, losses:team.record?.overall?.losses ?? null, ties:numberOrNull(team.record?.overall?.ties), pointsFor:numberOrNull(team.record?.overall?.pointsFor), standingRank:numberOrNull(team.rankCalculatedFinal || team.playoffSeed) })
+    teams.push({ id, name, owners, logo: typeof team.logo === 'string' && team.logo.startsWith('https://') ? team.logo : undefined, wins:team.record?.overall?.wins ?? null, losses:team.record?.overall?.losses ?? null, ties:numberOrNull(team.record?.overall?.ties), pointsFor:numberOrNull(team.record?.overall?.pointsFor), standingRank:numberOrNull(team.rankCalculatedFinal || team.playoffSeed) })
+    const liveEntries = liveSides.get(id)?.rosterForCurrentScoringPeriod?.entries
+    const liveByPlayer = new Map<string, any>((Array.isArray(liveEntries) ? liveEntries : [])
+      .map(entry => [String(entry.playerPoolEntry?.player?.id), entry.playerPoolEntry]))
     for (const entry of team.roster?.entries || []) {
       const pool = entry.playerPoolEntry || {}
       const player = pool.player || {}
       const slotId = Number(entry.lineupSlotId ?? 20)
       const position = espnPosition(player.defaultPositionId)
+      const live = liveByPlayer.get(String(player.id))
+      const stats = [...(Array.isArray(live?.player?.stats) ? live.player.stats : []),
+        ...(Array.isArray(player.stats) ? player.stats : [])]
+      const actual = stats.find((stat: any) =>
+        Number(stat.statSourceId) === 0 && Number(stat.scoringPeriodId) === scoringPeriod
+        && (stat.seasonId == null || Number(stat.seasonId) === season)
+        && (stat.statSplitTypeId == null || Number(stat.statSplitTypeId) === 1))
       if (!player.id || !player.fullName) continue
       roster.push({
         teamId:id, team:name, playerId:String(player.id || ''), player:String(player.fullName || ''),
         slotId, slot:SLOT[slotId] || String(slotId), proTeamId:player.proTeamId ?? null, proTeam:espnTeam(player.proTeamId), position,
         eligibleSlots:Array.from(new Set((player.eligibleSlots || []).map((value: unknown) => SLOT[Number(value)]).filter(Boolean))),
         injuryStatus:player.injuryStatus || '', percentOwned:pool.percentOwned ?? player.ownership?.percentOwned ?? null, percentStarted:pool.percentStarted ?? player.ownership?.percentStarted ?? null,
-        projectedPoints:espnProjection(player, season, scoringPeriod ?? 0).projectedPoints,
+        projectedPoints: espnProjection(player, season, scoringPeriod ?? 0).projectedPoints
+          ?? espnProjection(live?.player, season, scoringPeriod ?? 0).projectedPoints,
+        scoredPoints: numberOrNull(live?.appliedStatTotal ?? actual?.appliedTotal),
       })
     }
   }
@@ -49,11 +64,14 @@ export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeas
     const homeTeamId = matchup?.home?.teamId
     const awayTeamId = matchup?.away?.teamId
     if (homeTeamId === undefined || awayTeamId === undefined) return []
+    const live = activeMatchups.find(item => String(item.id) === String(matchup.id) && item.id != null)
+      ?? activeMatchups.find(item => item.home?.teamId === homeTeamId && item.away?.teamId === awayTeamId
+        && Number(item.matchupPeriodId) === Number(matchup.matchupPeriodId))
     return [{
       period:Number(matchup.matchupPeriodId || matchup.scoringPeriodId || 0), homeTeamId, awayTeamId,
-      homeScore:numberOrNull(matchup.home?.totalPointsLive ?? matchup.home?.totalPoints), awayScore:numberOrNull(matchup.away?.totalPointsLive ?? matchup.away?.totalPoints),
-      homeProjected:numberOrNull(matchup.home?.totalProjectedPointsLive ?? matchup.home?.totalProjectedPoints),
-      awayProjected:numberOrNull(matchup.away?.totalProjectedPointsLive ?? matchup.away?.totalProjectedPoints),
+      homeScore:numberOrNull(live?.home?.totalPointsLive ?? live?.home?.totalPoints ?? matchup.home?.totalPointsLive ?? matchup.home?.totalPoints), awayScore:numberOrNull(live?.away?.totalPointsLive ?? live?.away?.totalPoints ?? matchup.away?.totalPointsLive ?? matchup.away?.totalPoints),
+      homeProjected:numberOrNull(live?.home?.totalProjectedPointsLive ?? matchup.home?.totalProjectedPointsLive ?? matchup.home?.totalProjectedPoints),
+      awayProjected:numberOrNull(live?.away?.totalProjectedPointsLive ?? matchup.away?.totalProjectedPointsLive ?? matchup.away?.totalProjectedPoints),
     }]
   })
   return {
@@ -103,6 +121,11 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
   const league = await espnJson(`${leagueUrl}?${views}`, cookie)
   if (!Array.isArray(league?.teams) || !league.teams.length) throw new Error('No teams were returned. Check the league ID, season, and private-league credentials.')
 
+  const week = currentScoringPeriod(league) ?? 0
+  const liveScoring = week > 0
+    ? espnJson(`${leagueUrl}?view=mBoxscore&view=mLiveScoring&view=mScoreboard&scoringPeriodId=${week}`, cookie)
+      .then(data => Array.isArray(data.schedule) ? data.schedule : []).catch(() => [])
+    : Promise.resolve([])
   let freeAgents: LeagueState['freeAgents'] | undefined
   try {
     const filter = {
@@ -113,7 +136,6 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
         sortPercOwned: { sortPriority: 1, sortAsc: false },
       },
     }
-    const week = currentScoringPeriod(league) ?? 0
     const pool = await espnJson(`${leagueUrl}?view=kona_player_info&scoringPeriodId=${week}`, cookie, { 'x-fantasy-filter': JSON.stringify(filter) })
     if (!Array.isArray(pool?.players)) throw new Error('ESPN player pool is unavailable.')
     freeAgents = pool.players.map((outer: any) => {
@@ -135,7 +157,7 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
     // League standings and rosters can refresh even if the player pool is unavailable.
   }
 
-  return { ...normalizeEspnLeague(league, leagueId, season, freeAgents), syncedAt: new Date().toISOString(), playerPoolAvailable: freeAgents !== undefined }
+  return { ...normalizeEspnLeague(league, leagueId, season, freeAgents, await liveScoring), syncedAt: new Date().toISOString(), playerPoolAvailable: freeAgents !== undefined }
 }
 
 export async function getEspnLeagueHistory(leagueId: string, season: number, swid?: string, espnS2?: string) {

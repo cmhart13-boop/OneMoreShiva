@@ -5,7 +5,12 @@ import { PlayerAvatar } from './PlayerMedia'
 
 export type RosterGame = {
   date?: string
-  teams?: Array<{ abbreviation: string; homeAway: string }>
+  status?: string
+  state?: string
+  completed?: boolean
+  possession?: string | null
+  redZone?: boolean
+  teams?: Array<{ abbreviation: string; homeAway: string; logo?: string; score?: string }>
 }
 
 type Props = {

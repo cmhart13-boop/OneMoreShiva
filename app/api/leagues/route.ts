@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
 
     const leagues = await Promise.all(saved.map(async (row) => {
       const syncedAt = Date.parse(row.league_data?.syncedAt || '')
-      if (Date.now() - syncedAt < 55000 && row.league_data?.playerPoolAvailable !== false) return row
+      if (Date.now() - syncedAt < 25_000 && row.league_data?.playerPoolAvailable !== false) return row
       try {
         const cookie = row.provider === 'espn'
           ? readEspnCredentials(request.cookies.get(espnCookieName(user.id, row.league_id, row.season))?.value)
