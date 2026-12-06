@@ -361,3 +361,32 @@ body .account-overlay :is(input,select,.account-modal) { background-color:#191a1
 .shiva-app .team-roster-slot[data-position="D"] {--slot-outline:#C1C4C9;--slot-tint:#303236;}
 .shiva-app .team-roster-slot[data-position="K"] {--slot-outline:#8194B8;--slot-tint:#1B263D;}
 .shiva-app .team-roster-slot:is([data-position="DST"],[data-position="D/ST"]) {--slot-outline:#C1C4C9;--slot-tint:#303236;}
+
+.shiva-carousel-viewport {
+  min-width: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.shiva-carousel-track {
+  position: relative;
+  transition-property: transform;
+  transition-timing-function: ease-out;
+  transition-duration: 0ms;
+}
+.shiva-carousel-neighbor {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.shiva-carousel-track[data-moving=true] .shiva-carousel-neighbor { visibility: visible; }
+.shiva-carousel-neighbor.previous { transform: translateX(-100%); }
+.shiva-carousel-neighbor.next { transform: translateX(100%); }
+.shiva-app .shiva-home .shiva-carousel-track .shiva-team-carousel { margin: 0; }
+.shiva-app .shiva-home-dots .shiva-league-dots {
+  max-width: 100%;
+  gap: 0;
+}
+.shiva-app .shiva-home-dots .shiva-league-dots button {
+  flex-shrink: 1;
+  min-width: 10px;
+}

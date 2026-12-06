@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PlayerAvatar } from './PlayerMedia'
-import { activateLeague, openAddLeague } from '../lib/league-client'
-import { formatPoints, currentMatchup } from './MatchupScore'
+import { activateLeague } from '../lib/league-client'
+import { orderHomeLeagues } from '../lib/home-league-order'
+import TeamCarousel from './TeamCarousel'
 import WeeklyRankings from './WeeklyRankings'
 import PlayoffPush from './PlayoffPush'
 import type { LeagueRosterRow, Player, SavedLeague } from '../lib/types'
@@ -55,16 +56,12 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
 }) {
   const [games, setGames] = useState<Game[]>([])
   const [defenseData, setDefenseData] = useState<DefenseData | null>(null)
-  const swipeOrigin = useRef<{ x: number; y: number } | null>(null)
-  const selected = leagues.find(item => item.id === activeId) ?? leagues[0]
-  const selectedIndex = leagues.findIndex(item => item.id === selected?.id)
+  const carouselLeagues = useMemo(() => orderHomeLeagues(leagues), [leagues])
+  const selected = carouselLeagues.find(item => item.id === activeId) ?? carouselLeagues[0]
   const league = selected?.league_data
   const week = league?.league.scoringPeriod
   const season = league?.league.season
   const team = league?.teams.find(team => String(team.id) === String(selected.team_id)) ?? league?.teams[0]
-  const sides = league && team ? currentMatchup(league, team.id) : null
-  const projected = sides?.map(side => side.projection)
-  const probability = projected?.length === 2 && projected.every(v => typeof v === "number" && Number.isFinite(v)) ? Math.round(100 / (1 + Math.exp(-((projected[0] as number) - (projected[1] as number)) / 18))) : null
   const roster = league?.roster.filter(row => String(row.teamId) === String(team?.id)) || []
   const playerMap = useMemo(() => new Map(players.map(player => [key(player.name), player])), [players])
   const keyPlayers = buildKeyPlayers(roster, playerMap, games, defenseData)
@@ -85,40 +82,11 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
     return () => controller.abort()
   }, [league?.league.id])
 
-  function select(index: number) {
-    const row = leagues[index]
-    if (row?.league_data && row.id !== selected?.id) activateLeague(row.league_data, row.team_id, row.id)
-  }
-
   return <section className="shiva-dashboard og-snapshots" aria-label="League dashboard">
     <div className="shiva-dashboard-grid og-snapshot-page">
-      <article className="shiva-surface og-snapshot-card og-my-matchup shiva-team-carousel" aria-label="My Teams"
-        onTouchStart={event => {
-          const touch = event.touches[0]
-          swipeOrigin.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
-        }}
-        onTouchCancel={() => { swipeOrigin.current = null }}
-        onTouchEnd={event => {
-          const start = swipeOrigin.current
-          swipeOrigin.current = null
-          const touch = event.changedTouches[0]
-          if (!start || !touch) return
-          const x = touch.clientX - start.x
-          const y = touch.clientY - start.y
-          if (Math.abs(x) > 44 && Math.abs(x) > Math.abs(y) * 1.35) select(selectedIndex + (x < 0 ? 1 : -1))
-        }}>
-        {league ? <>
-          <header className="shiva-home-league-heading"><span className="shiva-home-league-emblem" aria-hidden="true">🏈</span><h2>{league.league.name}</h2><small>Week {week ?? '—'}</small></header>
-          {sides ? <div className="shiva-home-matchup">
-            <div className="shiva-home-score-grid">{sides.map((side,index)=><div className="shiva-home-score" key={side.id}><span className="shiva-home-team-emblem" aria-hidden="true">{side.name.split(/\s+/).slice(0,2).map(word=>word[0]).join('')}</span><div><strong>{formatPoints(side.score)}</strong><small>{formatPoints(side.projection)}</small></div></div>)}</div>
-            <div className="shiva-home-prob-grid" aria-label="Estimated win probability">{sides.map((side,index)=>{const pct=probability===null?null:index===0?probability:100-probability;return <div key={side.id} className="shiva-home-prob"><span>{pct===null?'—':pct+'%'}</span><div className="shiva-home-prob-track"><i style={{width:pct===null?'0%':pct+'%',background:pct!==null&&pct>=50?'#42e72d':'#f05b60'}}/></div></div>})}</div>
-            <div className="shiva-home-team-grid">{sides.map(side=>{const info=league.teams.find(t=>String(t.id)===String(side.id));return <div key={side.id}><b>{side.name}</b><small>{[info?.owners?.join(', '),info?.wins!=null&&info?.losses!=null?info.wins+'-'+info.losses:null].filter(Boolean).join(' · ')}</small></div>})}</div>
-          </div>:<p className="shiva-note">No scheduled matchup for this period.</p>}
-          <div className="shiva-match-actions"><button onClick={()=>open('Lineup')}>My Team</button><button onClick={()=>open('Matchup')}>Matchup</button></div>
-          <small className="shiva-home-prob-note">{probability===null?'Win probability unavailable':'Estimated win probability · synced projections'}{selected?.syncError?' · Last saved data':''}</small>
-        </>:<><p className="shiva-note">Connect your league to see your matchup.</p><button className="shiva-primary" onClick={openAddLeague}>Connect League</button></>}
-      </article>
-      {leagues.length>1&&<nav className="shiva-league-pagination shiva-home-dots" aria-label="Team cards"><div className="shiva-league-dots">{leagues.map((row,index)=><button type="button" key={row.id} aria-label={'Select league '+(index+1)} aria-current={index===selectedIndex?'true':undefined} onClick={()=>select(index)}/>)}</div></nav>}
+      <TeamCarousel leagues={carouselLeagues} selected={selected} open={open} select={row => {
+        if (row.league_data) activateLeague(row.league_data, row.team_id, row.id)
+      }} />
       <PlayoffPush key={selected?.id} league={league} teamId={team?.id} open={open} />
       {children}
       <details className="shiva-home-insights">

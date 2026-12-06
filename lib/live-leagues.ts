@@ -3,6 +3,7 @@
 import { getSession } from './client-session'
 import { useEffect, useState } from 'react'
 import { activateLeague, clearActiveLeague, readActiveLeague } from './league-client'
+import { homeLeagueRank } from './home-league-order'
 import type { SavedLeague } from './types'
 
 export function useLiveLeagues() {
@@ -14,10 +15,13 @@ export function useLiveLeagues() {
     let disposed = false
     let current: AbortController | undefined
     let lastRequest = 0
+    let choseOpeningLeague = false
 
     const apply = (rows: SavedLeague[]) => {
       const selection = readActiveLeague()
-      const selected = rows.find(row => row.id === selection?.savedId)
+      const opener = choseOpeningLeague ? undefined : rows.find(row => row.league_data && homeLeagueRank(row) === 0)
+      if (rows.some(row => row.league_data)) choseOpeningLeague = true
+      const selected = opener ?? rows.find(row => row.id === selection?.savedId)
         ?? rows.find(row => row.provider === selection?.league.league.provider
           && row.league_id === selection.league.league.id && row.season === selection.league.league.season)
         ?? rows[0]
