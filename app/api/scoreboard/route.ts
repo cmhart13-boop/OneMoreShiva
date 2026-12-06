@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { fetchNflScoreboard } from '../../../lib/nfl-scoreboard'
 
 export const revalidate = 180
 
@@ -7,14 +8,7 @@ export async function GET(request: NextRequest) {
     const weekParam = Number(request.nextUrl.searchParams.get('week') || 0)
     const week = Number.isFinite(weekParam) && weekParam > 0 ? weekParam : 0
     const season = Number(request.nextUrl.searchParams.get('season'))
-    const date = season >= 2000 && Number.isInteger(season) ? `&dates=${season}` : ''
-    const query = week ? `?week=${week}&seasontype=2${date}` : ''
-    const response = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard${query}`, {
-      next: { revalidate: 180 },
-      headers: { 'User-Agent': 'Mozilla/5.0 (One More Shiva)' },
-    })
-    if (!response.ok) throw new Error(`ESPN returned ${response.status}`)
-    const data = await response.json()
+    const data = await fetchNflScoreboard(week, season)
     const games = (data.events || []).map((event: any) => {
       const competition = event.competitions?.[0] || {}
       const competitors = competition.competitors || []

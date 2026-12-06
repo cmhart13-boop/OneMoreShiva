@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test'
+import type { GameWeather } from '../../lib/game-weather'
+import type { LeagueRosterRow, LeagueState } from '../../lib/types'
+
+test('Home shows each affected player and only actionable lineup moves', async ({ page }) => {
+  const now = Date.now()
+  const future = new Date(now + 3_600_000).toISOString()
+  const past = new Date(now - 3_600_000).toISOString()
+  const players = [
+    ['a', 'Starting Back', 'RB', 'RB', 'CHI', 8],
+    ['b', 'Bench Back', 'BE', 'RB', 'JAX', 13],
+    ['c', 'Starting Receiver', 'WR', 'WR', 'JAX', 14],
+    ['d', 'Locked Receiver', 'BE', 'WR', 'GB', 25],
+    ['e', 'Starting Quarterback', 'QB', 'QB', 'CHI', 22],
+  ] as const
+  const roster: LeagueRosterRow[] = players.map(([playerId, player, slot, position, proTeam, projectedPoints]) => ({
+    teamId: 1, team: 'My Team', playerId, player, slot, position, proTeam, projectedPoints,
+    slotId: slot, proTeamId: null, injuryStatus: '', percentOwned: null, percentStarted: null,
+  }))
+  const league: LeagueState = {
+    league: { id: '32145', provider: 'espn', season: 2026, name: 'Test League', scoringPeriod: 15,
+      matchupPeriod: 15, rosterSlots: ['QB', 'RB', 'WR'], scoringSettings: {} },
+    teams: [{ id: 1, name: 'My Team', owners: [], wins: 8, losses: 6 }],
+    roster, playerPoolAvailable: true,
+    freeAgents: [
+      { playerId: 'f', player: 'Available Receiver', position: 'WR', status: 'FREEAGENT',
+        proTeamId: 3, projectedPoints: 15, injuryStatus: '', percentOwned: null, percentStarted: null },
+      { playerId: 'w', player: 'Waivers Pending', position: 'WR', status: 'WAIVERS',
+        proTeamId: 3, projectedPoints: 30, injuryStatus: '', percentOwned: null, percentStarted: null },
+    ],
+  }
+  const games: GameWeather[] = [
+    { id: '1', name: 'JAX at CHI', kickoff: future, state: 'pre', teams: ['CHI', 'JAX'], venue: 'Soldier Field',
+      roof: 'outdoor', status: 'forecast', alerts: ['rain', 'wind', 'cold', 'snow'], source: 'National Weather Service',
+      hours: [{ time: future, temperature: 30, rainChance: 39, snow: true, wind: 20, gust: 31, description: 'Wintry mix' }] },
+    { id: '2', name: 'GB at DET', kickoff: past, state: 'in', teams: ['GB', 'DET'], venue: 'Ford Field',
+      roof: 'indoor', status: 'indoor', alerts: [], hours: [] },
+  ]
+  await page.route('**/api/auth/session', route => route.fulfill({ json: { user: { id: 'test', email: 'test@example.com' } } }))
+  await page.route('**/api/leagues*', route => route.fulfill({ json: {
+    leagues: [{ id: 'saved', provider: 'espn', league_id: '32145', season: 2026, team_id: 1, league_data: league }],
+  } }))
+  await page.route('**/api/game-weather?*', route => route.fulfill({ json: {
+    season: 2026, week: 15, games, byeTeams: [], checkedAt: new Date(now).toISOString(),
+  } }))
+  for (const path of ['scoreboard', 'rankings', 'news', 'defense-matchups']) {
+    await page.route(`**/api/${path}*`, route => route.fulfill({ json: { games: [], players: [], articles: [] } }))
+  }
+
+  await page.goto('/')
+  const push = page.getByRole('region', { name: 'Playoff Push' })
+  await expect(push.getByRole('button', { name: /^Forecast for / })).toHaveCount(4)
+  await expect(push.getByText('Start Bench Back at RB')).toBeVisible()
+  await expect(push.getByText('8.0 → 13.0 projected')).toBeVisible()
+  await expect(push.getByText('Consider adding Available Receiver at WR')).toBeVisible()
+  await expect(push.getByText(/Locked Receiver|Waivers Pending/)).toHaveCount(0)
+  await expect(push.getByRole('link', { name: 'Open lineup in ESPN ↗' })).toHaveAttribute('href', /teamId=1/)
+  await push.getByRole('button', { name: /Forecast for Starting Quarterback/ }).click()
+  await expect(push.getByRole('cell', { name: '39% possible' })).toBeVisible()
+  await push.getByRole('button', { name: 'All games ›' }).click()
+  await expect(page.getByText('GB at DET · Ford Field · Indoors')).toBeVisible()
+})

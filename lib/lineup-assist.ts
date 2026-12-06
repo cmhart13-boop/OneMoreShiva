@@ -9,7 +9,7 @@ const flex: Record<string, string[]> = {
 
 type ProjectedPlayer = { row: LeagueRosterRow; points: number }
 
-function eligible(player: LeagueRosterRow, slot: string) {
+export function eligible(player: LeagueRosterRow, slot: string) {
   return player.slot === slot || player.position === slot || player.eligibleSlots?.includes(slot)
     || flex[slot]?.includes(player.position ?? '')
 }
@@ -66,12 +66,14 @@ function assign(costs: number[][]) {
   return result
 }
 
-export function analyzeLineup(slots: string[], roster: LeagueRosterRow[], projection: (row: LeagueRosterRow) => number | null | undefined) {
+export function analyzeLineup(slots: string[], roster: LeagueRosterRow[], projection: (row: LeagueRosterRow) => number | null | undefined,
+  canMove?: (row: LeagueRosterRow) => boolean) {
   const startingSlots = slots.filter(slot => !reserveSlots.has(slot))
   if (!startingSlots.length || !roster.length) return null
   const remaining = new Map<string, LeagueRosterRow[]>()
   for (const row of roster) remaining.set(row.slot, [...(remaining.get(row.slot) ?? []), row])
   const current = startingSlots.map(slot => remaining.get(slot)?.shift())
+  const currentPlayers = new Set(current)
   const pointsFor = (row?: LeagueRosterRow) => {
     if (!row) return null
     const value = projection(row)
@@ -79,21 +81,29 @@ export function analyzeLineup(slots: string[], roster: LeagueRosterRow[], projec
   }
   const candidates = roster.flatMap<ProjectedPlayer>(row => {
     const points = pointsFor(row)
-    return points != null && !['IR', 'RES', 'TAXI'].includes(row.slot) ? [{ row, points }] : []
+    return (points != null || canMove && currentPlayers.has(row)) && !['IR', 'RES', 'TAXI'].includes(row.slot)
+      ? [{ row, points: points ?? 0 }] : []
   })
   if (!candidates.length) return null
   const scale = 2 * startingSlots.length + 1
-  const costs = startingSlots.map((slot, index) => [
-    ...candidates.map(({ row, points }) => eligible(row, slot)
-      ? -Math.round(points * 1000) * scale - (row.playerId === current[index]?.playerId ? 2 : 1)
-      : 1e15),
-    ...startingSlots.map(() => 0),
-  ])
+  const blocked = 1e15
+  const costs = startingSlots.map((slot, index) => {
+    const original = current[index]
+    const fixed = Boolean(canMove && original && (!canMove(original) || pointsFor(original) == null))
+    return [
+      ...candidates.map(({ row, points }) => {
+        const same = row === original
+        if (fixed ? !same : !eligible(row, slot) || (!same && canMove && (currentPlayers.has(row) || !canMove(row)))) return blocked
+        return -Math.round(points * 1000) * scale - (same ? 2 : 1)
+      }),
+      ...startingSlots.map(() => fixed ? blocked : 0),
+    ]
+  })
   const picks = assign(costs)
   const rows = startingSlots.map((slot, index) => {
     const from = current[index]
     const to = candidates[picks[index]]
-    return { slot, from, fromPoints: pointsFor(from), to: to?.row, toPoints: to?.points ?? null }
+    return { slot, from, fromPoints: pointsFor(from), to: to?.row, toPoints: pointsFor(to?.row) }
   })
   const currentTotal = rows.some(row => row.from && row.fromPoints == null)
     ? null : rows.reduce((total, row) => total + (row.fromPoints ?? 0), 0)

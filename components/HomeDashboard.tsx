@@ -5,6 +5,7 @@ import { PlayerAvatar } from './PlayerMedia'
 import { activateLeague, openAddLeague } from '../lib/league-client'
 import { formatPoints, currentMatchup } from './MatchupScore'
 import WeeklyRankings from './WeeklyRankings'
+import PlayoffPush from './PlayoffPush'
 import type { LeagueRosterRow, Player, SavedLeague } from '../lib/types'
 
 type IconName = 'users'
@@ -118,6 +119,7 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
         </>:<><p className="shiva-note">Connect your league to see your matchup.</p><button className="shiva-primary" onClick={openAddLeague}>Connect League</button></>}
       </article>
       {leagues.length>1&&<nav className="shiva-league-pagination shiva-home-dots" aria-label="Team cards"><div className="shiva-league-dots">{leagues.map((row,index)=><button type="button" key={row.id} aria-label={'Select league '+(index+1)} aria-current={index===selectedIndex?'true':undefined} onClick={()=>select(index)}/>)}</div></nav>}
+      <PlayoffPush key={selected?.id} league={league} teamId={team?.id} open={open} />
       {children}
       <details className="shiva-home-insights">
         <summary>Player insights</summary>

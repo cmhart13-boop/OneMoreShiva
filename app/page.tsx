@@ -10,6 +10,7 @@ import HomeFantasyNews from '../components/HomeFantasyNews'
 import ScoresView from '../components/ScoresView'
 import TradeNavigator from '../components/TradeNavigator'
 import LineupAssist from '../components/LineupAssist'
+import PlayoffPush from '../components/PlayoffPush'
 import LeagueHistory from '../components/LeagueHistory'
 import { ACTIVE_LEAGUE_KEY, ACTIVE_TEAM_KEY, activateLeague } from '../lib/league-client'
 import { useLiveLeagues, type LiveLeagues } from '../lib/live-leagues'
@@ -155,6 +156,10 @@ export default function ShivaApp() {
           </div>}
           <CoachView {...coachProps} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
             onTabChange={inLeague ? setLeagueSection : inTeam ? setTeamSection : setPlayerSection} />
+        </div>}
+        {screen === 'Playoff Push' && <div className="og-inner-page shiva-page">
+          <LeaguePicker account={account} />
+          <PlayoffPush key={active?.id} league={league} teamId={active?.team_id ?? league?.teams[0]?.id} open={open} showAll />
         </div>}
         {screen === 'Shiva Assist' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />

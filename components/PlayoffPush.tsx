@@ -1,0 +1,186 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { nflAbbreviation, weatherLabels, type GameWeather, type WeatherKind } from '../lib/game-weather'
+import { espnTeam } from '../lib/espnPlayers'
+import { analyzeLineup, eligible } from '../lib/lineup-assist'
+import type { LeagueRosterRow, LeagueState } from '../lib/types'
+
+type Slate = { games: GameWeather[]; byeTeams: string[]; week: number; season: number; checkedAt: string }
+const icons: Record<WeatherKind, string> = { rain: '🌧', snow: '❄', wind: '≋', cold: '🌡' }
+
+function WeatherIcons({ kinds }: { kinds: WeatherKind[] }) {
+  return <span className="push-icons">
+    {kinds.map(kind => <span key={kind} className={`push-icon ${kind}`} role="img"
+      aria-label={weatherLabels[kind]} title={weatherLabels[kind]}>{icons[kind]}</span>)}
+  </span>
+}
+
+function timeAt(time: string, timeZone?: string) {
+  return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short' })
+    .format(new Date(time))
+}
+
+function GameForecast({ game, expanded }: { game: GameWeather; expanded: boolean }) {
+  return <details className="push-forecast" id={`forecast-${game.id}`} open={expanded || undefined}>
+    <summary>{game.name} · {game.venue} <WeatherIcons kinds={game.alerts} /></summary>
+    {game.roof === 'retractable' && <p className="shiva-note">Outdoor forecast. Roof status is unconfirmed.</p>}
+    <p className="shiva-note">Kickoff {timeAt(game.kickoff, game.timeZone)} · {game.source}
+      {game.issuedAt ? ` · Issued ${timeAt(game.issuedAt, game.timeZone)}` : ''}</p>
+    <div className="push-hourly"><table>
+      <thead><tr><th>Local time</th><th>Temp</th><th>Rain</th><th>Snow</th><th>Wind / gust</th></tr></thead>
+      <tbody>{game.hours.map(item => <tr key={item.time}>
+        <td>{timeAt(item.time, game.timeZone)}</td>
+        <td>{item.temperature == null ? '—' : `${Math.round(item.temperature)}°F`}</td>
+        <td>{item.rainChance == null ? '—' : `${item.rainChance}%${item.rainChance >= 35 && item.rainChance < 40 ? ' possible' : ''}`}</td>
+        <td>{item.snow ? 'Yes' : '—'}</td>
+        <td>{item.wind == null ? '—' : `${Math.round(item.wind)} mph`}{item.gust == null ? '' : ` / ${Math.round(item.gust)}`}</td>
+      </tr>)}</tbody>
+    </table></div>
+  </details>
+}
+
+function proTeam(player: LeagueRosterRow) {
+  return nflAbbreviation(player.proTeam || espnTeam(player.proTeamId))
+}
+
+const invalidStatus = /^(OUT|INACTIVE|IR|SUSPENSION|SUSPENDED|DOUBTFUL|PUP)$/i
+
+export default function PlayoffPush({ league, teamId, showAll = false, open }: {
+  league?: LeagueState | null
+  teamId?: string | number | null
+  showAll?: boolean
+  open: (target: string) => void
+}) {
+  const season = league?.league.season
+  const week = league?.league.scoringPeriod
+  const [slate, setSlate] = useState<Slate | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [selectedGame, setSelectedGame] = useState<string | null>(null)
+  useEffect(() => {
+    if (!week || !season || week < 13 || week > 17) return
+    const controller = new AbortController()
+    async function refresh() {
+      try {
+        const response = await fetch(`/api/game-weather?season=${season}&week=${week}`, { signal: controller.signal })
+        if (!response.ok) throw new Error('Weather request failed')
+        const data: Slate = await response.json()
+        if (!controller.signal.aborted) {
+          setSlate(data)
+          setFailed(false)
+        }
+      } catch {
+        if (!controller.signal.aborted) setFailed(true)
+      }
+    }
+    const onFocus = () => { if (!document.hidden) void refresh() }
+    void refresh()
+    const timer = window.setInterval(onFocus, 5 * 60_000)
+    document.addEventListener('visibilitychange', onFocus)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onFocus)
+    }
+  }, [week, season])
+
+  if (!league || !week || week < 13 || week > 17) {
+    return showAll ? <p className="shiva-note">Playoff Push uses your connected league’s roster in Weeks 13–17.</p> : null
+  }
+  const current = slate?.season === season && slate.week === week ? slate : null
+  const games = current?.games ?? []
+  const teamGames = new Map(games.flatMap(game => game.teams.map(team => [team, game] as const)))
+  const roster = league.roster.filter(row => String(row.teamId) === String(teamId))
+  const affected = roster.flatMap(player => {
+    const game = teamGames.get(proTeam(player))
+    return game?.alerts.length ? [{ game, player }] : []
+  })
+  const relevantGames = [...new Map(affected.map(({ game }) => [game.id, game])).values()]
+  const unresolved = roster.some(player => {
+    const game = teamGames.get(proTeam(player))
+    return game?.status === 'pending' || game?.status === 'unavailable'
+  })
+
+  const now = Date.now()
+  const canMove = (row: LeagueRosterRow) => {
+    const team = proTeam(row)
+    if (current?.byeTeams.includes(team)) return true
+    const game = teamGames.get(team)
+    return Boolean(game && game.state === 'pre' && Date.parse(game.kickoff) > now)
+  }
+  const canStart = (row: LeagueRosterRow) => canMove(row) && !invalidStatus.test(row.injuryStatus)
+    && !current?.byeTeams.includes(proTeam(row))
+  const leaguePoints = (row: LeagueRosterRow) => (
+    invalidStatus.test(row.injuryStatus) || current?.byeTeams.includes(proTeam(row)) ? 0 : row.projectedPoints
+  )
+  // The optimizer keeps locked starters in place. A zero-point bye or inactive starter
+  // remains movable, but cannot displace a candidate with a higher projection.
+  const analysis = current && !failed && analyzeLineup(league.league.rosterSlots, roster, leaguePoints, canMove)
+  const moves = analysis ? analysis.rows.filter(row => row.to && canStart(row.to)
+    && row.from?.playerId !== row.to.playerId && row.toPoints != null && row.toPoints > (row.fromPoints ?? 0)) : []
+  const used = new Set(moves.map(row => row.to?.playerId))
+  const rostered = new Set(league.roster.map(row => row.playerId))
+  const freeAgents = league.playerPoolAvailable === true ? league.freeAgents.filter(agent =>
+    /^(FREEAGENT|FREE_AGENT)$/i.test(agent.status) && agent.playerId && !rostered.has(agent.playerId)
+    && agent.projectedPoints != null && Number.isFinite(agent.projectedPoints))
+    .sort((a, b) => b.projectedPoints! - a.projectedPoints!) : []
+  const pickups = analysis ? analysis.rows.flatMap(row => {
+    if (row.from && (!canMove(row.from) || row.fromPoints == null)) return []
+    const agent = freeAgents.find(candidate => {
+      if (used.has(candidate.playerId) || candidate.projectedPoints! <= Math.max(row.fromPoints ?? 0, row.toPoints ?? 0)) return false
+      const candidateRow: LeagueRosterRow = { ...candidate, teamId: '', team: '', slotId: '', slot: 'BE' }
+      return canStart(candidateRow) && eligible(candidateRow, row.slot)
+    })
+    if (!agent) return []
+    used.add(agent.playerId)
+    return [{ row, agent }]
+  }) : []
+  const espn = league.league.provider === 'espn' && /^\d+$/.test(league.league.id)
+  const params = new URLSearchParams({ leagueId: league.league.id, seasonId: String(season) })
+  const poolUrl = espn ? `https://fantasy.espn.com/football/players/add?${params}` : null
+  if (teamId != null) params.set('teamId', String(teamId))
+  const lineupUrl = espn && /^\d+$/.test(String(teamId)) ? `https://fantasy.espn.com/football/team?${params}` : null
+
+  return <section className="shiva-surface push-card" aria-label="Playoff Push">
+    <header><h2>Playoff Push</h2><small>Week {week}</small>
+      {!showAll && <button className="shiva-link" onClick={() => open('Playoff Push')}>All games ›</button>}</header>
+    <section aria-labelledby="push-lineup-heading">
+      <h3 id="push-lineup-heading">Maximize Lineup</h3>
+      {!current && <p className="shiva-note">{failed ? 'Kickoff times unavailable. Check back before making changes.' : 'Checking kickoff times…'}</p>}
+      {moves.length > 0 && <ul className="push-moves">{moves.map((row, index) =>
+        <li key={`${row.slot}-${index}`}><b>Start {row.to!.player} at {row.slot}</b>
+          <small>{row.from ? `Move ${row.from.player} out of ${row.slot} · ${row.fromPoints?.toFixed(1)} → ${row.toPoints?.toFixed(1)} projected`
+            : `Fill open slot · ${row.toPoints?.toFixed(1)} projected`}</small>
+          {row.from && Boolean(teamGames.get(proTeam(row.from))?.alerts.length) &&
+            <small>Also review {row.from.player}’s weather alert above.</small>}</li>)}</ul>}
+      {moves.length > 0 && lineupUrl && <a className="shiva-link" href={lineupUrl}>Open lineup in ESPN ↗</a>}
+      {pickups.length > 0 && <ul className="push-moves">{pickups.map(({ row, agent }) =>
+        <li key={agent.playerId}><b>Consider adding {agent.player} at {row.slot}</b>
+          <small>Free agent · {(row.toPoints ?? row.fromPoints ?? 0).toFixed(1)} → {agent.projectedPoints?.toFixed(1)} projected</small></li>)}</ul>}
+      {poolUrl && <a className="shiva-link" href={poolUrl}>ESPN player pool ↗</a>}
+    </section>
+    <section aria-labelledby="push-weather-heading">
+      <h3 id="push-weather-heading">Weather Alerts</h3>
+      {affected.length > 0 && <ul className="push-players">{affected.map(({ game, player }) =>
+        <li key={player.playerId}><b>{player.player}</b><small>{player.position || player.slot} · {proTeam(player)} · {player.slot}</small>
+          <button className="shiva-link push-weather-link" aria-label={`Forecast for ${player.player}: ${game.alerts.map(kind => weatherLabels[kind]).join(", ")}`}
+            aria-controls={`forecast-${game.id}`} onClick={() => {
+              setSelectedGame(game.id)
+              const details = document.getElementById(`forecast-${game.id}`)
+              if (details instanceof HTMLDetailsElement) details.open = true
+              details?.scrollIntoView({ block: 'nearest' })
+            }}><WeatherIcons kinds={game.alerts} /></button></li>)}</ul>}
+      {!current && <p className="shiva-note" role="status">{failed ? 'Weather is temporarily unavailable.' : 'Checking stadium forecasts…'}</p>}
+      {current && !affected.length && <p className="shiva-note">
+        {unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'}
+      </p>}
+      {failed && current && <p className="shiva-note">Refresh failed. Showing the last weather check.</p>}
+      {current && <p className="shiva-note">Checked {new Date(current.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
+      {(showAll ? games : relevantGames).map(game => game.hours.length
+        ? <GameForecast game={game} expanded={selectedGame === game.id} key={game.id} />
+        : <p className="shiva-note" key={game.id}>{game.name} · {game.venue} · {{
+          indoor: 'Indoors', pending: 'Forecast pending', final: 'Final', unavailable: 'Forecast unavailable',
+        }[game.status as 'indoor' | 'pending' | 'final' | 'unavailable']}</p>)}
+    </section>
+  </section>
+}
