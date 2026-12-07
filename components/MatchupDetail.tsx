@@ -1,12 +1,11 @@
+import { useRef, useState } from 'react'
 import type { LeagueRosterRow, LeagueState } from '../lib/types'
 import { espnTeam } from '../lib/espnPlayers'
 import { nflAbbreviation } from '../lib/game-weather'
-import { currentMatchup } from './MatchupScore'
+import { currentMatchups, formatPoints as points, matchupSides } from './MatchupScore'
 import type { RosterGame } from './TeamRoster'
 
 const reserve = new Set(['BE', 'BN', 'BENCH', 'IR', 'RES', 'TAXI'])
-const points = (value?: number | null) => typeof value === 'number' && Number.isFinite(value)
-  ? value.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'
 
 function PlayerCell({ row, game, open }: {
   row?: LeagueRosterRow
@@ -38,10 +37,12 @@ function PlayerCell({ row, game, open }: {
       {marker && <small className="matchup-drive-label">{marker === 'red-zone' ? 'Red zone' : 'On offense'}</small>}
     </span>
     <span className="matchup-player-points">
-      <strong aria-label={started ? 'Fantasy points scored' : 'Projected fantasy points'}>
-        {started ? points(row.scoredPoints) : projection}
+      <strong aria-label={started ? 'Fantasy points scored' : 'Game not started'}>
+        {started ? points(row.scoredPoints) : '—'}
       </strong>
-      <small>{started ? `${projection} proj` : projection !== '—' ? 'Proj' : ''}</small>
+      {projection !== '—' && <small aria-label="Pregame fantasy projection" title="Pregame projection">
+        {projection}{started ? ' pregame' : ''}
+      </small>}
     </span>
   </button>
 }
@@ -52,7 +53,13 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
   games: RosterGame[]
   onPlayerOpen: (row: LeagueRosterRow) => void
 }) {
-  const sides = league && teamId != null ? currentMatchup(league, teamId) : null
+  const [selectedIndex, setSelectedIndex] = useState<number>()
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const matches = league ? currentMatchups(league) : []
+  const ownMatchIndex = matches.findIndex(match => [match.homeTeamId, match.awayTeamId].some(id => String(id) === String(teamId)))
+  const index = Math.min(selectedIndex ?? Math.max(0, ownMatchIndex), matches.length - 1)
+  const selected = matches[index]
+  const sides = league && selected ? matchupSides(league, selected, teamId) : null
   if (!league || !sides) return <p className="empty-state">{league ? 'No matchup is scheduled for your team in this period.' : 'Connect a league to see your matchup.'}</p>
   const lineups = sides.map(side => league.roster.filter(row => String(row.teamId) === String(side.id) && !reserve.has(row.slot)))
   const slots = [...new Set([...league.league.rosterSlots, ...lineups.flatMap(rows => rows.map(row => row.slot))])]
@@ -63,7 +70,21 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
   const chance = left.projection == null || right.projection == null ? null
     : Math.round(100 / (1 + Math.exp(-(left.projection - right.projection) / 18)))
   const probabilityLabel = chance === null ? 'Win probability unavailable' : `Estimated win probability. ${left.name} ${chance}%. ${right.name} ${100 - chance}%.`
-  return <div className="shiva-matchup-detail matchup-live">
+  return <div className="shiva-matchup-detail matchup-live" onTouchStart={event => {
+    const touch = event.touches[0]
+    touchStart.current = matches.length > 1 && event.touches.length === 1
+      ? { x: touch.clientX, y: touch.clientY } : null
+  }} onTouchCancel={() => { touchStart.current = null }} onTouchEnd={event => {
+    const start = touchStart.current
+    touchStart.current = null
+    const touch = event.changedTouches[0]
+    if (!start || !touch) return
+    const x = touch.clientX - start.x
+    const y = touch.clientY - start.y
+    if (Math.abs(x) > 44 && Math.abs(x) > Math.abs(y) * 1.35) {
+      setSelectedIndex((index + (x < 0 ? 1 : -1) + matches.length) % matches.length)
+    }
+  }}>
     <section className="matchup-scoreboard" aria-label="Matchup score">
       <header><h2>Week {league.league.scoringPeriod ?? league.league.matchupPeriod}</h2>
         {lineups.some(rows => rows.some(row => playerGame(row)?.state === 'in')) && <span className="matchup-live-tag">Live</span>}
@@ -95,6 +116,14 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
         </div>}
       </div>
     </section>
+    {matches.length > 1 && <nav className="shiva-league-pagination matchup-pagination" aria-label="Matchups this week">
+      <div className="shiva-league-dots">{matches.map((match, position) => {
+        const [firstTeam, secondTeam] = matchupSides(league, match, teamId)
+        return <button type="button" key={`${match.homeTeamId}:${match.awayTeamId}`}
+          aria-label={`${firstTeam.name} vs ${secondTeam.name}`}
+          aria-current={position === index ? 'true' : undefined} onClick={() => setSelectedIndex(position)} />
+      })}</div>
+    </nav>}
     <section className="matchup-lineups" aria-label="Starting lineups">
       <header><h2>Starting Lineups</h2><small>Earned / projected</small></header>
       {slots.flatMap(slot => {

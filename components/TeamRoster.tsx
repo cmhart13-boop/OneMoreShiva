@@ -24,6 +24,7 @@ type Props = {
   onLeagueChange: (id: string) => void
   onTeamChange: (id: string) => void
   onPlayerOpen: (row: LeagueRosterRow) => void
+  showSelectors?: boolean
   onOpen?: (target: string) => void
 }
 
@@ -80,7 +81,7 @@ function slotLabel(slot: string) {
 
 export default function TeamRoster({
   league, roster, teamId, savedLeagues, activeSavedId, games, proTeams,
-  onLeagueChange, onTeamChange, onPlayerOpen, onOpen,
+  onLeagueChange, onTeamChange, onPlayerOpen, onOpen, showSelectors = true,
 }: Props) {
   const team = league.teams.find(item => String(item.id) === String(teamId))
   const record = team?.wins != null && team.losses != null
@@ -159,26 +160,26 @@ export default function TeamRoster({
   }
 
   return <div className="team-roster">
-    <section className="team-roster-summary" aria-label="Active league and team">
-      <div className="team-roster-select team-roster-team-select">
+    <section className="team-roster-summary" aria-label={showSelectors ? "Active league and team" : "Roster summary"}>
+      {showSelectors && <div className="team-roster-select team-roster-team-select">
         <select aria-label="Active team" value={team ? String(team.id) : ''} onChange={event => onTeamChange(event.target.value)}>
           {!team && <option value="" disabled>Choose a team</option>}
           {league.teams.map(item => <option key={item.id} value={String(item.id)}>{item.name}</option>)}
         </select>
-      </div>
+      </div>}
       {score && <div className="team-roster-score">
         <strong aria-label="Team score">{formatPoints(score.score)}</strong>
         {score.projection != null && <small aria-label="Team projection">{formatPoints(score.projection)} proj.</small>}
       </div>}
       <div className="team-roster-context">
-        <div className="team-roster-select team-roster-league-select">
+        {showSelectors && <div className="team-roster-select team-roster-league-select">
           <select aria-label="Active league" value={selectedLeague?.id || ''} onChange={event => onLeagueChange(event.target.value)}>
             {!selectedLeague && <option value="" disabled>{league.league.name}</option>}
             {leagues.map(item => <option key={item.id} value={item.id}>
               {item.nickname || item.league_name || item.league_data?.league.name || item.league_id}
             </option>)}
           </select>
-        </div>
+        </div>}
         {manager && <small title={manager}>{manager}</small>}
         {week != null && <span className="team-roster-week">Week {week}</span>}
       </div>

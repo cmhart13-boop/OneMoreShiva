@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { PlayerAvatar, PlayerDetailOverlay, type PlayerDetailData } from './PlayerMedia'
 import type { Evidence, LeagueState, NewsArticle, Player, SavedLeague } from '../lib/types'
+import { orderHomeLeagues } from '../lib/home-league-order'
 import { sortStandings } from '../lib/standings'
 import type { LiveLeagues } from '../lib/live-leagues'
 import { analyzeDraft } from '../lib/draft-grade'
@@ -21,6 +22,7 @@ type CoachViewProps = {
   currentPlayers?: Player[]
   playerError?: string
   playerWeek?: number | null
+  openingTeamLeague?: string
   openScreen?: (target: string) => void
 }
 
@@ -36,7 +38,7 @@ function teamLogoUrl(team: string) {
   return team ? `https://a.espncdn.com/i/teamlogos/nfl/500/${team.toLowerCase()}.png` : ''
 }
 
-export default function CoachView({ showTabs = true, activeTab, onTabChange, account, currentPlayers, playerError, playerWeek, openScreen }: CoachViewProps) {
+export default function CoachView({ showTabs = true, activeTab, onTabChange, account, currentPlayers, playerError, playerWeek, openScreen, openingTeamLeague }: CoachViewProps) {
   const [internalTab, setInternalTab] = useState<CoachTab>(activeTab || 'Overview')
   const tab = activeTab ?? internalTab
   const setTab = (next: CoachTab) => {
@@ -51,11 +53,24 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
   const [playerTeam, setPlayerTeam] = useState('')
   const [playerManager, setPlayerManager] = useState('')
   const [playerFilter, setPlayerFilter] = useState('ALL')
-  const [league, setLeague] = useState<LeagueState | null>(null)
-  const [teamId, setTeamId] = useState<string | number | null>(null)
+  const [activeLeague, setLeague] = useState<LeagueState | null>(null)
+  const [activeTeamId, setTeamId] = useState<string | number | null>(null)
   const [standaloneLeagues, setSavedLeagues] = useState<SavedLeague[]>([])
   const savedLeagues = account?.leagues ?? standaloneLeagues
-  const [activeSavedId, setActiveSavedId] = useState('')
+  const [globalSavedId, setActiveSavedId] = useState('')
+  const [browsedTeam, setBrowsedTeam] = useState<{ leagueId: string; teamId?: string }>()
+  const teamView = openingTeamLeague !== undefined
+  const connectedLeagues = teamView ? orderHomeLeagues(savedLeagues.filter(row => row.league_data)) : []
+  const teamLeague = connectedLeagues.find(row => row.id === (browsedTeam?.leagueId ?? openingTeamLeague))
+    ?? connectedLeagues.find(row => row.league_data?.teams.some(team => String(team.id) === String(row.team_id)))
+    ?? connectedLeagues[0]
+  const league = teamView ? teamLeague?.league_data ?? null : activeLeague
+  const activeSavedId = teamView ? teamLeague?.id ?? ''
+    : globalSavedId || savedLeagues.find(row => row.league_data?.league.id === league?.league.id)?.id || ''
+  const preferredTeamId = browsedTeam?.leagueId === teamLeague?.id ? browsedTeam?.teamId ?? teamLeague?.team_id : teamLeague?.team_id
+  const teamId = teamView
+    ? league?.teams.find(team => String(team.id) === String(preferredTeamId))?.id ?? league?.teams[0]?.id ?? null
+    : activeTeamId
   const [connectStatus, setConnectStatus] = useState('')
   const [playerA, setPlayerA] = useState('')
   const [playerB, setPlayerB] = useState('')
@@ -259,11 +274,19 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
   const switchLeague = (id: string) => {
     const saved = savedLeagues.find((item) => item.id === id)
     if (!saved?.league_data) return
+    if (teamView) {
+      setBrowsedTeam({ leagueId: id })
+      return
+    }
     setActiveSavedId(id)
     activateLeague(saved.league_data, saved.team_id, saved.id)
   }
 
   const switchTeam = async (nextId: string) => {
+    if (teamView) {
+      setBrowsedTeam({ leagueId: activeSavedId, teamId: nextId })
+      return
+    }
     const saved = savedLeagues.find((item) => item.id === activeSavedId) || savedLeagues.find((item) => item.league_data?.league.id === league?.league.id)
     const team = league?.teams.find((item) => String(item.id) === nextId)
     setTeamId(nextId)
@@ -323,7 +346,24 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
 
     {activeSaved?.syncError && <p className="shiva-note" role="status">Showing saved league data. {activeSaved.syncError}</p>}
     {account?.error && <p className="shiva-note" role="status">{account.error}</p>}
-    {league && tab !== 'Lineup' && <div className={`panel league-context${tab === 'Matchup' ? ' matchup-controls' : ''}`} aria-label="Active league and team"><label>League<select aria-label="Active league" value={activeSavedId || savedLeagues.find((item) => item.league_data?.league.id === league.league.id)?.id || ''} onChange={(event) => switchLeague(event.target.value)}><option value="">{league.league.name}</option>{savedLeagues.map((item) => <option key={item.id} value={item.id}>{item.nickname || item.league_name || item.league_data?.league.name || `League ${item.league_id}`}</option>)}</select></label><label>Team<select aria-label="Active team" value={teamId ?? ''} onChange={(event) => switchTeam(event.target.value)}>{league.teams.map((team) => <option value={String(team.id)} key={team.id}>{team.name}</option>)}</select></label></div>}
+    {league && (tab !== 'Lineup' || teamView) && <div
+      className={`panel league-context${(tab === 'Matchup' || teamView) ? ' matchup-controls' : ''}`}
+      aria-label="Active league and team">
+      <label>League
+        <select aria-label="Active league" value={activeSavedId} onChange={event => switchLeague(event.target.value)}>
+          {!activeSavedId && <option value="">{league.league.name}</option>}
+          {(teamView ? connectedLeagues : savedLeagues).map(item => <option key={item.id} value={item.id}>
+            {item.nickname || item.league_name || item.league_data?.league.name || `League ${item.league_id}`}
+          </option>)}
+        </select>
+      </label>
+      <label>Team
+        <select aria-label="Active team" value={teamId ?? ''} onChange={event => switchTeam(event.target.value)}>
+          {teamId == null && <option value="" disabled>Choose a team</option>}
+          {league.teams.map(team => <option value={String(team.id)} key={team.id}>{team.name}</option>)}
+        </select>
+      </label>
+    </div>}
 
     {tab === 'Overview' && <div className="coach-hero overview-connect-card">
       <h2>{league ? league.league.name : 'Connect a League'}</h2>
@@ -364,11 +404,11 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
 
     {tab === 'Waivers' && <><div className="section-heading"><div><h2>Waiver Wire</h2></div>{league?.playerPoolAvailable === false && <small>Showing last available player pool</small>}</div>{!league ? <div className="empty-state">Connect ESPN to rank your league’s actual free-agent pool.</div> : <div className="player-pool">{waiverRows.map(({ agent, player }, index) => <button type="button" className="pool-row waiver-photo-row clickable-player" key={agent.playerId || agent.player} onClick={() => openRanked(agent.player, { id:agent.playerId, espnId:agent.playerId, team:PRO_TEAM[agent.proTeamId || 0] || player?.team || '', injuryStatus:agent.injuryStatus, percentOwned:agent.percentOwned, percentStarted:agent.percentStarted, rank:player?.rank, posRank:player?.posRank, pos:player?.pos })}><div className="pool-rank">{index + 1}</div><PlayerAvatar playerId={agent.playerId} name={agent.player} /><span className={`pos-chip pos-${player?.pos || 'NA'}`}>{player?.pos || '—'}</span><div className="pool-name"><b>{agent.player}</b><small>{player ? `${player.team} · Shiva ${player.rank < 10000 ? `#${player.rank}` : '—'}` : 'ESPN free agent'}{agent.injuryStatus ? ` · ${agent.injuryStatus}` : ''}</small></div><div className="owned"><b>{num(agent.percentOwned,0,'%')}</b><span>Owned</span></div></button>)}</div>}</>}
 
-    {tab === 'Matchup' && <MatchupDetail league={league} teamId={teamId} games={games} onPlayerOpen={openRosterPlayer} />}
+    {tab === 'Matchup' && <MatchupDetail key={`${league?.league.id}:${league?.league.season}:${league?.league.matchupPeriod ?? league?.league.scoringPeriod}:${teamId}`} league={league} teamId={teamId} games={games} onPlayerOpen={openRosterPlayer} />}
 
     {tab === 'Lineup' && (league ? <TeamRoster league={league} roster={roster} teamId={teamId}
       savedLeagues={savedLeagues} activeSavedId={activeSavedId} games={games} proTeams={PRO_TEAM}
-      onLeagueChange={switchLeague} onTeamChange={switchTeam} onPlayerOpen={openRosterPlayer}
+      onLeagueChange={switchLeague} onTeamChange={switchTeam} onPlayerOpen={openRosterPlayer} showSelectors={!teamView}
       onOpen={openScreen} />
       : <div className="empty-state"><p>Add a league to see its roster.</p>
         <button type="button" className="primary-button" onClick={openAddLeague}>Add League</button></div>)}

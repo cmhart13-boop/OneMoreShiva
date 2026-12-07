@@ -25,8 +25,7 @@ export function useLiveLeagues() {
         ?? rows.find(row => row.provider === selection?.league.league.provider
           && row.league_id === selection.league.league.id && row.season === selection.league.league.season)
         ?? rows[0]
-      setLeagues(selected ? rows.map(row => row.id === selected.id && selection?.savedId === selected.id
-        ? { ...row, team_id: selection.teamId ?? row.team_id } : row) : rows)
+      setLeagues(rows)
       setActiveId(selected?.id ?? '')
       if (selected?.league_data) {
         const currentSelection = readActiveLeague()
@@ -114,7 +113,7 @@ export function useLiveLeagues() {
       setLeagues(rows => {
         const context = readActiveLeague()
         return rows.map(row => row.id === id && context
-          ? { ...row, team_id: context.teamId, league_data: context.league } : row)
+          ? { ...row, league_data: context.league } : row)
       })
     }
     reload()

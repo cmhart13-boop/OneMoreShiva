@@ -39,7 +39,7 @@ test('league refresh updates standings and the starting lineup from any tab', as
   await page.route('**/api/defense-matchups*', route => route.fulfill({json:{defenses:{}}}))
   await page.route('**/api/rankings*', route => route.fulfill({json:{players:[]}}))
   await page.goto('/')
-  await page.getByRole('button',{name:'View Matchup',exact:true}).click()
+  await page.getByRole('article', { name: 'My Teams' }).getByRole('button', { name: 'Matchup', exact: true }).click()
   const starters = page.getByRole('region', { name: 'Starting lineups' })
   const quarterbackRow = starters.locator('.shiva-match-row').filter({ hasText: 'Old Quarterback' })
   await expect(quarterbackRow.getByRole('button', {name:/Opponent Quarterback/})).toBeVisible()

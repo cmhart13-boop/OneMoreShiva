@@ -30,7 +30,8 @@ function MatchupCard({ selected, open, current = false }: {
       {sides ? <div className="shiva-home-matchup">
         <div className="shiva-home-score-grid">{sides.map(side => <div className="shiva-home-score" key={side.id}>
           <span className="shiva-home-team-emblem" aria-hidden="true">
-            {side.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('')}
+            {side.logo ? <img src={side.logo} alt="" referrerPolicy="no-referrer" />
+              : side.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('')}
           </span>
           <div><strong>{formatPoints(side.score)}</strong><small>{formatPoints(side.projection)}</small></div>
         </div>)}</div>
@@ -81,7 +82,6 @@ export default function TeamCarousel({ leagues, selected, open, select }: {
   useEffect(() => () => window.clearTimeout(timer.current), [])
   const index = Math.max(0, leagues.findIndex(league => league.id === selected?.id))
   const at = (offset: number) => leagues[(index + offset + leagues.length) % leagues.length]
-  const middle = Math.floor((leagues.length - 1) / 2)
 
   function move(offset: number, direction = Math.sign(offset)) {
     if (slide || !offset || leagues.length < 2) return
@@ -143,9 +143,8 @@ export default function TeamCarousel({ leagues, selected, open, select }: {
       </div>
     </div>
     {leagues.length > 0 && <nav className="shiva-league-pagination shiva-home-dots" aria-label="Team cards">
-      <div className="shiva-league-dots">{leagues.map((_, position) => {
-        const offset = position - middle
-        const row = at(offset)
+      <div className="shiva-league-dots">{leagues.map((row, position) => {
+        const offset = position - index
         return <button type="button" key={row.id}
           aria-label={`Select ${row.league_data?.league.name || row.league_name || row.nickname || 'league'}`}
           aria-current={offset === 0 ? 'true' : undefined} onClick={() => move(offset)} />

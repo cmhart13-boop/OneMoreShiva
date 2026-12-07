@@ -26,18 +26,21 @@ test('updates actual points and possession while the matchup stays open', async 
   const league: LeagueState = {
     league: { id: '123', season: 2026, name: 'Sunday League', provider: 'espn', scoringPeriod: 13,
       matchupPeriod: 13, rosterSlots: ['QB', 'WR'], scoringSettings: {} },
-    teams: [1, 2].map(id => ({ id, name: `Team ${id}`, owners: [], wins: 7, losses: 5 })),
+    teams: [1, 2, 3, 4].map(id => ({ id, name: `Team ${id}`, owners: [], wins: 7, losses: 5 })),
     roster: [
       [1, 'Live QB', 'QB', 'DET', 21, 13.24],
       [2, 'Final QB', 'QB', 'KC', 16, 15.46],
       [1, 'Waiting WR', 'WR', 'DAL', 13, 0],
       [2, 'Live WR', 'WR', 'ATL', 11, 4.5],
+      [3, 'Third Team QB', 'QB', 'DET', 18, 7],
+      [4, 'Fourth Team QB', 'QB', 'DET', 21, 9],
     ].map(([teamId, player, slot, proTeam, projectedPoints, scoredPoints], index) => ({
       teamId: Number(teamId), team: `Team ${teamId}`, player: String(player), playerId: String(index + 1),
       slot: String(slot), slotId: String(slot), proTeam: String(proTeam), proTeamId: null,
       injuryStatus: '', percentStarted: null, percentOwned: null, projectedPoints: Number(projectedPoints), scoredPoints: Number(scoredPoints),
     })),
-    matchups: [{ period: 13, homeTeamId: 1, awayTeamId: 2, homeScore: 13.24, awayScore: 19.96, homeProjected: 100, awayProjected: 110 }],
+    matchups: [{ period: 13, homeTeamId: 1, awayTeamId: 2, homeScore: 13.24, awayScore: 19.96, homeProjected: 100, awayProjected: 110 },
+      { period: 13, homeTeamId: 3, awayTeamId: 4, homeScore: 7, awayScore: 9, homeProjected: 90, awayProjected: 92 }],
     freeAgents: [],
   }
   let updated = false
@@ -62,7 +65,11 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(rows.getByRole('button', { name: /Live QB/ })).toHaveAttribute('data-drive', 'red-zone')
   await expect(rows.getByRole('button', { name: /Live QB/ })).toContainText('13.24')
   await expect(rows.getByRole('button', { name: /Final QB/ })).toContainText('15.46')
-  await expect(rows.getByRole('button', { name: /Waiting WR/ })).toContainText('13.0')
+  const waiting = rows.getByRole('button', { name: /Waiting WR/ })
+  await expect(waiting.locator('[aria-label="Game not started"]')).toHaveText('—')
+  await expect(waiting.locator('[aria-label="Pregame fantasy projection"]')).toHaveText('13.0')
+  await expect(rows.getByRole('button', { name: /Live QB/ })
+    .locator('[aria-label="Pregame fantasy projection"]')).toHaveText('21.0 pregame')
   await expect(score).toContainText('19.96')
   await expect(score).toContainText('Win probability')
 
@@ -74,4 +81,29 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(rows.getByRole('button', { name: /Live QB/ })).not.toHaveAttribute('data-drive', 'red-zone')
   await expect(rows.getByRole('button', { name: /Live QB/ })).toContainText('19.24')
   await expect(score).toContainText('19.24')
+
+  const matchup = page.locator('.matchup-live')
+  const swipe = async (from: number, to: number) => {
+    await matchup.evaluate((target, [startX, endX]) => {
+      const touch = (clientX: number) => new Touch({ identifier: 1, target, clientX, clientY: 200 })
+      target.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(startX)] }))
+      target.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [touch(endX)] }))
+    }, [from, to])
+  }
+  const dots = page.getByRole('navigation', { name: 'Matchups this week' })
+  await expect(dots.getByRole('button')).toHaveCount(2)
+  await swipe(250, 100)
+  await expect(dots.getByRole('button', { name: 'Team 3 vs Team 4' })).toHaveAttribute('aria-current', 'true')
+  await expect(rows.getByRole('button', { name: /Third Team QB/ })).toBeVisible()
+  await expect(score).toContainText('9.0')
+  await expect(page.getByRole('combobox', { name: 'Active team' })).toHaveValue('1')
+  await swipe(100, 250)
+  await expect(rows.getByRole('button', { name: /Live QB/ })).toBeVisible()
+
+  const primaryNav = page.getByRole('navigation', { name: 'Primary navigation' })
+  await primaryNav.getByRole('button', { name: 'My Team' }).click()
+  await page.getByRole('combobox', { name: 'Active team' }).selectOption('4')
+  await expect(page.getByRole('region', { name: 'Starting roster' })).toContainText('Fourth Team QB')
+  await primaryNav.getByRole('button', { name: 'My Team' }).click()
+  await expect(page.getByRole('combobox', { name: 'Active team' })).toHaveValue('1')
 })

@@ -118,5 +118,9 @@
 .matchup-player-tile small { display: block; color: #b4bdcb; font-size: .6rem; line-height: 1.22; }
 .matchup-player-info > small { margin-top: 2px; }
 .matchup-player-points { text-align: right; white-space: nowrap; }
-.matchup-player-points strong { display: block; font-size: .79rem; }
+.matchup-player-points strong { display: block; color: #f5f8ff; font-size: .84rem; }
+.matchup-player-points small { color: #a1adbe; font-size: .6rem; }
 .matchup-vacancy { display: grid; place-items: center; font-size: .65rem; color: #abb3be; }
+
+.matchup-live { touch-action: pan-y pinch-zoom; }
+.matchup-pagination { justify-content: center; margin-block: 4px; }
