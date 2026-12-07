@@ -96,9 +96,12 @@ test('updates actual points and possession while the matchup stays open', async 
   const matchup = page.locator('.matchup-live')
   const swipe = async (from: number, to: number) => {
     await matchup.evaluate((target, [startX, endX]) => {
-      const touch = (clientX: number) => new Touch({ identifier: 1, target, clientX, clientY: 200 })
-      target.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(startX)] }))
-      target.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [touch(endX)] }))
+      const start = new Event('touchstart', { bubbles: true })
+      Object.defineProperty(start, 'touches', { value: [{ clientX: startX, clientY: 200 }] })
+      target.dispatchEvent(start)
+      const end = new Event('touchend', { bubbles: true })
+      Object.defineProperty(end, 'changedTouches', { value: [{ clientX: endX, clientY: 200 }] })
+      target.dispatchEvent(end)
     }, [from, to])
   }
   const dots = page.getByRole('navigation', { name: 'Matchups this week' })
