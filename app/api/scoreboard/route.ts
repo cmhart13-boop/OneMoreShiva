@@ -12,7 +12,8 @@ export async function GET(request: NextRequest) {
     const games = (data.events || []).map((event: any) => {
       const competition = event.competitions?.[0] || {}
       const competitors = competition.competitors || []
-      const statusType = event.status?.type || competition.status?.type || {}
+      const status = event.status || competition.status || {}
+      const statusType = status.type || {}
       const possessionId = competition.situation?.possession
       const offense = statusType.state === 'in' && !/halftime|delay|suspend/i.test(String(statusType.name))
         && possessionId != null
@@ -25,6 +26,8 @@ export async function GET(request: NextRequest) {
         status: String(statusType.shortDetail || statusType.description || statusType.name || ''),
         detail: String(statusType.detail || ''),
         state: String(statusType.state || ''),
+        period: typeof status.period === 'number' ? status.period : null,
+        clockSeconds: typeof status.clock === 'number' ? status.clock : null,
         possession: offense?.team?.abbreviation ?? null,
         redZone: Boolean(offense && competition.situation?.isRedZone === true),
         completed: Boolean(statusType.completed),

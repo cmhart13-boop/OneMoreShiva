@@ -8,6 +8,8 @@ export type RosterGame = {
   status?: string
   state?: string
   completed?: boolean
+  period?: number | null
+  clockSeconds?: number | null
   possession?: string | null
   redZone?: boolean
   teams?: Array<{ abbreviation: string; homeAway: string; logo?: string; score?: string }>

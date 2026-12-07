@@ -12,6 +12,7 @@ export type Player = {
   espnRank?: number | null
   remainingPoints?: number | null
   projectedPoints?: number | null
+  scoredPoints?: number | null
   percentOwned?: number | null
   percentStarted?: number | null
   injuryStatus?: string

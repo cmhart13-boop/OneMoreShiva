@@ -392,3 +392,21 @@ body .account-overlay :is(input,select,.account-modal) { background-color:#191a1
 }
 
 .shiva-home-team-emblem img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+
+.shiva-app .shiva-top-performers { grid-column: 1 / -1; min-width: 0; padding: 12px; }
+.shiva-top-performers > header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.shiva-top-performers h2 { margin: 0; font-size: 1rem; }
+.shiva-top-performers small { color: #a6afbe; font-size: .7rem; }
+.shiva-top-performers ol {
+  display: flex; gap: 8px; margin: 10px 0; padding: 0 0 5px; list-style: none;
+  overflow-x: auto; scroll-snap-type: x proximity;
+}
+.shiva-top-performers li {
+  flex: 0 0 116px; display: grid; justify-items: start; gap: 4px; padding: 8px;
+  background: #202735; border-radius: 9px; scroll-snap-align: start;
+}
+.shiva-top-performers li :is(.player-avatar, .player-silhouette) { width: 48px; height: 48px; }
+.shiva-top-performers li b { font-size: .78rem; line-height: 1.2; }
+.shiva-top-performers li strong { font-size: 1.05rem; color: #b5d1ff; font-variant-numeric: tabular-nums; }
+.shiva-top-performers li strong span { font-size: .65rem; font-weight: 500; }
+.shiva-top-performers > button { min-height: 44px; }

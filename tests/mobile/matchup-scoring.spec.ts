@@ -49,16 +49,25 @@ test('updates actual points and possession while the matchup stays open', async 
     id: 'saved', league_id: '123', provider: 'espn', season: 2026, team_id: 1, league_data: league,
   }] } }))
   await page.route('**/api/scoreboard*', route => route.fulfill({ json: { games: [
-    { state: 'in', status: '5:02 3rd', possession: updated ? 'ATL' : 'DET', redZone: !updated,
+    { state: 'in', status: updated ? '1:00 4th' : '5:02 3rd', period: updated ? 4 : 3, clockSeconds: updated ? 60 : 302, possession: updated ? 'ATL' : 'DET', redZone: !updated,
       teams: [{ abbreviation: 'DET', homeAway: 'away', score: '21' }, { abbreviation: 'ATL', homeAway: 'home', score: '10' }] },
     { state: 'post', status: 'Final', completed: true, teams: [{ abbreviation: 'KC', homeAway: 'away' }] },
     { state: 'pre', status: 'Monday', teams: [{ abbreviation: 'DAL', homeAway: 'away' }] },
   ] } }))
-  for (const path of ['rankings', 'news', 'game-weather', 'defense-matchups']) {
+  await page.route('**/api/rankings*', route => route.fulfill({ json: { week: 13, players: [
+    { id: 'leader', name: 'Actual Leader', pos: 'WR', scoredPoints: 32.5, projectedPoints: 3 },
+    { id: 'runner-up', name: 'Actual Runner Up', pos: 'QB', scoredPoints: 16, projectedPoints: 30 },
+    { id: 'projection', name: 'Future Player', pos: 'RB', projectedPoints: 70 },
+  ] } }))
+  for (const path of ['news', 'game-weather', 'defense-matchups']) {
     await page.route(`**/api/${path}*`, route => route.fulfill({ json: { games: [], players: [], articles: [] } }))
   }
   await page.goto('/')
   await page.clock.fastForward(3000)
+  const performers = page.getByRole('region', { name: 'Top Performers' })
+  await expect(performers.getByRole('listitem')).toHaveCount(2)
+  await expect(performers.getByRole('listitem').first()).toContainText('Actual Leader')
+  await expect(performers.getByRole('listitem').first()).toContainText('32.5')
   await page.getByRole('article', { name: 'My Teams' }).getByRole('button', { name: 'Matchup' }).click()
   const rows = page.getByRole('region', { name: 'Starting lineups' })
   const score = page.getByRole('region', { name: 'Matchup score' })
@@ -69,7 +78,7 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(waiting.locator('[aria-label="Game not started"]')).toHaveText('—')
   await expect(waiting.locator('[aria-label="Pregame fantasy projection"]')).toHaveText('13.0')
   await expect(rows.getByRole('button', { name: /Live QB/ })
-    .locator('[aria-label="Pregame fantasy projection"]')).toHaveText('21.0 pregame')
+    .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('20.25 est.')
   await expect(score).toContainText('19.96')
   await expect(score).toContainText('Win probability')
 
@@ -81,6 +90,8 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(rows.getByRole('button', { name: /Live QB/ })).not.toHaveAttribute('data-drive', 'red-zone')
   await expect(rows.getByRole('button', { name: /Live QB/ })).toContainText('19.24')
   await expect(score).toContainText('19.24')
+  await expect(rows.getByRole('button', { name: /Live QB/ })
+    .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('19.59 est.')
 
   const matchup = page.locator('.matchup-live')
   const swipe = async (from: number, to: number) => {

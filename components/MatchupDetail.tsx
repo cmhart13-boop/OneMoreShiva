@@ -25,7 +25,14 @@ function PlayerCell({ row, game, open }: {
     : undefined
   const matchup = opponent ? `${myTeam?.homeAway === 'away' ? '@' : 'vs '}${opponent.abbreviation}` : team
   const gameScore = started && myTeam?.score && opponent?.score ? `${myTeam.score}–${opponent.score}` : ''
-  const projection = points(row.projectedPoints)
+  const remaining = live && game.period != null && game.period >= 1 && game.period <= 4
+    && game.clockSeconds != null && Number.isFinite(game.clockSeconds)
+    ? ((4 - game.period) * 900 + Math.max(0, Math.min(900, game.clockSeconds))) / 3600 : null
+  // ESPN supplies the team's live projection but only pregame projections for individual players.
+  const estimate = remaining != null && row.scoredPoints != null && row.projectedPoints != null
+    ? row.scoredPoints + row.projectedPoints * remaining : null
+  const projection = points(estimate ?? row.projectedPoints)
+  const projectionLabel = estimate == null ? 'Pregame fantasy projection' : 'Estimated live fantasy projection'
 
   return <button type="button" className="matchup-player-tile" data-drive={marker} onClick={() => open(row)}>
     <span className="matchup-player-info">
@@ -40,8 +47,8 @@ function PlayerCell({ row, game, open }: {
       <strong aria-label={started ? 'Fantasy points scored' : 'Game not started'}>
         {started ? points(row.scoredPoints) : '—'}
       </strong>
-      {projection !== '—' && <small aria-label="Pregame fantasy projection" title="Pregame projection">
-        {projection}{started ? ' pregame' : ''}
+      {projection !== '—' && <small aria-label={projectionLabel} title={projectionLabel}>
+        {projection}{estimate != null ? ' est.' : started ? ' pregame' : ''}
       </small>}
     </span>
   </button>
