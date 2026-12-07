@@ -136,7 +136,7 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(page.getByRole('combobox', { name: 'Active team' })).toHaveValue('1')
   const roster = page.getByRole('region', { name: 'Starting roster' })
   await expect(page.getByLabel('Team score')).toHaveText('19.24')
-  await expect(roster.getByText('Points scored')).toBeVisible()
+  await expect(roster.locator('header span')).toHaveText('Points scored')
   await expect(roster.getByRole('button', { name: 'View Live QB' }).locator('.team-roster-points')).toHaveText('19.24')
   await expect(roster.getByRole('button', { name: 'View Waiting WR' }).locator('.team-roster-points')).toHaveText('—')
 })
