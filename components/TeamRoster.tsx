@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type { LeagueRosterRow, LeagueState, SavedLeague } from '../lib/types'
 import { currentMatchup, formatPoints } from './MatchupScore'
 import { PlayerAvatar } from './PlayerMedia'
+import { nflAbbreviation } from '../lib/game-weather'
 
 export type RosterGame = {
   date?: string
@@ -62,10 +63,9 @@ function lineupRows(roster: LeagueRosterRow[], { provider, rosterSlots }: League
   })
 }
 
-function matchupLabel(games: RosterGame[], nflTeam?: string) {
+function matchupLabel(game: RosterGame | undefined, nflTeam: string) {
   if (!nflTeam) return ''
-  const game = games.find(item => item.teams?.some(team => team.abbreviation === nflTeam))
-  const opponent = game?.teams?.find(team => team.abbreviation && team.abbreviation !== nflTeam)
+  const opponent = game?.teams?.find(team => team.abbreviation && nflAbbreviation(team.abbreviation) !== nflTeam)
   if (!opponent) return ''
   const kickoff = game?.date ? Date.parse(game.date) : NaN
   const time = Number.isFinite(kickoff) ? kickoffFormat.format(kickoff).replace(',', '') : ''
@@ -90,6 +90,9 @@ export default function TeamRoster({
     ? `${team.wins}-${team.losses}${team.ties ? `-${team.ties}` : ''}` : ''
   const manager = [team?.owners.join(', '), record].filter(Boolean).join(' · ')
   const score = team ? currentMatchup(league, team.id)?.[0] : undefined
+  const hasScoring = games.some(game => game.state === 'in' || game.state === 'post' || game.completed)
+    || Boolean(score?.score) || roster.some(row => Boolean(row.scoredPoints))
+  const pointsHeading = hasScoring ? 'Points scored' : 'Projected'
   const leagues = savedLeagues.filter(item => item.league_data)
   const selectedLeague = leagues.find(item => item.id === activeSavedId)
     ?? leagues.find(item => item.league_data?.league.id === league.league.id
@@ -136,8 +139,11 @@ export default function TeamRoster({
       {badge}<span>Open slot</span>
     </div>
 
-    const nflTeam = row.proTeam || proTeams[row.proTeamId || 0]
-    const matchup = matchupLabel(games, nflTeam)
+    const nflTeam = nflAbbreviation(row.proTeam || proTeams[row.proTeamId || 0] || '')
+    const game = games.find(item => item.teams?.some(team => nflAbbreviation(team.abbreviation) === nflTeam))
+    const pending = game?.state === 'pre' && !row.scoredPoints
+    const matchup = game?.state === 'in' || game?.state === 'post' || game?.completed
+      ? game.status ?? '' : matchupLabel(game, nflTeam)
     const usage = [
       typeof row.percentOwned === 'number' ? `${Math.round(row.percentOwned)}% rostered` : '',
       typeof row.percentStarted === 'number' ? `${Math.round(row.percentStarted)}% started` : '',
@@ -145,6 +151,8 @@ export default function TeamRoster({
     const injury = row.injuryStatus && row.injuryStatus !== 'ACTIVE' ? row.injuryStatus : ''
     const playerMeta = [nflTeam, row.position && slotLabel(row.position), injury].filter(Boolean).join(' · ')
     const details = [matchup, usage].filter(Boolean).join(' · ')
+
+    const points = hasScoring ? (pending ? null : row.scoredPoints) : row.projectedPoints
 
     return <button type="button" className="team-roster-row" key={key}
       aria-label={`View ${row.player}`} onClick={() => onPlayerOpen(row)}>
@@ -157,7 +165,7 @@ export default function TeamRoster({
         {playerMeta && <small className={injury ? 'team-roster-injury' : undefined}>{playerMeta}</small>}
         {details && <small title={details}>{details}</small>}
       </span>
-      <span className="team-roster-points">{formatPoints(row.projectedPoints)}</span>
+      <span className="team-roster-points">{formatPoints(points)}</span>
     </button>
   }
 
@@ -169,10 +177,10 @@ export default function TeamRoster({
           {league.teams.map(item => <option key={item.id} value={String(item.id)}>{item.name}</option>)}
         </select>
       </div>}
-      {score && <div className="team-roster-score">
-        <strong aria-label="Team score">{formatPoints(score.score)}</strong>
-        {score.projection != null && <small aria-label="Team projection">{formatPoints(score.projection)} proj.</small>}
-      </div>}
+      <div className="team-roster-score">
+        <small>{week == null ? 'Team total' : `Week ${week} total`}</small>
+        <strong aria-label="Team score">{formatPoints(score?.score)}</strong>
+      </div>
       <div className="team-roster-context">
         {showSelectors && <div className="team-roster-select team-roster-league-select">
           <select aria-label="Active league" value={selectedLeague?.id || ''} onChange={event => onLeagueChange(event.target.value)}>
@@ -183,16 +191,16 @@ export default function TeamRoster({
           </select>
         </div>}
         {manager && <small title={manager}>{manager}</small>}
-        {week != null && <span className="team-roster-week">Week {week}</span>}
+
       </div>
     </section>
     {team && <section className="team-roster-list" aria-label="Starting roster">
-      <header><h2>Starters</h2><span>Projected</span></header>
+      <header><h2>Starters</h2><span>{pointsHeading}</span></header>
       {starters.length ? <div className="team-roster-starters" ref={starterRows}>{starters.map(({ slot, key, player }) => renderRow(slot, key, player))}</div>
         : <p className="team-roster-message">No starters available.</p>}
     </section>}
     {reserves.length > 0 && <section className="team-roster-list" aria-label="Bench and injured reserve">
-      <header><h2>Bench &amp; IR</h2><span>Projected</span></header>
+      <header><h2>Bench &amp; IR</h2><span>{pointsHeading}</span></header>
       <div>{reserves.map(row => renderRow(row.slot, `${row.slot}-${row.playerId}`, row))}</div>
     </section>}
     {onOpen && <nav className="team-roster-actions" aria-label="Roster shortcuts">

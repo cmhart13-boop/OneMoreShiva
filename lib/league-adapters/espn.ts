@@ -31,24 +31,33 @@ export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeas
     }).filter(Boolean)
     const name = `${team.location || ''} ${team.nickname || ''}`.trim() || team.name || `Team ${id}`
     teams.push({ id, name, owners, logo: typeof team.logo === 'string' && team.logo.startsWith('https://') ? team.logo : undefined, wins:team.record?.overall?.wins ?? null, losses:team.record?.overall?.losses ?? null, ties:numberOrNull(team.record?.overall?.ties), pointsFor:numberOrNull(team.record?.overall?.pointsFor), standingRank:numberOrNull(team.rankCalculatedFinal || team.playoffSeed) })
-    const liveEntries = liveSides.get(id)?.rosterForCurrentScoringPeriod?.entries
-    const liveByPlayer = new Map<string, any>((Array.isArray(liveEntries) ? liveEntries : [])
-      .map(entry => [String(entry.playerPoolEntry?.player?.id), entry.playerPoolEntry]))
-    for (const entry of team.roster?.entries || []) {
-      const pool = entry.playerPoolEntry || {}
-      const player = pool.player || {}
+    const snap = liveSides.get(id)?.rosterForCurrentScoringPeriod?.entries
+    const liveEntries: any[] = Array.isArray(snap) ? snap : []
+    const teamEntries: any[] = team.roster?.entries || []
+    const entryId = (entry: any) => String(entry.playerPoolEntry?.player?.id ?? entry.playerId ?? '')
+    const currentByPlayer = new Map(teamEntries.map(entry => [entryId(entry), entry.playerPoolEntry]))
+    const liveByPlayer = new Map(liveEntries.map(entry => [entryId(entry), entry.playerPoolEntry]))
+    // The current scoring period's box score retains the starters who earned these points.
+    const hasLineup = liveEntries.length > 0 && liveEntries.every(entry =>
+      entryId(entry) && entry.lineupSlotId != null
+      && (entry.playerPoolEntry?.player?.fullName || currentByPlayer.get(entryId(entry))?.player?.fullName))
+    for (const entry of hasLineup ? liveEntries : teamEntries) {
+      const playerId = entryId(entry)
+      const live = liveByPlayer.get(playerId)
+      const current = currentByPlayer.get(playerId)
+      const pool = { ...live, ...current }
+      const player = { ...live?.player, ...current?.player }
       const slotId = Number(entry.lineupSlotId ?? 20)
       const position = espnPosition(player.defaultPositionId)
-      const live = liveByPlayer.get(String(player.id))
       const stats = [...(Array.isArray(live?.player?.stats) ? live.player.stats : []),
-        ...(Array.isArray(player.stats) ? player.stats : [])]
+        ...(Array.isArray(current?.player?.stats) ? current.player.stats : [])]
       const actual = stats.find((stat: any) =>
         Number(stat.statSourceId) === 0 && Number(stat.scoringPeriodId) === scoringPeriod
         && (stat.seasonId == null || Number(stat.seasonId) === season)
         && (stat.statSplitTypeId == null || Number(stat.statSplitTypeId) === 1))
-      if (!player.id || !player.fullName) continue
+      if (!playerId || !player.fullName) continue
       roster.push({
-        teamId:id, team:name, playerId:String(player.id || ''), player:String(player.fullName || ''),
+        teamId:id, team:name, playerId, player:String(player.fullName || ''),
         slotId, slot:SLOT[slotId] || String(slotId), proTeamId:player.proTeamId ?? null, proTeam:espnTeam(player.proTeamId), position,
         eligibleSlots:Array.from(new Set((player.eligibleSlots || []).map((value: unknown) => SLOT[Number(value)]).filter(Boolean))),
         injuryStatus:player.injuryStatus || '', percentOwned:pool.percentOwned ?? player.ownership?.percentOwned ?? null, percentStarted:pool.percentStarted ?? player.ownership?.percentStarted ?? null,

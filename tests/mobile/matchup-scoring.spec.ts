@@ -21,6 +21,20 @@ test('normalizes current ESPN scoring without using season totals', () => {
   expect(league.roster[1].scoredPoints).toBeNull()
 })
 
+test('uses the current ESPN scoring-period lineup when the team roster shows different starters', () => {
+  const rosterEntry = (id: number, fullName: string, lineupSlotId: number, appliedStatTotal?: number) => ({
+    lineupSlotId, playerPoolEntry: { appliedStatTotal, player: { id, fullName, defaultPositionId: 1 } },
+  })
+  const currentTeamEntries = [rosterEntry(1, 'Next Week QB', 0), rosterEntry(2, 'This Week QB', 20)]
+  const currentScoringEntries = [rosterEntry(1, 'Next Week QB', 20), rosterEntry(2, 'This Week QB', 0, 22.16)]
+  const raw = { seasonId: 2026, scoringPeriodId: 13, status: { currentMatchupPeriod: 13 },
+    teams: [{ id: 1, roster: { entries: currentTeamEntries } }] }
+  const schedule = [{ matchupPeriodId: 13, home: { teamId: 1, totalPointsLive: 22.16,
+    rosterForCurrentScoringPeriod: { entries: currentScoringEntries } } }]
+  const league = normalizeEspnLeague(raw, '123', 2026, [], schedule)
+  expect(league.roster.find(row => row.slot === 'QB')).toMatchObject({ player: 'This Week QB', scoredPoints: 22.16 })
+})
+
 test('updates actual points and possession while the matchup stays open', async ({ page }) => {
   await page.clock.install()
   const league: LeagueState = {
@@ -120,4 +134,9 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(page.getByRole('region', { name: 'Starting roster' })).toContainText('Fourth Team QB')
   await primaryNav.getByRole('button', { name: 'My Team' }).click()
   await expect(page.getByRole('combobox', { name: 'Active team' })).toHaveValue('1')
+  const roster = page.getByRole('region', { name: 'Starting roster' })
+  await expect(page.getByLabel('Team score')).toHaveText('19.24')
+  await expect(roster.getByText('Points scored')).toBeVisible()
+  await expect(roster.getByRole('button', { name: 'View Live QB' }).locator('.team-roster-points')).toHaveText('19.24')
+  await expect(roster.getByRole('button', { name: 'View Waiting WR' }).locator('.team-roster-points')).toHaveText('—')
 })

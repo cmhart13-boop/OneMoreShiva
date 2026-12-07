@@ -109,11 +109,12 @@
 .team-roster-score {
   display: flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 8px;
+  margin-block: 4px;
   font-variant-numeric: tabular-nums;
 }
 
-.team-roster-score strong { font-size: 14px; }
+.team-roster-score strong { font-size: 24px; line-height: 1; }
 .team-roster-score small { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
 .team-roster-context {
@@ -126,7 +127,6 @@
 }
 
 .team-roster-context > small { font-size: inherit; min-width: 0; }
-.team-roster-week { margin-inline-start: auto; white-space: nowrap; }
 
 .team-roster-league-select {
   flex: 0 1 auto;
