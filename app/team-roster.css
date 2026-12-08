@@ -417,3 +417,15 @@ body .account-overlay :is(input,select,.account-modal) { background-color:#191a1
   }
   .shiva-app .shiva-header .shiva-header-inner { height: 64px; }
 }
+
+.shiva-header-inner:has(.shiva-back) {
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr);
+}
+.shiva-header-inner:has(.shiva-back) .live-profile { justify-self: end; }
+.shiva-back, .player-page .player-page-close {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  background: transparent; color: white; border: 0; padding: 0;
+  font: 36px/1 system-ui; cursor: pointer;
+}
+.player-page .player-page-close { left: 8px; right: auto; }
