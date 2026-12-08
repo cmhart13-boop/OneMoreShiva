@@ -1,3 +1,4 @@
+import { compareStarterSlots, slotLabel } from '../lib/starter-order'
 import { useLayoutEffect, useRef } from 'react'
 import type { LeagueRosterRow, LeagueState, SavedLeague } from '../lib/types'
 import { currentMatchup, formatPoints } from './MatchupScore'
@@ -32,12 +33,11 @@ type Props = {
 }
 
 const reserveSlots = new Set(['BE', 'BN', 'IR'])
-const espnStarterOrder = ['QB', 'TQB', 'RB', 'WR', 'TE', 'RB/WR', 'WR/TE', 'FLEX', 'OP', 'D', 'K', 'P', 'HC']
 const kickoffFormat = new Intl.DateTimeFormat('en-US', {
   weekday: 'short', hour: 'numeric', minute: '2-digit',
 })
 
-function lineupRows(roster: LeagueRosterRow[], { provider, rosterSlots }: LeagueState['league']) {
+function lineupRows(roster: LeagueRosterRow[], { rosterSlots }: LeagueState['league']) {
   const playersBySlot = new Map<string, LeagueRosterRow[]>()
   for (const row of roster) {
     if (reserveSlots.has(row.slot)) continue
@@ -48,13 +48,7 @@ function lineupRows(roster: LeagueRosterRow[], { provider, rosterSlots }: League
 
   const configured = rosterSlots.filter(slot => !reserveSlots.has(slot))
   const slots = [...new Set([...configured, ...playersBySlot.keys()])]
-  if (provider === 'espn') {
-    const order = (slot: string) => {
-      const index = espnStarterOrder.indexOf(slotLabel(slot))
-      return index === -1 ? espnStarterOrder.length : index
-    }
-    slots.sort((a, b) => order(a) - order(b))
-  }
+  slots.sort(compareStarterSlots)
 
   return slots.flatMap(slot => {
     const players = playersBySlot.get(slot) ?? []
@@ -70,15 +64,6 @@ function matchupLabel(game: RosterGame | undefined, nflTeam: string) {
   const kickoff = game?.date ? Date.parse(game.date) : NaN
   const time = Number.isFinite(kickoff) ? kickoffFormat.format(kickoff).replace(',', '') : ''
   return [time, `${opponent.homeAway === 'home' ? '@' : 'vs'} ${opponent.abbreviation}`].filter(Boolean).join(' · ')
-}
-
-function slotLabel(slot: string) {
-  const label = slot.toUpperCase()
-  if (label === 'DST' || label === 'DEF' || label === 'D/ST') return 'D'
-  if (label === 'BN') return 'BE'
-  if (label === 'SUPER_FLEX' || label === 'SUPERFLEX') return 'SFLEX'
-  if (label === 'REC_FLEX' || label === 'WRRB_FLEX') return 'FLEX'
-  return label
 }
 
 export default function TeamRoster({

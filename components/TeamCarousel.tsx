@@ -57,7 +57,7 @@ function MatchupCard({ selected, open, current = false }: {
         <button type="button" onClick={() => open('Matchup')}>Matchup</button>
       </div>
       <small className="shiva-home-prob-note">
-        {probability === null ? 'Win probability unavailable' : 'Estimated win probability · synced projections'}
+        {probability === null ? 'Win probability unavailable' : 'Win Prob'}
         {selected?.syncError ? ' · Last saved data' : ''}
       </small>
     </> : <>

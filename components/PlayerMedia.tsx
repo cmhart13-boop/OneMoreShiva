@@ -81,7 +81,7 @@ export function PlayerDetailOverlay({ player, onClose }: { player: PlayerDetailD
 
   return <div className="player-page-backdrop" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="player-page" role="dialog" aria-modal="true" aria-label={`${player.name} player page`} onClick={(event) => event.stopPropagation()}>
-      <button ref={closeButton} className="player-page-close" type="button" aria-label="Close player page" onClick={onClose}><span aria-hidden="true">×</span><span>Back</span></button>
+      <button ref={closeButton} className="player-page-close" type="button" aria-label="Close player page" onClick={onClose}><span aria-hidden="true">‹</span></button>
       <div className="player-page-hero" style={{ '--team-color': teamColor } as React.CSSProperties}>
         <div className="player-page-copy">
           <h2>{player.name}</h2>
