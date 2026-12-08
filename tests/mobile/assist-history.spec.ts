@@ -66,7 +66,7 @@ test('Shiva Assist finds a single change that flips the matchup and History open
   await page.route('**/api/defense-matchups*', route => route.fulfill({json:{defenses:{}}}))
   await page.route('**/api/news*', route => route.fulfill({json:{articles:[]}}))
   await page.goto('/')
-  await page.getByRole('button',{name:/Shiva Assist/}).click()
+  await page.getByRole('navigation',{name:'Shiva features'}).getByRole('button',{name:'Shiva Assist',exact:true}).click()
   await expect(page.getByRole('heading',{name:'Projected matchup flip'})).toBeVisible()
   await expect(page.getByText('One move to take the projected lead')).toBeVisible()
   await expect(page.getByText('+7.0 pts · 33.0 projected')).toBeVisible()

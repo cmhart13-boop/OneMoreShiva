@@ -1,0 +1,82 @@
+.hist-shell,.push-preview { --ink:#f3f5f8; --muted:#a3b1c2; --edge:#323a44; --accent:#65adff; --gold:#efd193; color:var(--ink); min-width:0; }
+.hist-shell { width:100%; max-width:820px; margin:0 auto 2rem; background:#15181d; border:1px solid var(--edge); border-radius:16px; overflow:hidden; }
+.hist-tabs,.push-tabs { display:flex; align-items:stretch; overflow:auto; scrollbar-width:thin; overscroll-behavior-inline:contain; border-bottom:1px solid #343b43; }
+.hist-tabs button,.push-card .push-tabs button { position:relative; flex:1 0 auto; min-height:46px; padding:.5rem .8rem; border:0; border-radius:0; color:#a9b4c2; background:transparent; font:600 .9rem/1.25 inherit; font-family:inherit; font-size:.9rem; font-weight:650; }
+.hist-tabs button[aria-pressed=true],.push-card .push-tabs button[aria-pressed=true] { color:#fff; }
+.hist-tabs button[aria-pressed=true]::after,.push-tabs button[aria-pressed=true]::after { content:''; position:absolute; left:.75rem; right:.75rem; bottom:0; border-radius:3px 3px 0 0; height:3px; background:#55cca0; }
+.hist-content { padding:clamp(12px,3vw,24px); }
+.hist-content h2 { font-size:clamp(1.5rem,5vw,2rem); line-height:1.14; letter-spacing:-.035em; margin:1rem 0 .3rem; color:#fff; }
+.hist-content h3 { margin:0; font-size:1.1rem; color:#fff; }
+.hist-content p { margin:.5rem 0; line-height:1.45; }
+.hist-content .hist-meta { color:var(--muted); font-size:.84rem; line-height:1.45; }
+.hist-meta a,.hist-scroll button { color:var(--accent); }
+.hist-filter { display:flex; flex-direction:column; gap:5px; margin-bottom:.6rem; min-width:0; }
+.hist-filter span { font-size:.79rem; font-weight:650; color:var(--muted); }
+.hist-filter select { width:100%; min-height:42px; border:1px solid #414b57; border-radius:8px; background:#20262d; color:#fff; padding:0 .65rem; font-size:1rem; text-overflow:ellipsis; }
+.hist-filters { display:grid; grid-template-columns:minmax(70px,1fr) minmax(0,2fr); gap:.6rem; }
+.hist-card { margin:.8rem 0; padding:clamp(12px,3vw,19px); background:#20252b; border:1px solid var(--edge); border-radius:12px; }
+.hist-card>header { display:flex; justify-content:flex-start; align-items:center; gap:12px; text-align:left; }
+.hist-card>header h3 { font-size:1.16rem; letter-spacing:-.02em; }
+.hist-rank { min-width:2.25rem; text-align:center; color:#91a1b4; font-size:1.36rem; font-weight:750; font-variant-numeric:tabular-nums; }
+.hist-run:first-of-type { background:linear-gradient(115deg,#292a26 0%,#20252b 65%); border-color:#6e6146; }
+.hist-run:first-of-type .hist-rank { color:var(--gold); }
+.hist-years { font-size:.91rem; color:var(--muted); }
+.hist-trophies { display:flex; flex-wrap:wrap; gap:6px; margin:.65rem 0; }
+.hist-prize { width:clamp(60px,17vw,83px); text-align:center; }
+.hist-prize>div { position:relative; height:66px; display:grid; place-items:center; }
+.hist-prize img { height:100%; width:100%; object-fit:contain; mix-blend-mode:screen; }
+.hist-prize b { position:absolute; top:52%; left:50%; transform:translate(-50%,-50%); color:#fff0ce; background:#30291df5; box-shadow:0 0 0 1px #a58f60; border-radius:3px; font-size:.75rem; line-height:1.15; padding:1px 3px; font-variant-numeric:tabular-nums; }
+.hist-prize small { font-size:.75rem; color:#d6dce4; white-space:nowrap; }
+.hist-numbers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; border-block:1px solid var(--edge); padding:.65rem 0; margin:.85rem 0; }
+.hist-numbers dt { font-size:.78rem; color:var(--muted); }
+.hist-numbers dd { margin:.2rem 0 0; font-size:1.15rem; font-weight:750; font-variant-numeric:tabular-nums; }
+.hist-card p,.hist-method p { color:#d2d9e1; font-size:.91rem; }
+.hist-content summary { cursor:pointer; padding:10px 0; color:var(--accent); font-weight:650; font-size:.9rem; }
+.hist-method,.hist-draft { margin:.75rem 0; border-block:1px solid var(--edge); }
+.hist-draft summary small { display:block; color:var(--muted); margin:4px 0 0 1rem; font-weight:400; }
+.hist-line { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; padding:.5rem 0; font-size:.85rem; border-top:1px solid var(--edge); }
+.hist-line span { color:var(--muted); }
+.hist-scroll { overflow:auto; margin-top:.75rem; }
+.hist-scroll table { width:100%; border-collapse:collapse; background:#1a1e24; font-size:.92rem; }
+.hist-scroll :is(td,th) { padding:10px 6px; text-align:left; border:0; border-bottom:1px solid var(--edge); color:var(--ink); white-space:normal; }
+.hist-scroll thead th { color:var(--muted); font-size:.75rem; }
+.hist-scroll td:last-child,.hist-scroll thead th:last-child { text-align:right; }
+.hist-scroll td { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.hist-scroll small { display:block; margin-top:3px; color:var(--muted); font-size:.77rem; font-weight:450; }
+.hist-scroll button { background:transparent; padding:0; border:0; text-align:left; font:inherit; font-weight:650; }
+.hist-watch { border-left:3px solid #e6aa70; }
+.shiva-surface.push-preview { padding:0; overflow:hidden; }
+.push-card.push-preview>header { position:relative; display:flex; justify-content:center; padding:14px 12px 4px; margin:0; border:0; }
+.push-preview>header small { position:absolute; right:12px; color:var(--muted); font-size:.75rem; }
+.push-card .push-tabs { display:flex; margin:0; }
+.push-card .push-tabs button { flex:1 1 0; font-size:clamp(.75rem,3.6vw,.92rem); padding:.5rem .18rem; white-space:nowrap; }
+.push-preview .shiva-note { margin:1rem; }
+.push-weather-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:.85rem .4rem 0; }
+.push-weather-grid button { display:flex; flex-direction:column; align-items:center; gap:5px; padding:4px 3px; min-width:0; border:0; border-right:1px solid #343b43; border-radius:0; background:transparent; color:#fff; text-align:center; }
+.push-weather-grid button:last-child { border-right:0; }
+.push-weather-grid b { font-size:.91rem; line-height:1.2; text-wrap:balance; overflow-wrap:anywhere; }
+.push-weather-grid small,.push-assist span { color:#adbac8; font-size:.78rem; }
+.wx-symbols { display:inline-flex; align-items:center; justify-content:center; gap:2px; max-width:100%; }
+.wx-symbol { width:clamp(20px,5.7vw,28px); height:auto; flex:none; color:#67717d; opacity:.40; overflow:hidden; }
+.wx-on { opacity:1; color:#89c9ff; }
+.wx-wind.wx-on { color:#98dcce; }
+.wx-snow.wx-on { color:#d5e9ff; }
+.wx-on .wx-motion { animation:wx-fall 1.55s linear infinite; }
+.wx-wind.wx-on .wx-motion { animation:wx-blow 2.3s ease-in-out infinite; }
+.wx-snow.wx-on .wx-motion { animation-duration:2.7s; }
+@keyframes wx-fall { 0% {transform:translateY(-10px);opacity:0} 18%,78% {opacity:1} 100% {transform:translateY(12px);opacity:0} }
+@keyframes wx-blow { 0%,100% {transform:translateX(-3px);opacity:.72} 55% {transform:translateX(3px);opacity:1} }
+@media (prefers-reduced-motion:reduce) { .wx-on .wx-motion { animation:none; } }
+.push-card .push-more { display:block; margin:2px 8px 4px auto; padding:8px 10px; min-height:40px; border:0; border-radius:6px; background:transparent; color:#73b3ff; font-size:.88rem; font-weight:700; }
+.push-more span { padding-left:3px; }
+.push-card .push-dynasties { list-style:none; margin:.6rem .85rem .15rem; padding:0; }
+.push-dynasties li { display:grid; grid-template-columns:1.4rem minmax(0,1fr) auto; gap:5px; align-items:center; padding:.43rem 0; border-bottom:1px solid #323a44; }
+.push-dynasties span { color:#d8bd88; font-size:.85rem; font-weight:700; }
+.push-dynasties small { color:#aab7c5; font-variant-numeric:tabular-nums; }
+.push-card .push-assist { display:grid; gap:5px; width:100%; text-align:left; border:0; background:transparent; padding:1rem; color:#fff; }
+:where(.hist-shell,.push-preview) :is(button,summary,select):focus-visible { outline:2px solid #83c4ff; outline-offset:-2px; }
+.shiva-app .push-card.push-preview { display:block; padding:0; }
+.push-card .push-dynasties li small { grid-column:3; }
+.hist-trophies .hist-prize { flex:0 0 calc((100% - 18px)/4); max-width:82px; min-width:0; }
+.hist-prize .hist-trophy-mark { display:block; height:66px; width:55px; margin:auto; filter:none; }
+.hist-prize small { display:block; white-space:normal; line-height:1.25; margin-top:3px; }

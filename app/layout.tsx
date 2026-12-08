@@ -31,6 +31,7 @@ import './league-analyzer.css'
 import './shiva-app.css'
 import './shiva-home-flow.css'
 import './team-roster.css'
+import './history-records.css'
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {

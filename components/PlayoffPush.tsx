@@ -1,21 +1,16 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { nflAbbreviation, weatherLabels, type GameWeather, type WeatherKind } from '../lib/game-weather'
+import { useEffect, useMemo, useState } from 'react'
+import { nflAbbreviation, weatherLabels, type GameWeather } from '../lib/game-weather'
+import WeatherSymbols from './WeatherSymbols'
+import { useShivaHistory } from '../lib/use-shiva-history'
+import { dynastyRuns } from '../lib/history-records'
 import { espnTeam } from '../lib/espnPlayers'
 import { analyzeLineup, eligible } from '../lib/lineup-assist'
 import type { LeagueRosterRow, LeagueState } from '../lib/types'
 
 type Slate = { games: GameWeather[]; byeTeams: string[]; week: number; season: number; checkedAt: string }
-const icons: Record<WeatherKind, string> = { rain: '🌧️', snow: '❄️', wind: '🌬️', cold: '🌡' }
-
-function WeatherIcons({ kinds }: { kinds: WeatherKind[] }) {
-  return <span className="push-icons">
-    {kinds.map(kind => <span key={kind} className={`push-icon ${kind}`} role="img"
-      aria-label={weatherLabels[kind]} title={weatherLabels[kind]}><span aria-hidden="true">{icons[kind]}</span>{weatherLabels[kind]}</span>)}
-  </span>
-}
-
+const previewTabs=['Weather Impact','Shiva Assist','Dynasty Runs'] as const
 function timeAt(time: string, timeZone?: string) {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short' })
     .format(new Date(time))
@@ -23,7 +18,7 @@ function timeAt(time: string, timeZone?: string) {
 
 function GameForecast({ game, expanded }: { game: GameWeather; expanded: boolean }) {
   return <details className="push-forecast" id={`forecast-${game.id}`} open={expanded || undefined}>
-    <summary>{game.name} · {game.venue} <WeatherIcons kinds={game.alerts} /></summary>
+    <summary>{game.name} · {game.venue} <WeatherSymbols kinds={game.alerts} /></summary>
     {game.roof === 'retractable' && <p className="shiva-note">Outdoor forecast. Roof status is unconfirmed.</p>}
     <p className="shiva-note">Kickoff {timeAt(game.kickoff, game.timeZone)} · {game.source}
       {game.issuedAt ? ` · Issued ${timeAt(game.issuedAt, game.timeZone)}` : ''}</p>
@@ -46,17 +41,21 @@ function proTeam(player: LeagueRosterRow) {
 
 const invalidStatus = /^(OUT|INACTIVE|IR|SUSPENSION|SUSPENDED|DOUBTFUL|PUP)$/i
 
-export default function PlayoffPush({ league, teamId, showAll = false, open }: {
+export default function PlayoffPush({ league, teamId, showAll = false, initialGame, open }: {
   league?: LeagueState | null
   teamId?: string | number | null
+  initialGame?: string
   showAll?: boolean
   open: (target: string) => void
 }) {
+  const history=useShivaHistory()
+  const previewRuns=useMemo(()=>dynastyRuns('both',history).slice(0,3),[history])
   const season = league?.league.season
   const week = league?.league.scoringPeriod
   const [slate, setSlate] = useState<Slate | null>(null)
   const [failed, setFailed] = useState(false)
-  const [selectedGame, setSelectedGame] = useState<string | null>(null)
+  const [selectedGame, setSelectedGame] = useState<string | null>(initialGame??null)
+  const [tab,setTab]=useState<typeof previewTabs[number]>('Weather Impact')
   useEffect(() => {
     if (!week || !season || week < 13 || week > 17) return
     const controller = new AbortController()
@@ -84,23 +83,45 @@ export default function PlayoffPush({ league, teamId, showAll = false, open }: {
     }
   }, [week, season])
 
-  if (!league || !week || week < 13 || week > 17) {
-    return showAll ? <p className="shiva-note">Playoff Push uses your connected league’s roster in Weeks 13–17.</p> : null
-  }
-  const current = slate?.season === season && slate.week === week ? slate : null
+  const current = slate && slate.season === season && slate.week === week ? slate : null
   const games = current?.games ?? []
   const teamGames = new Map(games.flatMap(game => game.teams.map(team => [team, game] as const)))
-  const roster = league.roster.filter(row => String(row.teamId) === String(teamId))
+  const roster = league?.roster.filter(row => String(row.teamId) === String(teamId)) ?? []
   const affected = roster.flatMap(player => {
     const game = teamGames.get(proTeam(player))
     return game?.alerts.length ? [{ game, player }] : []
   })
-  const relevantGames = [...new Map(affected.map(({ game }) => [game.id, game])).values()]
+  const ordered=affected.filter(({game})=>game.state!=='post').sort((a,b)=>{
+    const starter=(row:LeagueRosterRow)=>!['BE','IR','BN','Bench'].includes(row.slot) && !invalidStatus.test(row.injuryStatus)
+    return Number(starter(b.player))-Number(starter(a.player)) || b.game.alerts.length-a.game.alerts.length
+      || (b.player.projectedPoints??0)-(a.player.projectedPoints??0) || a.player.player.localeCompare(b.player.player)
+  })
   const unresolved = roster.some(player => {
     const game = teamGames.get(proTeam(player))
     return game?.status === 'pending' || game?.status === 'unavailable'
   })
 
+  const inSeason=Boolean(league && week && week>=13 && week<=17)
+  useEffect(()=>{
+    if (!showAll || !initialGame || !current) return
+    const frame=requestAnimationFrame(()=>document.getElementById(`forecast-${initialGame}`)?.scrollIntoView({block:'center'}))
+    return ()=>cancelAnimationFrame(frame)
+  },[initialGame,showAll,current])
+  const weatherStatus=!inSeason ? 'Roster weather is available for connected teams in Weeks 13–17.'
+    : !current ? (failed?'Weather is temporarily unavailable.':'Checking stadium forecasts…')
+    : unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'
+  if (!showAll) return <section className="shiva-surface push-card push-preview" aria-label="Playoff Push">
+    <header><h2>Playoff Push</h2>{week&&<small>Week {week}</small>}</header>
+    <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+    {tab==='Weather Impact'&&<>{ordered.length?<div className="push-weather-grid">{ordered.slice(0,3).map(({game,player})=>
+      <button key={player.playerId} aria-label={`Forecast for ${player.player}: ${game.alerts.map(k=>weatherLabels[k]).join(', ')}`}
+        onClick={()=>open(`Weather Impact/${game.id}`)}><small>{player.position} · {proTeam(player)}</small><b>{player.player}</b>
+        <WeatherSymbols kinds={game.alerts}/>{game.alerts.includes('cold')&&<small>Freezing</small>}</button>)}</div>:<p className="shiva-note" role="status">{weatherStatus}</p>}
+      <button className="push-more" onClick={()=>open('Weather Impact')}>See more <span aria-hidden="true">›</span></button></>}
+    {tab==='Dynasty Runs'&&<><ol className="push-dynasties">{previewRuns.map((r,i)=><li key={r.manager+r.start}><span>{i+1}</span><b>{r.manager}</b><small>{r.start}–{r.end}</small></li>)}</ol><button className="push-more" onClick={()=>open('Shiva Dynasties')}>See more <span aria-hidden="true">›</span></button></>}
+    {tab==='Shiva Assist'&&<><button className="push-assist" onClick={()=>open('Shiva Assist')}><b>Maximize Lineup</b><span>Review your starters, bench and projected gains.</span></button><button className="push-more" onClick={()=>open('Shiva Assist')}>See more <span aria-hidden="true">›</span></button></>}
+  </section>
+  if (!league || !inSeason) return <p className="shiva-note">{weatherStatus}</p>
   const now = Date.now()
   const canMove = (row: LeagueRosterRow) => {
     const team = proTeam(row)
@@ -142,8 +163,31 @@ export default function PlayoffPush({ league, teamId, showAll = false, open }: {
   const lineupUrl = espn && /^\d+$/.test(String(teamId)) ? `https://fantasy.espn.com/football/team?${params}` : null
 
   return <section className="shiva-surface push-card" aria-label="Playoff Push">
-    <header><h2>Playoff Push</h2><small>Week {week}</small>
-      {!showAll && <button className="shiva-link" onClick={() => open('Playoff Push')}>All games ›</button>}</header>
+    <header><h2>Weather Impact</h2><small>Week {week}</small>
+    </header>
+    <section aria-labelledby="push-weather-heading">
+      <h3 id="push-weather-heading">Weather-impacted games</h3>
+      {affected.length > 0 && <ul className="push-players">{affected.map(({ game, player }) =>
+        <li key={player.playerId}><b>{player.player}</b><small>{player.position || player.slot} · {proTeam(player)} · {player.slot}</small>
+          <button className="shiva-link push-weather-link" aria-label={`Forecast for ${player.player}: ${game.alerts.map(kind => weatherLabels[kind]).join(", ")}`}
+            aria-controls={`forecast-${game.id}`} onClick={() => {
+              setSelectedGame(game.id)
+              const details = document.getElementById(`forecast-${game.id}`)
+              if (details instanceof HTMLDetailsElement) details.open = true
+              details?.scrollIntoView({ block: 'nearest' })
+            }}><WeatherSymbols kinds={game.alerts} /></button></li>)}</ul>}
+      {!current && <p className="shiva-note" role="status">{failed ? 'Weather is temporarily unavailable.' : 'Checking stadium forecasts…'}</p>}
+      {current && !affected.length && <p className="shiva-note">
+        {unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'}
+      </p>}
+      {failed && current && <p className="shiva-note">Refresh failed. Showing the last weather check.</p>}
+      {current && <p className="shiva-note">Checked {new Date(current.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
+      {games.map(game => game.hours.length
+        ? <GameForecast game={game} expanded={selectedGame === game.id} key={game.id} />
+        : <p className="shiva-note" key={game.id}>{game.name} · {game.venue} · {{
+          indoor: 'Indoors', pending: 'Forecast pending', final: 'Final', unavailable: 'Forecast unavailable',
+        }[game.status as 'indoor' | 'pending' | 'final' | 'unavailable']}</p>)}
+    </section>
     <section aria-labelledby="push-lineup-heading">
       <h3 id="push-lineup-heading">Maximize Lineup</h3>
       {!current && <p className="shiva-note">{failed ? 'Kickoff times unavailable. Check back before making changes.' : 'Checking kickoff times…'}</p>}
@@ -158,29 +202,6 @@ export default function PlayoffPush({ league, teamId, showAll = false, open }: {
         <li key={agent.playerId}><b>Consider adding {agent.player} at {row.slot}</b>
           <small>Free agent · {(row.toPoints ?? row.fromPoints ?? 0).toFixed(1)} → {agent.projectedPoints?.toFixed(1)} projected</small></li>)}</ul>}
       {poolUrl && <a className="shiva-link" href={poolUrl}>ESPN player pool ↗</a>}
-    </section>
-    <section aria-labelledby="push-weather-heading">
-      <h3 id="push-weather-heading">Weather Alerts</h3>
-      {affected.length > 0 && <ul className="push-players">{affected.map(({ game, player }) =>
-        <li key={player.playerId}><b>{player.player}</b><small>{player.position || player.slot} · {proTeam(player)} · {player.slot}</small>
-          <button className="shiva-link push-weather-link" aria-label={`Forecast for ${player.player}: ${game.alerts.map(kind => weatherLabels[kind]).join(", ")}`}
-            aria-controls={`forecast-${game.id}`} onClick={() => {
-              setSelectedGame(game.id)
-              const details = document.getElementById(`forecast-${game.id}`)
-              if (details instanceof HTMLDetailsElement) details.open = true
-              details?.scrollIntoView({ block: 'nearest' })
-            }}><WeatherIcons kinds={game.alerts} /></button></li>)}</ul>}
-      {!current && <p className="shiva-note" role="status">{failed ? 'Weather is temporarily unavailable.' : 'Checking stadium forecasts…'}</p>}
-      {current && !affected.length && <p className="shiva-note">
-        {unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'}
-      </p>}
-      {failed && current && <p className="shiva-note">Refresh failed. Showing the last weather check.</p>}
-      {current && <p className="shiva-note">Checked {new Date(current.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
-      {(showAll ? games : relevantGames).map(game => game.hours.length
-        ? <GameForecast game={game} expanded={selectedGame === game.id} key={game.id} />
-        : <p className="shiva-note" key={game.id}>{game.name} · {game.venue} · {{
-          indoor: 'Indoors', pending: 'Forecast pending', final: 'Final', unavailable: 'Forecast unavailable',
-        }[game.status as 'indoor' | 'pending' | 'final' | 'unavailable']}</p>)}
     </section>
   </section>
 }

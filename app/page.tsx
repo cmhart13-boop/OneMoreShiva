@@ -15,7 +15,7 @@ import ScoresView from '../components/ScoresView'
 import TradeNavigator from '../components/TradeNavigator'
 import LineupAssist from '../components/LineupAssist'
 import PlayoffPush from '../components/PlayoffPush'
-import LeagueHistory from '../components/LeagueHistory'
+import ShivaHistory from '../components/ShivaHistory'
 import { ACTIVE_LEAGUE_KEY, ACTIVE_TEAM_KEY, activateLeague } from '../lib/league-client'
 import { useLiveLeagues, type LiveLeagues } from '../lib/live-leagues'
 import { useLivePlayers } from '../lib/live-players'
@@ -100,6 +100,9 @@ function ShivaLogo() {
 
 export default function ShivaApp() {
   const [screen, setScreen] = useState('Home')
+  useEffect(()=>{
+    if (window.location.hash==='#dynasties') setScreen('Shiva Dynasties')
+  },[])
   const [leagueSection, setLeagueSection] = useState<CoachTab>('League')
   const [teamSection, setTeamSection] = useState<CoachTab>('Lineup')
   const [openingTeamLeague, setOpeningTeamLeague] = useState('')
@@ -155,12 +158,18 @@ export default function ShivaApp() {
       setTeamSection(target)
     }
     if (target === 'Players' || target === 'Player Watch') setPlayerSection(target)
+    if(target==='Shiva Dynasties' || window.location.hash==='#dynasties') {
+      const address=new URL(window.location.href)
+      address.hash=target==='Shiva Dynasties'?'dynasties':''
+      window.history.replaceState(window.history.state,'',address)
+    }
     setScreen(target)
     requestAnimationFrame(() => window.scrollTo({ top: scroll, behavior: 'instant' }))
   }
 
   const inLeague = screen === 'League' || screen === 'Draft Grade'
-  const inHistory = screen === 'League History'
+  const inHistory = screen === 'League History' || screen === 'Shiva Dynasties'
+  const inWeather = screen === 'Weather Impact' || screen.startsWith('Weather Impact/')
   const inTeam = screen === 'Lineup' || screen === 'Matchup'
   const inPlayers = screen === 'Players' || screen === 'Player Watch'
   const navTarget = inLeague || inHistory ? 'League' : inTeam ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
@@ -172,7 +181,7 @@ export default function ShivaApp() {
           {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
             <ShivaLogo />
           </button>}
-          {screen !== 'Home' && !inTeam && <strong>{screen}</strong>}
+          {screen !== 'Home' && !inTeam && <strong>{inWeather?'Weather Impact':inHistory?'League History':screen}</strong>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
           <div className="live-profile"><AuthButton /></div>
         </div>
@@ -208,9 +217,9 @@ export default function ShivaApp() {
           <CoachView key={inTeam ? `my-team-${teamVisit}` : 'league-coach'} {...coachProps} homeMatchup={homeMatchup ? period : undefined} teamHeader={inTeam ? teamHeader : null} openingTeamLeague={inTeam ? openingTeamLeague : undefined} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
             onTabChange={open} />
         </div>}
-        {screen === 'Playoff Push' && <div className="og-inner-page shiva-page">
+        {(screen === 'Playoff Push' || inWeather) && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
-          <PlayoffPush key={active?.id} league={league} teamId={active?.team_id ?? league?.teams[0]?.id} open={open} showAll />
+          <PlayoffPush key={active?.id} league={league} teamId={active?.team_id ?? league?.teams[0]?.id} open={open} initialGame={screen.split('/')[1]} showAll />
         </div>}
         {screen === 'Shiva Assist' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
@@ -219,7 +228,7 @@ export default function ShivaApp() {
         </div>}
         {inHistory && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
-          <LeagueHistory key={active?.id} saved={active} />
+          <ShivaHistory key={screen+(active?.id??'')} saved={active} initialDynasties={screen==='Shiva Dynasties'}/>
         </div>}
         {screen === 'Trade Analyzer' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
