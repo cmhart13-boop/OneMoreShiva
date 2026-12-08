@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test'
 import type { GameWeather } from '../../lib/game-weather'
 import type { LeagueRosterRow, LeagueState } from '../../lib/types'
 
-test('Home shows each affected player and only actionable lineup moves', async ({ page }) => {
+test('Home shows each affected player and only actionable lineup moves', async ({ page }, testInfo) => {
   const now = Date.now()
   const future = new Date(now + 3_600_000).toISOString()
   const past = new Date(now - 3_600_000).toISOString()
   const players = [
     ['a', 'Starting Back', 'RB', 'RB', 'CHI', 8],
     ['b', 'Bench Back', 'BE', 'RB', 'JAX', 13],
-    ['c', 'Starting Receiver', 'WR', 'WR', 'JAX', 14],
+    ['c', 'Starting Receiver', 'WR', 'WR', 'ARI', 14],
     ['d', 'Locked Receiver', 'BE', 'WR', 'GB', 25],
     ['e', 'Starting Quarterback', 'QB', 'QB', 'CHI', 22],
   ] as const
@@ -33,6 +33,8 @@ test('Home shows each affected player and only actionable lineup moves', async (
     { id: '1', name: 'JAX at CHI', kickoff: future, state: 'pre', teams: ['CHI', 'JAX'], venue: 'Soldier Field',
       roof: 'outdoor', status: 'forecast', alerts: ['rain', 'wind', 'cold', 'snow'], source: 'National Weather Service',
       hours: [{ time: future, temperature: 30, rainChance: 39, snow: true, wind: 20, gust: 31, description: 'Wintry mix' }] },
+    { id: '3', name: 'ARI at SEA', kickoff: future, state: 'pre', teams: ['ARI', 'SEA'], venue: 'Lumen Field',
+      roof: 'outdoor', status: 'forecast', alerts: ['rain', 'wind'], hours: [] },
     { id: '2', name: 'GB at DET', kickoff: past, state: 'in', teams: ['GB', 'DET'], venue: 'Ford Field',
       roof: 'indoor', status: 'indoor', alerts: [], hours: [] },
   ]
@@ -51,7 +53,41 @@ test('Home shows each affected player and only actionable lineup moves', async (
   const push = page.getByRole('region', { name: 'Playoff Push' })
   await expect(push.getByRole('button', { name: 'Weather Impact' })).toHaveAttribute('aria-pressed','true')
   await expect(push.getByRole('button', { name: /^Forecast for / })).toHaveCount(3)
-  await expect(push.locator('.wx-symbol')).toHaveCount(9)
+  const quarterback = push.getByRole('button', { name: /Forecast for Starting Quarterback/ })
+  const receiver = push.getByRole('button', { name: /Forecast for Starting Receiver/ })
+  await expect(quarterback.locator('.wx-label')).toHaveText(['Rain', 'Wind', 'Snow', 'Cold'])
+  await expect(receiver.locator('.wx-label')).toHaveText(['Rain', 'Wind'])
+  for (const card of [quarterback, receiver]) {
+    const bounds = (await card.boundingBox())!
+    const icons = await card.locator('.wx-condition').evaluateAll(nodes => nodes.map(node => {
+      const { top, right, bottom, left } = node.getBoundingClientRect()
+      return { top, right, bottom, left }
+    }))
+    for (const [index, box] of icons.entries()) {
+      expect(box.left).toBeGreaterThanOrEqual(bounds.x)
+      expect(box.right).toBeLessThanOrEqual(bounds.x + bounds.width + 1)
+      for (const other of icons.slice(index + 1)) {
+        expect(Math.max(other.left - box.right, other.top - box.bottom)).toBeGreaterThanOrEqual(12)
+      }
+    }
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  for (const [kind, axis] of [['rain', 'y'], ['wind', 'x'], ['snow', 'y']] as const) {
+    const travel = await quarterback.locator(`.wx-${kind} svg > g`).evaluate(node => {
+      const animation = node.getAnimations()[0]
+      animation.pause()
+      animation.currentTime = Number(animation.effect!.getTiming().duration) / 2
+      const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform)
+      animation.play()
+      return { x: matrix.e, y: matrix.f }
+    })
+    expect(travel[axis]).toBeGreaterThan(0)
+    expect(travel[axis === 'x' ? 'y' : 'x']).toBe(0)
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(quarterback.locator('.wx-blowing')).toHaveCSS('animation-name', 'none')
+  await expect(quarterback.locator('.wx-rain .wx-falling')).toHaveCSS('animation-name', 'none')
+  await push.screenshot({ path: testInfo.outputPath('weather-alerts.png') })
   await push.getByRole('button', { name: /Forecast for Starting Quarterback/ }).click()
   await expect(push.getByRole('cell', { name: '39% possible' })).toBeVisible()
   await expect(push.getByText('Start Bench Back at RB')).toBeVisible()

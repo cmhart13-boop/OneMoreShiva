@@ -18,7 +18,7 @@ function timeAt(time: string, timeZone?: string) {
 
 function GameForecast({ game, expanded }: { game: GameWeather; expanded: boolean }) {
   return <details className="push-forecast" id={`forecast-${game.id}`} open={expanded || undefined}>
-    <summary>{game.name} · {game.venue} <WeatherSymbols kinds={game.alerts} /></summary>
+    <summary>{game.name} · {game.venue}<WeatherSymbols kinds={game.alerts} /></summary>
     {game.roof === 'retractable' && <p className="shiva-note">Outdoor forecast. Roof status is unconfirmed.</p>}
     <p className="shiva-note">Kickoff {timeAt(game.kickoff, game.timeZone)} · {game.source}
       {game.issuedAt ? ` · Issued ${timeAt(game.issuedAt, game.timeZone)}` : ''}</p>
@@ -116,7 +116,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     {tab==='Weather Impact'&&<>{ordered.length?<div className="push-weather-grid">{ordered.slice(0,3).map(({game,player})=>
       <button key={player.playerId} aria-label={`Forecast for ${player.player}: ${game.alerts.map(k=>weatherLabels[k]).join(', ')}`}
         onClick={()=>open(`Weather Impact/${game.id}`)}><small>{player.position} · {proTeam(player)}</small><b>{player.player}</b>
-        <WeatherSymbols kinds={game.alerts}/>{game.alerts.includes('cold')&&<small>Freezing</small>}</button>)}</div>:<p className="shiva-note" role="status">{weatherStatus}</p>}
+        <WeatherSymbols kinds={game.alerts}/></button>)}</div>:<p className="shiva-note" role="status">{weatherStatus}</p>}
       <button className="push-more" onClick={()=>open('Weather Impact')}>See more <span aria-hidden="true">›</span></button></>}
     {tab==='Dynasty Runs'&&<><ol className="push-dynasties">{previewRuns.map((r,i)=><li key={r.manager+r.start}><span>{i+1}</span><b>{r.manager}</b><small>{r.start}–{r.end}</small></li>)}</ol><button className="push-more" onClick={()=>open('Shiva Dynasties')}>See more <span aria-hidden="true">›</span></button></>}
     {tab==='Shiva Assist'&&<><button className="push-assist" onClick={()=>open('Shiva Assist')}><b>Maximize Lineup</b><span>Review your starters, bench and projected gains.</span></button><button className="push-more" onClick={()=>open('Shiva Assist')}>See more <span aria-hidden="true">›</span></button></>}

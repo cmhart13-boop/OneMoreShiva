@@ -1,80 +1,50 @@
 import { useId } from 'react'
 import { weatherLabels, type WeatherKind } from '../lib/game-weather'
 
+const displayOrder: WeatherKind[] = ['rain', 'wind', 'snow', 'cold']
+const fourAcross = [6, 18, 30, 42]
+const threeAcross = [12, 24, 36]
+
+function Precipitation({ kind }: { kind: 'rain' | 'snow' }) {
+  const mark = useId()
+  return <>
+    <defs>
+      {kind === 'rain'
+        ? <path id={mark} fill="currentColor" d="M0-4.4C-.9-2.6-2.65-.4-2.65 1.25a2.65 2.65 0 0 0 5.3 0C2.65-.4.9-2.6 0-4.4Z" />
+        : <g id={mark} fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+          {[0, 60, 120].map(angle => <path key={angle} transform={`rotate(${angle})`}
+            d="M0-4.5v9M-1.4-3 0-1.8 1.4-3M-1.4 3 0 1.8 1.4 3" />)}
+        </g>}
+    </defs>
+    <g className="wx-falling">
+      {[-2, -1, 0, 1, 2, 3].map(row =>
+        (row % 2 === 0 ? fourAcross : threeAcross).map(x =>
+          <use key={`${row}-${x}`} href={`#${mark}`} x={x} y={6 + row * 12} />))}
+    </g>
+  </>
+}
+
+function Wind() {
+  return <g className="wx-blowing" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+    {[-48, 0].map(offset => <path key={offset} transform={`translate(${offset} 0)`}
+      d="M5 12h16q4 0 7-2h8 M1 23h8 M17 23h14q4 0 7-2h6 M7 35h12q5 0 9-2h5" />)}
+  </g>
+}
+
 export default function WeatherSymbols({ kinds }: { kinds: WeatherKind[] }) {
-  const id = useId().replace(/[^a-zA-Z0-9]/g, '')
-  return (
-    <span
-      className="wx-symbols"
-      role="img"
-      aria-label={kinds.map((k) => weatherLabels[k]).join(', ') || 'No weather alerts'}
-    >
-      {(['rain', 'wind', 'snow'] as const).map((kind) => {
-        const active = kinds.includes(kind),
-          gradient = `wx-${id}-${kind}`
-        return (
-          <svg
-            key={kind}
-            viewBox="0 0 28 28"
-            className={`wx-symbol wx-${kind} ${active ? 'wx-on' : ''}`}
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id={gradient} x1="0" x2=".85" y1="0" y2="1" gradientUnits="objectBoundingBox">
-                <stop stopColor="white" />
-                <stop offset=".48" stopColor="currentColor" />
-                <stop offset="1" stopColor={active ? '#4277ad' : 'currentColor'} />
-              </linearGradient>
-            </defs>
-            {kind === 'rain' &&
-              [0, 1, 2, 3, 4].map((n) => (
-                <g key={n} className="wx-motion" style={{ animationDelay: `-${n * 0.31}s` }}>
-                  <path
-                    fill={`url(#${gradient})`}
-                    d={`M${4 + n * 4.8} ${[7, 14, 4, 18, 10][n]}q1 4 -1.3 6q-3 1.5 -2.7 -1q.2 -1.8 4 -5z`}
-                  />
-                </g>
-              ))}
-            {kind === 'wind' &&
-              [
-                'M2 9h14c5 0 5-6 1-6-1.6 0-2.4 1.1-2.4 2.1',
-                'M3 14h18c5 0 5-5 2-5',
-                'M5 19h10c4 0 4 5 1 5-1.2 0-2-.7-2-1.5',
-              ].map((d, n) => (
-                <path
-                  className="wx-motion"
-                  style={{ animationDelay: `-${n * 0.45}s` }}
-                  key={d}
-                  d={d}
-                  fill="none"
-                  stroke={`url(#${gradient})`}
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                />
-              ))}
-            {kind === 'snow' &&
-              [
-                [8, 7, 0.72],
-                [21, 13, 0.56],
-                [11, 22, 0.52],
-              ].map(([x, y, s], n) => (
-                <g key={n} className="wx-motion" style={{ animationDelay: `-${n * 0.72}s` }}>
-                  <g
-                    transform={`translate(${x} ${y}) scale(${s})`}
-                    stroke={`url(#${gradient})`}
-                    strokeWidth="1.65"
-                    fill="none"
-                    strokeLinecap="round"
-                  >
-                    {[0, 60, 120, 180, 240, 300].map((a) => (
-                      <path key={a} transform={`rotate(${a})`} d="M0 0v-6m-2 2 2 1 2-1" />
-                    ))}
-                  </g>
-                </g>
-              ))}
-          </svg>
-        )
-      })}
-    </span>
-  )
+  if (!kinds.length) return null
+  return <span className="wx-symbols">
+    {displayOrder.filter(kind => kinds.includes(kind)).map(kind =>
+      <span className={`wx-condition wx-${kind}`} key={kind}>
+        <svg viewBox="0 0 48 48" className="wx-symbol" aria-hidden="true" focusable="false">
+          {kind === 'rain' || kind === 'snow' ? <Precipitation kind={kind} />
+            : kind === 'wind' ? <Wind />
+            : <g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+              <path d="M19 28.4V9a5 5 0 0 1 10 0v19.4a9 9 0 1 1-10 0Z M24 17v16 M33 12h4 M33 19h3" />
+              <circle cx="24" cy="36" r="4" fill="currentColor" stroke="none" />
+            </g>}
+        </svg>
+        <span className="wx-label">{weatherLabels[kind]}</span>
+      </span>)}
+  </span>
 }
