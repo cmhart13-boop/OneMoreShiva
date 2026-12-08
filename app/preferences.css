@@ -14,6 +14,10 @@
   font-size: clamp(30px, 10.8vw, 58px);
   line-height: 1;
 }
+.shiva-home-header .shiva-brand .shiva-wordmark {
+  align-self: flex-end;
+  margin-bottom: 4px;
+}
 .shiva-brand .home-trophy {
   display: block;
   height: clamp(86px, 24vw, 112px);

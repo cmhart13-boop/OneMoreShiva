@@ -25,7 +25,9 @@ async function assertHome(page:any){
   const titleBox = (await wordmark.boundingBox())!
   const trophyBox = (await trophy.boundingBox())!
   expect(trophyBox.x + trophyBox.width).toBeLessThan(titleBox.x)
-  expect(Math.abs(trophyBox.y + trophyBox.height / 2 - titleBox.y - titleBox.height / 2)).toBeLessThan(2)
+  const bottomGap = trophyBox.y + trophyBox.height - (titleBox.y + titleBox.height)
+  expect(bottomGap).toBeGreaterThanOrEqual(3)
+  expect(bottomGap).toBeLessThanOrEqual(5)
   const viewportWidth = await page.evaluate(() => window.innerWidth)
   expect(Math.abs((trophyBox.x + titleBox.x + titleBox.width) / 2 - viewportWidth / 2)).toBeLessThan(2)
   const dashboard = page.getByRole('region', {name:'League dashboard'})
