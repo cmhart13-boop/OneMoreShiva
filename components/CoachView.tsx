@@ -1,5 +1,6 @@
 'use client'
 
+import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useState } from 'react'
 import { PlayerAvatar, PlayerDetailOverlay, type PlayerDetailData } from './PlayerMedia'
 import type { Evidence, LeagueState, NewsArticle, Player, SavedLeague } from '../lib/types'
@@ -22,6 +23,7 @@ type CoachViewProps = {
   currentPlayers?: Player[]
   playerError?: string
   playerWeek?: number | null
+  teamHeader?: HTMLElement | null
   openingTeamLeague?: string
   openScreen?: (target: string) => void
 }
@@ -38,7 +40,7 @@ function teamLogoUrl(team: string) {
   return team ? `https://a.espncdn.com/i/teamlogos/nfl/500/${team.toLowerCase()}.png` : ''
 }
 
-export default function CoachView({ showTabs = true, activeTab, onTabChange, account, currentPlayers, playerError, playerWeek, openScreen, openingTeamLeague }: CoachViewProps) {
+export default function CoachView({ showTabs = true, activeTab, onTabChange, account, currentPlayers, playerError, playerWeek, openScreen, openingTeamLeague, teamHeader }: CoachViewProps) {
   const [internalTab, setInternalTab] = useState<CoachTab>(activeTab || 'Overview')
   const tab = activeTab ?? internalTab
   const setTab = (next: CoachTab) => {
@@ -346,7 +348,13 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
 
     {activeSaved?.syncError && <p className="shiva-note" role="status">Showing saved league data. {activeSaved.syncError}</p>}
     {account?.error && <p className="shiva-note" role="status">{account.error}</p>}
-    {league && (tab !== 'Lineup' || teamView) && <div
+    {teamView && teamHeader && createPortal(league ? <label className="header-team-picker">
+      {league.teams.find(team => team.id === teamId)?.name || 'Choose team'} <span aria-hidden="true">▾</span>
+      <select aria-label="Active team" value={teamId ?? ''} onChange={event => switchTeam(event.target.value)}>
+        {league.teams.map(team => <option value={String(team.id)} key={team.id}>{team.name}</option>)}
+      </select>
+    </label> : 'My Team', teamHeader)}
+    {league && !teamView && tab !== 'Lineup'  && <div
       className={`panel league-context${(tab === 'Matchup' || teamView) ? ' matchup-controls' : ''}`}
       aria-label="Active league and team">
       <label>League

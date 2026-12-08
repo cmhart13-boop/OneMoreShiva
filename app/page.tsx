@@ -92,6 +92,7 @@ export default function ShivaApp() {
   const [leagueSection, setLeagueSection] = useState<CoachTab>('League')
   const [teamSection, setTeamSection] = useState<CoachTab>('Lineup')
   const [openingTeamLeague, setOpeningTeamLeague] = useState('')
+  const [teamHeader, setTeamHeader] = useState<HTMLHeadingElement | null>(null)
   const [teamVisit, setTeamVisit] = useState(0)
   const [playerSection, setPlayerSection] = useState<CoachTab>('Players')
   const [launching,setLaunching]=useState(true)
@@ -119,7 +120,7 @@ export default function ShivaApp() {
     if (target === 'Draft Grade' || target === 'League') setLeagueSection(target)
     if (target === 'Matchup' || target === 'Lineup') {
       if (screen !== 'Matchup' && screen !== 'Lineup') {
-        setOpeningTeamLeague(screen === 'Home' && target === 'Matchup' ? active?.id ?? '' : '')
+        setOpeningTeamLeague(active?.id ?? '')
         setTeamVisit(visit => visit + 1)
       }
       setTeamSection(target)
@@ -144,7 +145,7 @@ export default function ShivaApp() {
             {!inTeam && <span>Shiva <small>Fantasy IQ</small></span>}
           </button>}
           {screen !== 'Home' && !inTeam && <strong>{screen}</strong>}
-          {inTeam && <h1 className="shiva-team-title">My Team</h1>}
+          {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
           <div className="live-profile"><AuthButton /></div>
         </div>
       </header>
@@ -175,7 +176,7 @@ export default function ShivaApp() {
             <button role="tab" aria-selected={leagueSection === 'Draft Grade'} onClick={() => open('Draft Grade')}>Draft Analyzer</button>
             <button type="button" onClick={() => open('League History')}>History</button>
           </div>}
-          <CoachView key={inTeam ? `my-team-${teamVisit}` : 'league-coach'} {...coachProps} openingTeamLeague={inTeam ? openingTeamLeague : undefined} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
+          <CoachView key={inTeam ? `my-team-${teamVisit}` : 'league-coach'} {...coachProps} teamHeader={inTeam ? teamHeader : null} openingTeamLeague={inTeam ? openingTeamLeague : undefined} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
             onTabChange={open} />
         </div>}
         {screen === 'Playoff Push' && <div className="og-inner-page shiva-page">
@@ -217,7 +218,7 @@ export default function ShivaApp() {
         {navigation.map(item => <button key={item.target} className={navTarget === item.target ? 'active' : ''}
           aria-current={navTarget === item.target ? 'page' : undefined} onClick={() => {
             if (item.target === 'Lineup' && inTeam) {
-              setOpeningTeamLeague('')
+              setOpeningTeamLeague(active?.id ?? '')
               setTeamVisit(visit => visit + 1)
             }
             open(item.target)

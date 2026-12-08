@@ -429,3 +429,10 @@ body .account-overlay :is(input,select,.account-modal) { background-color:#191a1
   font: 36px/1 system-ui; cursor: pointer;
 }
 .player-page .player-page-close { left: 8px; right: auto; }
+
+.shiva-team-screen .shiva-header-inner:has(.header-team-picker) { grid-template-columns: 48px minmax(0, 1fr) 48px; }
+.header-team-picker { position: relative; display: inline-block; max-width: 100%; padding: 8px 0; color: white; line-height: 1.15; }
+.header-team-picker span { color: #73a8ff; }
+.header-team-picker select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.header-team-picker:focus-within { outline: 2px solid #488cff; }
+.shiva-app .shiva-league-tabs button[aria-pressed="true"] { border-bottom-color: #488cff !important; box-shadow: inset 0 -3px #488cff; }
