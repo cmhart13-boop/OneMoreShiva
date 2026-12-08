@@ -246,7 +246,7 @@
   .shiva-app.shiva-roster-screen .shiva-header-inner { height: 48px; }
   .shiva-app.shiva-roster-screen .shiva-league-tabs {
     position: sticky;
-    top: calc(48px + env(safe-area-inset-top));
+    top: calc(80px + env(safe-area-inset-top));
     z-index: 11;
     margin-bottom: 0;
   }
@@ -398,15 +398,22 @@ body .account-overlay :is(input,select,.account-modal) { background-color:#191a1
 .shiva-top-performers h2 { margin: 0; font-size: 1rem; }
 .shiva-top-performers small { color: #a6afbe; font-size: .7rem; }
 .shiva-top-performers ol {
-  display: flex; gap: 8px; margin: 10px 0; padding: 0 0 5px; list-style: none;
-  overflow-x: auto; scroll-snap-type: x proximity;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px; margin: 10px 0 0; padding: 0; list-style: none;
 }
 .shiva-top-performers li {
-  flex: 0 0 116px; display: grid; justify-items: start; gap: 4px; padding: 8px;
-  background: #202735; border-radius: 9px; scroll-snap-align: start;
+  min-width: 0; overflow-wrap: anywhere; grid-template-rows: auto 1fr auto auto; display: grid; justify-items: start; gap: 4px; padding: 8px;
+  background: #202735; border-radius: 9px;
 }
 .shiva-top-performers li :is(.player-avatar, .player-silhouette) { width: 48px; height: 48px; }
 .shiva-top-performers li b { font-size: .78rem; line-height: 1.2; }
 .shiva-top-performers li strong { font-size: 1.05rem; color: #b5d1ff; font-variant-numeric: tabular-nums; }
 .shiva-top-performers li strong span { font-size: .65rem; font-weight: 500; }
 .shiva-top-performers > button { min-height: 44px; }
+
+@media (max-width: 699px) {
+  .shiva-app > .shiva-header {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
+  }
+  .shiva-app .shiva-header .shiva-header-inner { height: 64px; }
+}

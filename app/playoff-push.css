@@ -56,3 +56,28 @@
 .push-card section > a { display: inline-block; margin: .5rem .75rem 0 0; }
 .push-card { font-family: 'Inter Variable', system-ui, sans-serif; }
 .push-moves b { display: block; }
+
+.shiva-app .push-card {
+  background: linear-gradient(155deg, #19283f, #191a1c 11rem);
+  border-top: 3px solid #488cff;
+}
+.push-card > header { align-items: center; }
+.push-card > header h2 { font-size: 1.3rem; }
+.push-players .push-weather-link {
+  grid-column: 1 / -1;
+  grid-row: auto;
+  justify-self: start;
+  margin-top: .4rem;
+}
+.push-icons { flex-wrap: wrap; vertical-align: middle; }
+.push-icons .push-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .5rem;
+  border-radius: .5rem;
+  background: #233247;
+  font-size: .85rem;
+  font-weight: 650;
+}
+.push-icon > span { font-size: 2rem; line-height: 1.2; }

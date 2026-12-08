@@ -7,12 +7,12 @@ import { analyzeLineup, eligible } from '../lib/lineup-assist'
 import type { LeagueRosterRow, LeagueState } from '../lib/types'
 
 type Slate = { games: GameWeather[]; byeTeams: string[]; week: number; season: number; checkedAt: string }
-const icons: Record<WeatherKind, string> = { rain: '🌧', snow: '❄', wind: '≋', cold: '🌡' }
+const icons: Record<WeatherKind, string> = { rain: '🌧️', snow: '❄️', wind: '🌬️', cold: '🌡' }
 
 function WeatherIcons({ kinds }: { kinds: WeatherKind[] }) {
   return <span className="push-icons">
     {kinds.map(kind => <span key={kind} className={`push-icon ${kind}`} role="img"
-      aria-label={weatherLabels[kind]} title={weatherLabels[kind]}>{icons[kind]}</span>)}
+      aria-label={weatherLabels[kind]} title={weatherLabels[kind]}><span aria-hidden="true">{icons[kind]}</span>{weatherLabels[kind]}</span>)}
   </span>
 }
 

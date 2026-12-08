@@ -68,7 +68,7 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
   const keyPlayers = buildKeyPlayers(roster, playerMap, games, defenseData)
   const topPerformers = players.flatMap(player => typeof player.scoredPoints === 'number'
     && Number.isFinite(player.scoredPoints) && player.scoredPoints > 0 ? [{ player, points: player.scoredPoints }] : [])
-    .sort((a, b) => b.points - a.points || a.player.name.localeCompare(b.player.name)).slice(0, 10)
+    .sort((a, b) => b.points - a.points || a.player.name.localeCompare(b.player.name)).slice(0, 3)
 
   useEffect(() => {
     if (!week) return
