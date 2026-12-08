@@ -32,6 +32,7 @@ import './shiva-app.css'
 import './shiva-home-flow.css'
 import './team-roster.css'
 import './history-records.css'
+import './preferences.css'
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
@@ -126,11 +127,25 @@ const firstPaintCss = `
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" style={{ background: '#0f1011', backgroundColor: '#0f1011', colorScheme: 'dark' }}>
+    <html lang="en" suppressHydrationWarning style={{ background: '#0f1011', backgroundColor: '#0f1011', colorScheme: 'dark' }}>
       <head>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black" />
         <meta name="theme-color" content="#0f1011" />
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            if (localStorage.getItem('shiva-theme') === 'light') {
+              document.documentElement.dataset.theme = 'light';
+              document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = '#f5f7fa');
+            }
+          } catch {}
+          if (location.pathname === '/') {
+            var recovery = new URLSearchParams(location.hash.slice(1));
+            if (recovery.get('type') === 'recovery' || recovery.has('error_code') || recovery.has('error_description')) {
+              location.replace('/reset-password' + location.hash);
+            }
+          }
+        ` }} />
         <link rel="apple-touch-startup-image" href="/apple-splash.svg" />
         <link rel="preload" as="image" href="/shiva-trophy.png" />
         <link rel="preload" as="image" href="/og-home-hero.jpg" />

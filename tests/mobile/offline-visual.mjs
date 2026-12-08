@@ -14,14 +14,16 @@ const players = [
   { id:'5',espnId:'5',name:'Echo Back',team:'LV',pos:'RB',rank:5,percentStarted:10,projectedPoints:8,injuryStatus:'OUT' },
 ]
 const mime = { '.css':'text/css', '.js':'text/javascript', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.svg':'image/svg+xml', '.woff2':'font/woff2', '.json':'application/json', '.webmanifest':'application/manifest+json' }
+const savedLeague = { id: 'saved', provider: 'espn', league_id: '123', season: 2026, team_id: '1', league_name: 'Test League', team_name: 'Test Team' }
 const safe = (base, path) => { const target=normalize(join(base,path)); if(!target.startsWith(base))throw new Error('Unsafe path'); return target }
 
 await page.route('**/*', async route => {
   const url = new URL(route.request().url())
   try {
+    if (url.pathname === '/settings') return route.fulfill({status:200,contentType:'text/html',body:await readFile(join(root,'.next/server/app/settings.html'))})
     if (url.pathname === '/') return route.fulfill({ status:200, contentType:'text/html', body:await readFile(join(root,'.next/server/app/index.html')) })
-    if (url.pathname === '/api/auth/session') return route.fulfill({ status:401, contentType:'application/json', body:'{}' })
-    if (url.pathname === '/api/leagues') return route.fulfill({ status:200, contentType:'application/json', body:'{"leagues":[]}' })
+    if (url.pathname === '/api/auth/session') return route.fulfill({ status:200, contentType:'application/json', body:JSON.stringify({user:{id:'manager',email:'manager@example.test'}}) })
+    if (url.pathname === '/api/leagues') return route.fulfill({ status:200, contentType:'application/json', body:JSON.stringify({leagues:[savedLeague]}) })
     if (url.pathname === '/api/rankings') return route.fulfill({ status:200, contentType:'application/json', body:JSON.stringify({players}) })
     if (url.pathname === '/api/ask') return route.fulfill({ status:200, contentType:'application/json', body:'{"answer":"Start Jeanty. Verified response."}' })
     if (url.pathname.startsWith('/_next/image')) { const source=decodeURIComponent(url.searchParams.get('url')||'').replace(/^\//,''); const file=safe(join(root,'public'),source); return route.fulfill({status:200,contentType:mime[extname(file)]||'application/octet-stream',body:await readFile(file)}) }
@@ -41,18 +43,21 @@ const result = await page.evaluate(() => ({
 }))
 assert.ok(result.overflow <= 2)
 assert.equal(result.navButtons, 5)
-assert.equal(result.featureButtons, 7)
+assert.equal(result.featureButtons, 8)
 assert.equal(result.askValue, '')
-await page.locator('.live-profile').getByRole('button',{name:'Login or sign up',exact:true}).click()
+await page.getByRole('link',{name:'Settings',exact:true}).click()
+await page.getByRole('button',{name:'Leagues',exact:true}).click()
+await page.getByRole('button',{name:'Manage leagues'}).click()
 const dialog=page.getByRole('dialog',{name:'Shiva account'})
 const box=await dialog.boundingBox()
 assert.ok(box&&box.x>=0&&box.x+box.width<=393)
 await dialog.getByRole('button',{name:'Close',exact:true}).click()
+await page.getByRole('link',{name:'Back to Home'}).click()
 await page.getByRole('button',{name:'All My Leagues',exact:true}).click()
 assert.ok((await page.getByRole('button',{name:'All My Leagues',exact:true}).getAttribute('class'))?.includes('active'))
 await page.getByLabel('Ask Shiva home question').fill('Jeanty or Skattebo?')
 await page.getByRole('button',{name:'Send home question to Shiva',exact:true}).click()
 await page.getByText('Start Jeanty. Verified response.',{exact:true}).waitFor()
-await page.getByRole('button',{name:'Connect League',exact:true}).click()
-await page.getByRole('dialog',{name:'Shiva account'}).getByLabel('Password').waitFor()
+await page.getByRole('link',{name:'Settings',exact:true}).click()
+await page.getByRole('button',{name:'My Account',exact:true}).waitFor()
 await browser.close()

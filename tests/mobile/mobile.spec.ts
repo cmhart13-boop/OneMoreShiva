@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { signedInAccount } from './account-fixture'
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('shiva-welcome-seen', '1'))
+  await signedInAccount(page)
 })
 
 async function assertMobileShell(page:any){
@@ -15,22 +16,23 @@ async function assertMobileShell(page:any){
 async function assertHome(page:any){
   const brand = page.getByRole('button', { name: 'Shiva IQ home' })
   const wordmark = brand.locator('.shiva-wordmark')
-  const trophy = brand.getByRole('img', { name: 'The Shiva trophy' })
+  const trophy = brand.locator('.home-trophy')
   await expect(wordmark).toHaveText('SHIVA IQ')
   await expect(wordmark).toHaveCSS('color', 'rgb(255, 255, 255)')
   await expect(wordmark.getByText('IQ', { exact: true })).toHaveCSS('color', 'rgb(72, 140, 255)')
-  await expect(trophy).toHaveAttribute('src', '/shiva-trophy.png')
+  await expect(trophy.locator('image')).toHaveAttribute('href', '/shiva-trophy.png')
   await expect(trophy).toBeVisible()
-  await expect.poll(() => trophy.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
   const titleBox = (await wordmark.boundingBox())!
   const trophyBox = (await trophy.boundingBox())!
-  expect(trophyBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height)
-  expect(Math.abs(trophyBox.x + trophyBox.width / 2 - titleBox.x - titleBox.width / 2)).toBeLessThan(1)
+  expect(trophyBox.x + trophyBox.width).toBeLessThan(titleBox.x)
+  expect(Math.abs(trophyBox.y + trophyBox.height / 2 - titleBox.y - titleBox.height / 2)).toBeLessThan(2)
+  const viewportWidth = await page.evaluate(() => window.innerWidth)
+  expect(Math.abs((trophyBox.x + titleBox.x + titleBox.width) / 2 - viewportWidth / 2)).toBeLessThan(2)
   const dashboard = page.getByRole('region', {name:'League dashboard'})
   await expect(dashboard.getByRole('article',{name:'My Teams'})).toBeVisible()
   await dashboard.getByText('Player insights', {exact:true}).click()
   await expect(dashboard.getByRole('heading',{name:'Key Players'})).toBeVisible()
-  await expect(dashboard.getByRole('button',{name:'Connect League'})).toBeVisible()
+  await expect(dashboard.getByRole('article',{name:'My Teams'})).toContainText('Test League')
   const features = page.getByRole('navigation',{name:'Shiva features'})
   for (const label of ['Start / Sit','Waivers','Trade Analyzer','Draft Guide','Power Rankings','Draft Grade']) {
     await expect(features.getByRole('button',{name:label,exact:true})).toBeVisible()
@@ -42,9 +44,7 @@ async function assertHome(page:any){
 test('Shiva home exposes league tools and account controls in the mobile shell',async({page})=>{
   const consoleErrors:string[]=[];const pageErrors:string[]=[]
   page.on('console',msg=>{if(msg.type()==='error')consoleErrors.push(msg.text())});page.on('pageerror',err=>pageErrors.push(err.message))
-  await page.route('**/api/auth/session',route=>route.fulfill({status:401,contentType:'application/json',body:'{}'}))
   await page.route('https://a.espncdn.com/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mNk+M/wHwAF/gL+NqFrWQAAAABJRU5ErkJggg==','base64')}))
-  await page.route('**/api/leagues*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[]})}))
   await page.route('**/api/scoreboard*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({games:[]})}))
   await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[
     {id:'1',espnId:'1',name:'Alpha Runner',team:'ATL',pos:'RB',rank:1,percentStarted:92,projectedPoints:20},
@@ -62,10 +62,13 @@ test('Shiva home exposes league tools and account controls in the mobile shell',
 })
 
 async function heroAuthIsViewportSafe(page:any){
-  await page.locator('.live-profile').getByRole('button',{name:'Login or sign up',exact:true}).click()
+  await page.getByRole('link',{name:'Settings',exact:true}).click()
+  await page.getByRole('button',{name:'Leagues',exact:true}).click()
+  await page.getByRole('button',{name:'Manage leagues'}).click()
   const dialogs=page.getByRole('dialog',{name:'Shiva account'});await expect(dialogs).toHaveCount(1);await expect(dialogs).toBeVisible()
   const box=await dialogs.boundingBox();const viewportWidth=await page.evaluate(()=>window.innerWidth);expect(box).not.toBeNull();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(viewportWidth)
   await dialogs.getByRole('button',{name:'Close',exact:true}).click();await expect(dialogs).toHaveCount(0)
+  await page.getByRole('link',{name:'Back to Home'}).click()
 }
 
 test('selected league team drives personalized Key Players and roster start sit',async({page})=>{
@@ -113,20 +116,17 @@ test('Ask Shiva scope, composer and answer actions are interactive',async({page}
   await expect(page.getByText(/My Team|Lineup/i).first()).toBeVisible()
 })
 
-test('Add League sign-in dialog fits the viewport and closes cleanly', async ({page}) => {
+test('login form fits the viewport and returns to the splash', async ({page}) => {
   await page.route('**/api/auth/session', route => route.fulfill({json:{user:null}}))
   await page.goto('/')
-  await page.getByRole('button', {name:'Connect League'}).click()
-  const dialog = page.getByRole('dialog', {name:'Shiva account'})
+  await page.getByRole('button',{name:'Log In'}).click()
+  const dialog = page.getByRole('dialog',{name:'Shiva account'})
   await expect(dialog.getByLabel('Password')).toBeVisible()
-  const bounds = await dialog.boundingBox()
-  const viewport = page.viewportSize()!
-  expect(bounds!.x).toBeGreaterThanOrEqual(0)
-  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width + 1)
-  await dialog.getByRole('button', {name:'Close', exact:true}).click()
-  await expect(dialog).toHaveCount(0)
-  await page.getByRole('button', {name:'Connect League'}).click()
-  await expect(dialog.getByText('Sign in to save leagues to your Shiva account.')).toBeVisible()
+  const bounds = (await dialog.boundingBox())!
+  expect(bounds.x).toBeGreaterThanOrEqual(0)
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await dialog.getByRole('button',{name:'Back'}).click()
+  await expect(page.getByRole('button',{name:'Sign Up'})).toBeVisible()
 })
 
 test('Guide remains native and expandable',async({page})=>{

@@ -1,0 +1,127 @@
+.shiva-app > .shiva-header:has(.shiva-home-header) {
+  padding: env(safe-area-inset-top, 0px) max(4px, env(safe-area-inset-right), env(safe-area-inset-left)) 0;
+}
+.shiva-app .shiva-header .shiva-header-inner.shiva-home-header {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 5px;
+  min-height: 102px;
+}
+.shiva-home-header .shiva-brand {
+  flex-direction: row;
+  gap: clamp(8px, 2.6vw, 18px);
+  font-size: clamp(30px, 10.8vw, 58px);
+  line-height: 1;
+}
+.shiva-brand .home-trophy {
+  display: block;
+  height: clamp(86px, 24vw, 112px);
+  width: auto;
+  aspect-ratio: 780 / 1230;
+}
+.shiva-app .shiva-header .shiva-home-header .live-profile {
+  position: absolute !important;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+}
+.settings-gear { display: grid; place-items: center; color: #d5d9df; width: 44px; height: 44px; border-radius: 50%; }
+.settings-gear:focus-visible, .settings-gear:hover { background: var(--field); outline-color: #488cff; }
+.preferences-page {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-left), env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom));
+  width: min(100%, 620px);
+  margin: auto;
+  font: 16px/1.45 "Inter Variable", system-ui, sans-serif;
+  color: var(--ink);
+}
+.preferences-header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 64px; }
+.preferences-header h1 { text-align: center; font-size: 20px; margin: 0; color: var(--ink); }
+.preferences-header a { display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink); text-decoration: none; font: 34px/1 system-ui; }
+.settings-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.settings-tabs button {
+  min-height: 46px; padding: 4px; border: 0; border-bottom: 3px solid transparent; background: transparent;
+  font: inherit; font-weight: 650; font-size: 14px; cursor: pointer; color: var(--muted);
+}
+.settings-tabs button[aria-pressed=true] { color: var(--ink); border-bottom-color: #488cff; }
+.settings-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: clamp(16px, 4vw, 24px); overflow-wrap: anywhere; }
+.settings-panel h2, .settings-panel h3, .settings-panel legend { margin: 0 0 12px; color: var(--ink); }
+.settings-panel h2, .settings-panel legend { font-size: 22px; font-weight: 750; }
+.settings-panel h3 { font-size: 16px; }
+.settings-form { display: grid; gap: 12px; }
+.settings-form label { display: grid; gap: 5px; color: var(--ink); font-size: 14px; font-weight: 650; }
+.settings-form input {
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; width: 100%; min-height: 46px;
+  font: inherit; font-size: 16px; background: var(--field); color: var(--ink);
+}
+.settings-form input:read-only, .settings-form small { color: var(--muted); }
+.settings-subsection { margin: 20px 0 4px; padding: 16px 0 12px; border-block: 1px solid var(--line); }
+.settings-primary, .settings-link {
+  display: inline-flex; align-items: center; justify-content: center; font: inherit; font-weight: 650;
+  min-height: 44px; border: 0; cursor: pointer; border-radius: 8px; text-decoration: none;
+}
+.settings-primary { padding: 8px 16px; background: #2966cd; color: #fff; }
+.settings-link { padding: 4px 0; background: transparent; color: #85b6ff; }
+.settings-subsection .settings-link, .settings-panel > a.settings-link { display: flex; width: fit-content; }
+.settings-panel p { line-height: 1.5; }
+.settings-panel [role=alert] { color: #ffa5a5; }
+.settings-leagues { list-style: none; margin: 0; padding: 0; }
+.settings-leagues li { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.settings-leagues small { display: block; color: var(--muted); }
+.settings-leagues + button { margin-top: 16px; }
+.theme-picker { padding: 0; border: 0; margin: 0; }
+.theme-picker label { display: flex; align-items: center; gap: 12px; min-height: 60px; cursor: pointer; }
+.theme-picker label + label { border-top: 1px solid var(--line); }
+.theme-picker input { margin-left: auto; accent-color: #377de7; width: 19px; height: 19px; }
+.theme-swatch { border: 1px solid #798290; border-radius: 6px; padding: 3px 8px; font-weight: 700; }
+.theme-swatch.light { background: #fff; color: #192534; }
+.theme-swatch.dark { background: #16181a; color: #fff; }
+
+@layer shiva-appearance {
+  html[data-theme=light], html[data-theme=light] :is(body,.shiva-app,.shiva-team-screen,.player-page,.preferences-page,.shiva-welcome,.account-overlay) {
+    color-scheme: light !important;
+    --bg: #f5f7fa !important; --paper: #f5f7fa !important; --surface: #fff !important;
+    --panel: #fff !important; --panel2: #eef1f6 !important; --field: #f4f6fa !important;
+    --line: #c8d0db !important; --line2: #d9dfe7 !important; --control: #e5ebf3 !important;
+    --selected: #deebff !important; --ink: #162338 !important; --text: #162338 !important;
+    --muted: #506078 !important; --muted2: #586980 !important; --accent: #154eaa !important;
+    --gold: #765611 !important; --aqua: #154eaa !important; --position: #174f99 !important;
+    --roster-header: #f5f7fa !important; --roster-name: #162338 !important; --roster-row: #fff !important;
+    --roster-row-alt: #eff3f8 !important; --roster-divider: #c8d0db !important;
+    background: var(--paper) !important; color: var(--ink) !important;
+  }
+  html[data-theme=light] :is(.shiva-header,.shiva-nav,.shiva-league-tabs,.shiva-page,.og-inner-page,.player-page,.preferences-header) {
+    color: var(--ink) !important; background: var(--paper) !important; border-color: var(--line) !important;
+  }
+  html[data-theme=light] .shiva-nav::after { background: var(--paper) !important; }
+  html[data-theme=light] :is(.shiva-surface,.shiva-team-carousel,.og-snapshot-card,.panel,.og-home-ask,.og-fantasy-news,.og-insight,.og-shortcuts > button,
+    .shiva-home-insights > summary,.shiva-league-strip,.account-modal,.coach-hero,.guide-card,.article-card,.article-detail,.draft-iq,.rec-card,.clock-card,
+    .rank-row,.pool-row,.watch-card,.compare-card,.answer-card,.lineup-alert,.player-card,.score-card,.settings-panel, .shiva-match-player, .trade-navigator,
+    .shiva-page article,.shiva-page section,.player-page section,.player-page article,.shiva-home article,.shiva-home section,.shiva-top-performers li) {
+    background: var(--surface) !important; color: var(--ink) !important; border-color: var(--line) !important; box-shadow: none !important;
+  }
+  html[data-theme=light] :is(.shiva-app,.account-overlay,.player-page,.shiva-welcome) :is(h1,h2,h3,h4,p,summary,b,strong,em,span,label,li,dt,dd,th,td,small,button,a,select,input) {
+    color: var(--ink) !important; text-shadow: none !important;
+  }
+  html[data-theme=light] :is(.shiva-app,.account-overlay,.player-page,.shiva-welcome) :is(small,.shiva-note,.muted,.optional) { color: var(--muted) !important; }
+  html[data-theme=light] :is(.shiva-app,.account-overlay,.player-page,.shiva-welcome) :is(button,select,input,textarea,option),
+  html[data-theme=light] :is(.shiva-week,.og-key-list > div,.shiva-match-slot,.shiva-match-actions,.player-page-hero,.playoff-push-card) {
+    background: var(--field) !important; color: var(--ink) !important; border-color: var(--line) !important; box-shadow: none !important;
+  }
+  html[data-theme=light] :is(.shiva-back,.shiva-brand,.shiva-league-dots button,.shiva-nav button,.settings-gear) { background: transparent !important; }
+  html[data-theme=light] :is(.shiva-nav button.active,.shiva-app button[aria-pressed=true],.shiva-app button[aria-selected=true]) { background: var(--selected) !important; }
+  html[data-theme=light] :is(.shiva-nav button span,.shiva-wordmark > span,.settings-link,.settings-gear,.shiva-app .shiva-link) { color: #194fa7 !important; }
+  html[data-theme=light] :is(.hist-shell,.hist-card,.hist-scroll table,.push-preview,.push-dynasties,.player-modal,.player-modal-hero,.player-projection-card, .espn-player-row,.team-roster-summary,.shiva-weekly-rankings,.team-roster-actions) {
+    --ink: #162338 !important; --muted: #506078 !important; --edge: #c8d0db !important;
+    background: var(--surface) !important; color: var(--ink) !important;
+  }
+  html[data-theme=light] :is(.shiva-home-league-heading small,.shiva-home-team-emblem,.team-roster-slot,.hist-prize b) { background: var(--control) !important; color: var(--ink) !important; }
+  html[data-theme=light] .shiva-home-prob-track { background: #d5dce5 !important; }
+  html[data-theme=light] .settings-panel [role=alert] { color: #9a2436 !important; }
+  html[data-theme=light] .launch-screen { background: #0f1011 !important; }
+}
+
+.shiva-welcome-brand h1.welcome-wordmark { letter-spacing: .035em; }
+.shiva-welcome-brand h1.welcome-wordmark span { display: inline; color: #488cff; font: inherit; letter-spacing: inherit; }

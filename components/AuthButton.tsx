@@ -1,24 +1,24 @@
 'use client'
 
 import ShivaMark from './ShivaMark'
+import Loading from '../app/loading'
+import AccountSettings, { type AccountUser as SessionUser } from './AccountSettings'
 import { getSession } from '../lib/client-session'
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ADD_LEAGUE_EVENT, activateLeague, clearActiveLeague, importLeague, importSaveActivate, openAddLeague, PENDING_LEAGUE_KEY, readActiveLeague, saveLeague } from '../lib/league-client'
 import type { LeagueProvider, LeagueState, SavedLeague } from '../lib/types'
 import type { LeagueImportRequest } from '../lib/league-client'
 
-type SessionUser = { id: string; email: string; firstName?: string; lastName?: string }
 type Mode = 'signin' | 'signup'
 
 const REMEMBERED_EMAIL_KEY = 'shiva-remembered-email'
-const WELCOME_SEEN_KEY = 'shiva-welcome-seen'
+const SIGNOUT_EVENT = 'shiva-signed-out-at'
 
-export default function AuthButton({ respondToAuthRequests = true }: { respondToAuthRequests?: boolean }) {
+export default function AccountGate({ settingsPage = false, children }: { settingsPage?: boolean; children?: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null)
+  const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(false)
-  const [welcome, setWelcome] = useState(false)
-  const [formFromWelcome, setFormFromWelcome] = useState(false)
   const [addRequested, setAddRequested] = useState(false)
   const [checkingSession, setCheckingSession] = useState(false)
   const [sessionCheckFailed, setSessionCheckFailed] = useState(false)
@@ -40,14 +40,22 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
   const [teamId, setTeamId] = useState('')
   const overlay = useRef<HTMLDivElement>(null)
 
+  const [leagueListReady, setLeagueListReady] = useState(false)
+  const welcome = !loading && !user && !open
+  const needsLeague = !!user && leagueListReady && leagues.length === 0
+  const showForm = open || needsLeague
+  const sequence = useRef(0)
+
   async function loadLeagues() {
+    const revision = ++sequence.current
     const response = await fetch('/api/leagues', { cache: 'no-store' })
-    if (!response.ok) {
-      setError('Your league list could not load. Try again.')
-      return
-    }
+    if (!response.ok) throw new Error('Your leagues could not load. Try again.')
     const data = await response.json()
-    setLeagues(data.leagues || [])
+    if (!Array.isArray(data.leagues)) throw new Error('Your leagues could not load. Try again.')
+    if (revision === sequence.current) {
+      setLeagues(data.leagues)
+      setLeagueListReady(true)
+    }
   }
 
   useEffect(() => {
@@ -60,39 +68,54 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
 
     let cancelled = false
     getSession()
-      .then(async (response) => response.ok ? response.json() : null)
-      .then((data) => {
+      .then(async response => {
+        if (response.ok) return response.json()
+        if (response.status === 401) return null
+        throw new Error('Your account could not load. Refresh to try again.')
+      })
+      .then(async (data) => {
         if (cancelled) return
         const nextUser = data?.user ?? null
         setUser(nextUser)
-        if (nextUser) loadLeagues().catch(() => {})
-        else if (respondToAuthRequests) {
-          try { setWelcome(!window.localStorage.getItem(WELCOME_SEEN_KEY)) }
-          catch { setWelcome(true) }
+        if (nextUser) await loadLeagues()
+        else {
+          clearActiveLeague()
+          if (new URLSearchParams(window.location.search).has('signin')) setOpen(true)
         }
       })
-      .catch(() => {})
+      .catch(() => { if (!cancelled) setError('Your account could not load. Refresh to try again.') })
+      .finally(() => { if (!cancelled) setLoading(false) })
     const sync = (event: Event) => {
       cancelled = true
+      setLoading(false)
       const nextUser = (event as CustomEvent<SessionUser | null>).detail
       setUser(nextUser)
-      if (!nextUser) setLeagues([])
-      else setWelcome(false)
+      if (!nextUser) {
+        sequence.current++
+        setLeagues([])
+        setLeagueListReady(false)
+      }
     }
+    function onStorage(event: StorageEvent) {
+      if (event.key === SIGNOUT_EVENT) { clearActiveLeague(); window.location.replace('/') }
+    }
+    function onPageShow(event: PageTransitionEvent) { if (event.persisted) window.location.reload() }
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('pageshow', onPageShow)
     window.addEventListener('shiva:auth-changed', sync)
     return () => {
       cancelled = true
+      sequence.current++
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('pageshow', onPageShow)
       window.removeEventListener('shiva:auth-changed', sync)
     }
-  }, [respondToAuthRequests])
+  }, [])
 
   useEffect(() => {
-    if (!respondToAuthRequests) return
     let active = true
     const beginAddLeague = async () => {
       setAddRequested(true)
-      setWelcome(false)
-      setFormFromWelcome(false)
       setPreview(null)
       setTeamId('')
       setMode('signin')
@@ -119,14 +142,14 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       active = false
       window.removeEventListener(ADD_LEAGUE_EVENT, beginAddLeague)
     }
-  }, [respondToAuthRequests])
+  }, [])
 
   useEffect(() => {
     if (open && addRequested && !preview && !checkingSession && !sessionCheckFailed && user) leagueInput.current?.focus()
   }, [open, addRequested, preview, checkingSession, sessionCheckFailed, user])
 
   useEffect(() => {
-    if (!(welcome || open)) return
+    if (!(welcome || showForm)) return
     const shell = overlay.current?.parentElement?.querySelector('main')
     const previous = document.body.style.overflow
     const previousFocus = document.activeElement
@@ -138,22 +161,14 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       document.body.style.overflow = previous
       if (previousFocus instanceof HTMLElement) previousFocus.focus()
     }
-  }, [welcome, open])
-
-  function rememberWelcome() {
-    try { window.localStorage.setItem(WELCOME_SEEN_KEY, '1') } catch {}
-  }
+  }, [welcome, showForm])
 
   function beginAuth(nextMode: Mode) {
-    setWelcome(false)
-    setFormFromWelcome(true)
     setMode(nextMode)
     setOpen(true)
   }
 
-  function closeAccount(returnToWelcome = false) {
-    if (returnToWelcome && formFromWelcome && !user) setWelcome(true)
-    setFormFromWelcome(false)
+  function closeAccount() {
     setPreview(null)
     setTeamId('')
     setSwid('')
@@ -182,7 +197,6 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       if (!response.ok) throw new Error(data.error || 'Unable to sign in.')
       if (data.user) {
         setUser(data.user)
-        rememberWelcome()
         window.dispatchEvent(new CustomEvent('shiva:auth-changed', { detail: data.user }))
         form.reset()
         try {
@@ -221,9 +235,13 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       setUser(null)
       setLeagues([])
       setOpen(false)
-      localStorage.removeItem(PENDING_LEAGUE_KEY)
+      try {
+        localStorage.removeItem(PENDING_LEAGUE_KEY)
+        localStorage.setItem(SIGNOUT_EVENT, String(Date.now()))
+      } catch {}
       clearActiveLeague()
       window.dispatchEvent(new CustomEvent('shiva:auth-changed', { detail: null }))
+      window.location.replace('/')
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to sign out.')
     } finally {
@@ -265,6 +283,8 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
       setNickname('')
       setSwid('')
       setEspnS2('')
+      setLeagues(rows => [...rows.filter(row => row.id !== saved.id), saved])
+      setLeagueListReady(true)
       closeAccount()
       await loadLeagues()
     } catch (err) {
@@ -305,42 +325,41 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
     }
   }
 
-  const greeting = user ? 'Account' : 'Log In'
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ')
 
-  return <div className="account-control">
-    <button type="button" className={`account-button${user ? ' signed-in' : ''}`} aria-label={user ? `Open Shiva account${user.firstName ? ` for ${user.firstName}` : ''}` : 'Login or sign up'} onClick={() => { setAddRequested(false); setWelcome(false); setFormFromWelcome(false); setMode('signin'); setError(''); setOpen(true) }}>
-      <span className="account-icon-circle" aria-hidden="true">
-        <span className="account-silhouette">
-          <svg viewBox="0 0 24 24" role="img">
-            <circle cx="12" cy="7.5" r="3.5" fill="currentColor" />
-            <path d="M5 20c.45-4.35 2.9-6.65 7-6.65s6.55 2.3 7 6.65H5Z" fill="currentColor" />
-          </svg>
-        </span>
-      </span>
-      <span className="account-button-label">{greeting}</span>
-    </button>
+  function openAccount() {
+    setAddRequested(false)
+    setMode('signin')
+    setError('')
+    setOpen(true)
+  }
 
-    {welcome && !open && typeof document !== 'undefined' ? createPortal(
+  if (loading) return <Loading />
+  if (error && !showForm && (!user || !leagueListReady)) return <main className="preferences-page">
+    <p role="alert">{error}</p><button className="settings-primary" onClick={() => window.location.reload()}>Try again</button>
+  </main>
+
+  return <>
+    {user && leagueListReady && !needsLeague && (settingsPage ? <AccountSettings user={user} busy={busy} leagues={leagues} error={!open ? error : ''}
+      openAccount={openAccount} signOut={signOut} saved={setUser} /> : children)}
+    {welcome && typeof document !== 'undefined' ? createPortal(
       <div ref={overlay} tabIndex={-1} className="shiva-welcome" role="dialog" aria-modal="true" aria-label="Welcome to Shiva">
         <div className="shiva-welcome-brand">
           <ShivaMark />
-          <h1>Shiva <span>Fantasy IQ</span></h1>
-          <p>All your fantasy teams, one home.</p>
+          <h1 className="welcome-wordmark">SHIVA <span>IQ</span></h1>
         </div>
         <div className="shiva-welcome-actions">
-          <button type="button" className="account-submit" onClick={() => beginAuth('signup')}>Create Account</button>
+          <button type="button" className="account-submit" onClick={() => beginAuth('signup')}>Sign Up</button>
           <button type="button" className="shiva-welcome-login" onClick={() => beginAuth('signin')}>Log In</button>
-          <button type="button" className="shiva-welcome-skip" onClick={() => { rememberWelcome(); setWelcome(false) }}>Explore Shiva</button>
         </div>
       </div>, document.body) : null}
 
-    {open && typeof document !== 'undefined' ? createPortal(<div ref={overlay} tabIndex={-1} className={`account-overlay shiva-account-flow${!user || addRequested ? ' shiva-account-full' : ''}`} role="presentation" onKeyDown={event => { if (event.key === 'Escape' && !busy) closeAccount(true) }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) closeAccount(true) }}>
+    {showForm && typeof document !== 'undefined' ? createPortal(<div ref={overlay} tabIndex={-1} className={`account-overlay shiva-account-flow${!user || addRequested || needsLeague ? ' shiva-account-full' : ''}`} role="presentation" onKeyDown={event => { if (event.key === 'Escape' && !busy) closeAccount() }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) closeAccount() }}>
       <section className="account-modal" role="dialog" aria-modal="true" aria-label="Shiva account">
-        <button type="button" className="account-close" aria-label={formFromWelcome ? "Back" : "Close"} disabled={busy} onClick={() => closeAccount(true)}>×</button>
+        {!needsLeague && <button type="button" className="account-close" aria-label={!user ? "Back" : "Close"} disabled={busy} onClick={closeAccount}>×</button>}
         <div className="account-brand">
           <ShivaMark />
-          <div><strong>{addRequested && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</strong></div>
+          <div><strong>{(addRequested || needsLeague) && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</strong></div>
         </div>
 
         {checkingSession ? <p role="status">Checking your account…</p> : addRequested && sessionCheckFailed ? <>
@@ -348,7 +367,7 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
           <button type="button" className="account-submit" onClick={openAddLeague}>Try again</button>
         </> : user ? <div className="account-signed-in">
           <div className="account-identity"><span>Signed in as</span><strong>{fullName || user.email}</strong>{fullName ? <small>{user.email}</small> : null}</div>
-          {!addRequested && <><div className="account-leagues-head"><strong>My Leagues</strong><span>{leagues.length}</span></div>
+          {!addRequested && !needsLeague && <><div className="account-leagues-head"><strong>My Leagues</strong><span>{leagues.length}</span></div>
           <div className="account-league-list">
             {leagues.length ? leagues.map((league) => <div className="account-league-row" key={league.id}>
               <button type="button" className="account-league-main" disabled={busy} onClick={() => useLeague(league)}>
@@ -368,7 +387,7 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
               </select></label>
               <button type="button" className="shiva-welcome-skip" disabled={busy} onClick={() => { setPreview(null); setTeamId(''); setError('') }}>Change League ID</button>
             </> : <>
-              {!addRequested && <div className="account-form-title">Add Your League</div>}
+              {!addRequested && !needsLeague && <div className="account-form-title">Add Your League</div>}
               <label>Provider<select aria-label="League provider" value={provider} onChange={event => setProvider(event.target.value as LeagueProvider)}>
                 <option value="espn">ESPN</option>
                 <option value="sleeper">Sleeper</option>
@@ -392,13 +411,14 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
             {error && <p className="account-error" role="status">{error}</p>}
             <button type="submit" className="account-submit" disabled={busy || Boolean(preview && !teamId)}>{busy ? (preview ? 'Saving Team…' : 'Finding League…') : preview ? 'Save Team' : 'Find League'}</button>
           </form>
-          {!addRequested && <button type="button" className="account-signout" disabled={busy} onClick={signOut}>Sign Out</button>}
+          {(!addRequested || needsLeague) && <button type="button" className="account-signout" disabled={busy} onClick={signOut}>Sign Out</button>}
         </div> : <>
           {addRequested && <p className="account-returning">Sign in to save leagues to your Shiva account.</p>}
           <form className="account-form" onSubmit={submit}>
             {mode === 'signup' ? <div className="account-name-grid"><label>First name<input type="text" autoComplete="given-name" required value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Last name<input type="text" autoComplete="family-name" required value={lastName} onChange={(event) => setLastName(event.target.value)} /></label></div> : null}
             <label>Email<input name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
             <label>Password<input key={mode} name="password" type="password" minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required /></label>
+            {mode === 'signin' && <a className="settings-link" href="/reset-password">Forgot password?</a>}
             {error && <p className="account-error" role="status">{error}</p>}
             <button type="submit" className="account-submit" disabled={busy}>{busy ? 'Working…' : mode === 'signin' ? 'Sign In' : 'Create Account'}</button>
           </form>
@@ -408,5 +428,5 @@ export default function AuthButton({ respondToAuthRequests = true }: { respondTo
         </>}
       </section>
     </div>, document.body) : null}
-  </div>
+  </>
 }

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { signedInAccount } from './account-fixture'
 
 test('ESPN fantasy news renders as four stacked rows below the dashboard',async({page})=>{
-  await page.route('**/api/auth/session',route=>route.fulfill({status:401,contentType:'application/json',body:'{}'}))
-  await page.route('**/api/leagues',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[]})}))
+  await signedInAccount(page)
   await page.route('**/api/scoreboard*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({games:[]})}))
   await page.route('**/api/defense-matchups*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({baselineSeason:2025,methodology:'test',source:'test',defenses:{}})}))
   await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[
@@ -17,7 +17,6 @@ test('ESPN fantasy news renders as four stacked rows below the dashboard',async(
   await page.route('https://example.com/**',route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mNk+M/wHwAF/gL+NqFrWQAAAABJRU5ErkJggg==','base64')}))
 
   await page.goto('/',{waitUntil:'domcontentloaded'})
-  await page.getByRole('button',{name:'Explore Shiva'}).click()
   await page.getByText('Player insights',{exact:true}).click()
   const matchup=page.locator('.og-my-matchup').first()
   const keyPlayers=page.locator('.og-key-players').first()

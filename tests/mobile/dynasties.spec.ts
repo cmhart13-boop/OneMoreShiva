@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { signedInAccount } from './account-fixture'
 import { dynastyRuns, seasons } from '../../lib/history-records'
 
 test('All 22 finals and each non-overlapping dynasty use the verified ESPN archive', () => {
@@ -24,13 +25,12 @@ test('Home preview opens both leagues and History filters records, trophies and 
   page,
 }) => {
   await page.route('**/api/shiva-history', (route) => route.fulfill({ json: { latest: [] } }))
-  await page.route('**/api/auth/session', (route) => route.fulfill({ json: { user: null } }))
+  await signedInAccount(page)
   await page.route('**/api/news*', (route) => route.fulfill({ json: { articles: [] } }))
   await page.route('**/api/rankings*', (route) => route.fulfill({ json: { players: [] } }))
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await page.getByRole('button', { name: 'Explore Shiva' }).click()
   const home = page.getByRole('region', { name: 'Playoff Push' })
   await home.getByRole('button', { name: 'Dynasty Runs' }).click()
   await expect(home.locator('li')).toHaveCount(3)

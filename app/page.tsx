@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import ShivaMark from '../components/ShivaMark'
-import AuthButton from '../components/AuthButton'
+import AccountGate from '../components/AuthButton'
 import CoachView, { type CoachTab } from '../components/CoachView'
 import GuideView from '../components/GuideView'
 import HomeDashboard from '../components/HomeDashboard'
@@ -98,7 +98,11 @@ function ShivaLogo() {
   </>
 }
 
-export default function ShivaApp() {
+export default function HomePage() {
+  return <AccountGate><ShivaApp /></AccountGate>
+}
+
+function ShivaApp() {
   const [screen, setScreen] = useState('Home')
   useEffect(()=>{
     if (window.location.hash==='#dynasties') setScreen('Shiva Dynasties')
@@ -179,11 +183,17 @@ export default function ShivaApp() {
       <header className="shiva-header">
         <div className={`shiva-header-inner${screen === 'Home' ? ' shiva-home-header' : ''}`}>
           {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
-            <ShivaLogo />
+            <ShivaMark className="home-trophy" />
+            <span className="shiva-wordmark">SHIVA <span>IQ</span></span>
           </button>}
           {screen !== 'Home' && !inTeam && <strong>{inWeather?'Weather Impact':inHistory?'League History':screen}</strong>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
-          <div className="live-profile"><AuthButton /></div>
+          <div className="live-profile"><a href="/settings" className="settings-gear" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+          <path d="M10.3 2h3.4l.6 2.4 1.6.9 2.4-.7 1.7 2.9-1.8 1.7v1.9l1.8 1.7-1.7 2.9-2.4-.7-1.6.9-.6 2.4h-3.4l-.6-2.4-1.6-.9-2.4.7L4 12.8l1.8-1.7V9.2L4 7.5l1.7-2.9 2.4.7 1.6-.9z" transform="translate(0 1.9)" />
+          <circle cx="12" cy="12" r="3.2"/>
+        </svg>
+      </a></div>
         </div>
       </header>
       <section className="content spec-content og-content shiva-content">
