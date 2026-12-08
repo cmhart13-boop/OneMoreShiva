@@ -87,7 +87,7 @@ export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeas
     league:{
       id:String(raw.id || requestedId), provider:'espn', season:Number(raw.seasonId || requestedSeason),
       name:String(raw.settings?.name || 'ESPN League'), scoringPeriod,
-      matchupPeriod, rosterSlots,
+      matchupPeriod, matchupPeriods: raw.settings?.scheduleSettings?.matchupPeriods, rosterSlots,
       scoringSettings:raw.settings?.scoringSettings?.scoringItems?.reduce((acc: Record<string, number>, item: any) => {
         if (item?.statId !== undefined && Number.isFinite(Number(item.points))) acc[String(item.statId)] = Number(item.points)
         return acc
@@ -141,7 +141,7 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
       players: {
         filterStatus: { value: ['FREEAGENT', 'WAIVERS'] },
         filterStatsForCurrentSeasonScoringPeriodId: { value: [currentScoringPeriod(league) ?? 0] },
-        limit: 300,
+        limit: 1200,
         sortPercOwned: { sortPriority: 1, sortAsc: false },
       },
     }
@@ -158,7 +158,8 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
         status: String(ppe.status || outer?.status || ''),
         proTeamId: player.proTeamId ?? null,
         injuryStatus: player.injuryStatus || '',
-        percentOwned: ppe.percentOwned ?? null,
+        rosterChange: numberOrNull(player.ownership?.percentChange),
+        percentOwned: ppe.percentOwned ?? player.ownership?.percentOwned ?? null,
         percentStarted: ppe.percentStarted ?? null,
       }
     }).filter((row: any) => row.player)
@@ -167,6 +168,20 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
   }
 
   return { ...normalizeEspnLeague(league, leagueId, season, freeAgents, await liveScoring), syncedAt: new Date().toISOString(), playerPoolAvailable: freeAgents !== undefined }
+}
+
+export async function getEspnMatchupWeek(leagueId: string, season: number, week: number, swid?: string, espnS2?: string) {
+  const url = `${BASE}/seasons/${season}/segments/0/leagues/${encodeURIComponent(leagueId)}`
+  const raw = await espnJson(`${url}?view=mSettings&view=mTeam&view=mRoster&view=mBoxscore&view=mLiveScoring&view=mScoreboard&scoringPeriodId=${week}`, cookieHeader(swid, espnS2))
+  const periods = raw.settings?.scheduleSettings?.matchupPeriods ?? {}
+  const period = Number(Object.keys(periods).find(id => periods[id]?.includes(week)) ?? week)
+  const schedule = raw.schedule ?? []
+  const sides = schedule.filter((m: any) => m.matchupPeriodId === period).flatMap((m: any) => [m.home, m.away])
+  const teamsWithBoxScore = new Set(sides.filter((side: any) => side?.rosterForCurrentScoringPeriod?.entries?.length).map((side: any) => side.teamId))
+  const snapshot = normalizeEspnLeague({ ...raw, scoringPeriodId: week, status: { ...raw.status, currentMatchupPeriod: period } },
+    leagueId, season, [], schedule)
+  snapshot.roster = snapshot.roster.filter(row => teamsWithBoxScore.has(row.teamId))
+  return snapshot
 }
 
 export async function getEspnLeagueHistory(leagueId: string, season: number, swid?: string, espnS2?: string) {

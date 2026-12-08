@@ -55,7 +55,7 @@ export function normalizeSleeperLeague({ league, users, rosters, players, matchu
   }
 }
 
-export async function importSleeperLeague(leagueId: string): Promise<LeagueState> {
+export async function importSleeperLeague(leagueId: string, requestedWeek?: number): Promise<LeagueState> {
   const base = 'https://api.sleeper.app/v1'
   const get = async (path: string) => {
     const response = await fetch(`${base}${path}`, { next:{ revalidate:3600 } })
@@ -64,12 +64,27 @@ export async function importSleeperLeague(leagueId: string): Promise<LeagueState
   }
   const [league, users, rosters] = await Promise.all([get(`/league/${encodeURIComponent(leagueId)}`), get(`/league/${encodeURIComponent(leagueId)}/users`), get(`/league/${encodeURIComponent(leagueId)}/rosters`)])
   if (!league?.league_id) throw new Error('Sleeper league not found. Check the league ID.')
-  const week = Number(league.settings?.leg || 1)
+  const week = requestedWeek ?? Number(league.settings?.leg || 1)
   const [allPlayers, matchups] = await Promise.all([
     get('/players/nfl'),
     get(`/league/${encodeURIComponent(leagueId)}/matchups/${week}`).catch(() => []),
   ])
+  if (requestedWeek) {
+    const weekly = (matchups as any[]).map(row => ({
+      ...rosters.find((roster: any) => roster.roster_id === row.roster_id),
+      roster_id: row.roster_id, players: row.players ?? [], starters: row.starters ?? [],
+    }))
+    const snapshot = normalizeSleeperLeague({ league: { ...league, settings: { ...league.settings, leg: week } },
+      users: users || [], rosters: weekly, players: allPlayers, matchups })
+    const scores = new Map(matchups.map((row: any) => [String(row.roster_id), row.players_points ?? {}] as const))
+    for (const row of snapshot.roster) row.scoredPoints = (scores.get(String(row.teamId)) as Record<string, number>)?.[row.playerId] ?? null
+    return snapshot
+  }
   const needed = new Set<string>(rosters.flatMap((roster:any) => Array.isArray(roster.players) ? roster.players.map(String) : []))
   const players = Object.fromEntries([...needed].map((id) => [id, allPlayers[id] || {}]))
-  return normalizeSleeperLeague({ league, users:users || [], rosters:rosters || [], players, matchups })
+  const snapshot = normalizeSleeperLeague({ league, users:users || [], rosters:rosters || [], players, matchups })
+  snapshot.sleeperAvailableKeys = Object.entries(allPlayers as Record<string, { espn_id?: string; position?: string; team?: string; active?: boolean }>)
+    .filter(([id, player]) => !needed.has(id) && player.active !== false)
+    .flatMap(([, player]) => player.position === 'DEF' && player.team ? [`DST:${player.team}`] : player.espn_id ? [String(player.espn_id)] : [])
+  return snapshot
 }

@@ -3,13 +3,12 @@ import type { LeagueMatchup, LeagueState } from '../lib/types'
 export const formatPoints = (value?: number | null) =>
   typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '—'
 
-export function currentMatchups(league: LeagueState) {
-  const period = league.league.matchupPeriod ?? league.league.scoringPeriod
+export function currentMatchups(league: LeagueState, period = league.league.matchupPeriod ?? league.league.scoringPeriod) {
   return league.matchups?.filter(match => match.period === period) ?? []
 }
 
-export function currentMatchup(league: LeagueState, teamId: string | number) {
-  const match = currentMatchups(league).find(item =>
+export function currentMatchup(league: LeagueState, teamId: string | number, period?: number | null) {
+  const match = currentMatchups(league, period).find(item =>
     [item.homeTeamId, item.awayTeamId].some(id => String(id) === String(teamId)))
   return match ? matchupSides(league, match, teamId) : null
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getEspnLeagueHistory, importEspnLeague } from '../../../lib/league-adapters/espn'
+import { getEspnMatchupWeek, getEspnLeagueHistory, importEspnLeague } from '../../../lib/league-adapters/espn'
 import { importSleeperLeague } from '../../../lib/league-adapters/sleeper'
 import { espnCookieName, espnCookieOptions, espnCredentials, readEspnCredentials } from '../../../lib/espn-league-cookies'
 import shivaHistory from '../../../data/shiva-one-history.json'
@@ -30,6 +30,20 @@ export async function GET(request: NextRequest) {
   try {
     const user = await sessionUser(request)
     if (!user) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 })
+    if (request.nextUrl.searchParams.has('week')) {
+      const week = Number(request.nextUrl.searchParams.get('week'))
+      const id = request.nextUrl.searchParams.get('id')
+      if (!id || !Number.isInteger(week) || week < 1 || week > 18) return NextResponse.json({ error: 'Invalid league or week.' }, { status: 400 })
+      const response = await db(`user_leagues?id=eq.${encodeURIComponent(id)}&select=provider,league_id,season`, user.access)
+      if (!response.ok) return apiError(response)
+      const [saved] = await response.json() as SavedLeague[]
+      if (!saved) return NextResponse.json({ error: 'Saved league unavailable.' }, { status: 404 })
+      const credentials = readEspnCredentials(request.cookies.get(espnCookieName(user.id, saved.league_id, saved.season))?.value)
+      const league = saved.provider === 'espn'
+        ? await getEspnMatchupWeek(saved.league_id, saved.season, week, credentials?.swid, credentials?.espnS2)
+        : await importSleeperLeague(saved.league_id, week)
+      return NextResponse.json({ league })
+    }
     const history = request.nextUrl.searchParams.get('history')
     if (history !== null) {
       const id = request.nextUrl.searchParams.get('id')

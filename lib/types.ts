@@ -9,6 +9,7 @@ export type Player = {
   adp: number | null
   consensusAdp: number | null
   rank: number
+  rosterChange?: number | null
   espnRank?: number | null
   remainingPoints?: number | null
   projectedPoints?: number | null
@@ -69,6 +70,7 @@ export type LeagueRosterRow = {
   scoredPoints?: number | null
 }
 export type FreeAgent = {
+  rosterChange?: number | null
   position?: string
   projectedPoints?: number | null
   playerId: string
@@ -82,6 +84,7 @@ export type FreeAgent = {
 export type LeagueState = {
   syncedAt?: string
   playerPoolAvailable?: boolean
+  sleeperAvailableKeys?: string[]
   league: {
     id: string
     provider: LeagueProvider
@@ -89,6 +92,7 @@ export type LeagueState = {
     name: string
     scoringPeriod: number | null
     matchupPeriod: number | null
+    matchupPeriods?: Record<string, number[]>
     rosterSlots: string[]
     scoringSettings: Record<string, number>
   }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { Player } from './types'
 
-export function useLivePlayers(season?: number, week?: number | null) {
+export function useLivePlayers(season?: number, week?: number | null, enabled = true) {
   const [players, setPlayers] = useState<Player[]>([])
   const [playerError, setPlayerError] = useState('')
   const [playerWeek, setPlayerWeek] = useState<number | null>(null)
@@ -15,6 +15,7 @@ export function useLivePlayers(season?: number, week?: number | null) {
     setPlayers([])
     setPlayerError('')
     setPlayerWeek(null)
+    if (!enabled) return
     const params = new URLSearchParams()
     if (season) params.set('season', String(season))
     if (week) params.set('week', String(week))
@@ -50,7 +51,7 @@ export function useLivePlayers(season?: number, week?: number | null) {
       window.removeEventListener('focus', load)
       document.removeEventListener('visibilitychange', load)
     }
-  }, [season, week])
+  }, [season, week, enabled])
 
   return { players, playerError, playerWeek }
 }

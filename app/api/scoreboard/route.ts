@@ -40,7 +40,12 @@ export async function GET(request: NextRequest) {
         })),
       }
     })
-    return NextResponse.json({ games, week:week || data.week?.number || null })
+    const calendar = data.leagues?.[0]?.calendar
+    const regular = Array.isArray(calendar) ? calendar.find(period => Number(period.value) === 2) : null
+    const weeks = (regular?.entries ?? []).map((entry: { value: string; startDate: string; endDate: string }) => ({
+      week: Number(entry.value), start: Date.parse(entry.startDate), end: Date.parse(entry.endDate) + 60000,
+    }))
+    return NextResponse.json({ games, season: data.season?.year, week: week || data.week?.number || null, weeks })
   } catch (error) {
     return NextResponse.json({ games: [], error: error instanceof Error ? error.message : 'Scoreboard unavailable.' }, { status: 502 })
   }

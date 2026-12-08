@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { PlayerAvatar } from './PlayerMedia'
 import { activateLeague } from '../lib/league-client'
+import type { HomePeriod } from '../lib/matchup-week'
 import { orderHomeLeagues } from '../lib/home-league-order'
 import TeamCarousel from './TeamCarousel'
 import WeeklyRankings from './WeeklyRankings'
 import PlayoffPush from './PlayoffPush'
-import { formatPoints } from './MatchupScore'
 import type { LeagueRosterRow, Player, SavedLeague } from '../lib/types'
 
 type IconName = 'users'
@@ -45,14 +45,15 @@ function buildKeyPlayers(roster:LeagueRosterRow[],playerMap:Map<string,Player>,g
   return evaluated.sort((a,b)=>b.importance-a.importance||b.projection-a.projection).slice(0,5)
 }
 
-export default function HomeDashboard({ open, leagues, activeId, players, playerWeek, playerError, leaguePicker, children }: {
+export default function HomeDashboard({ open, leagues, activeId, players, playerWeek, playerError, leaders, period, children }: {
   open: (target: string) => void
   leagues: SavedLeague[]
   activeId: string
   players: Player[]
   playerWeek?: number | null
   playerError?: string
-  leaguePicker: ReactNode
+  leaders: ReactNode
+  period: HomePeriod
   children?: ReactNode
 }) {
   const [games, setGames] = useState<Game[]>([])
@@ -66,10 +67,6 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
   const roster = league?.roster.filter(row => String(row.teamId) === String(team?.id)) || []
   const playerMap = useMemo(() => new Map(players.map(player => [key(player.name), player])), [players])
   const keyPlayers = buildKeyPlayers(roster, playerMap, games, defenseData)
-  const topPerformers = players.flatMap(player => typeof player.scoredPoints === 'number'
-    && Number.isFinite(player.scoredPoints) && player.scoredPoints > 0 ? [{ player, points: player.scoredPoints }] : [])
-    .sort((a, b) => b.points - a.points || a.player.name.localeCompare(b.player.name)).slice(0, 3)
-
   useEffect(() => {
     if (!week) return
     const controller = new AbortController()
@@ -88,20 +85,10 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
 
   return <section className="shiva-dashboard og-snapshots" aria-label="League dashboard">
     <div className="shiva-dashboard-grid og-snapshot-page">
-      <TeamCarousel leagues={carouselLeagues} selected={selected} open={open} select={row => {
+      <TeamCarousel period={period} leagues={carouselLeagues} selected={selected} open={open} select={row => {
         if (row.league_data) activateLeague(row.league_data, row.team_id, row.id)
       }} />
-      <section className="shiva-surface shiva-top-performers" aria-label="Top Performers">
-        <header><h2>Top Performers</h2>{playerWeek ? <small>Week {playerWeek} · PPR</small> : null}</header>
-        {topPerformers.length ? <ol aria-label="Fantasy points scored">{topPerformers.map(({ player, points }) =>
-          <li key={player.id}>
-            <PlayerAvatar playerId={player.espnId || player.id} name={player.name} />
-            <b>{player.name}</b><small>{[player.pos, player.team].filter(Boolean).join(' · ')}</small>
-            <strong>{formatPoints(points)} <span>pts</span></strong>
-          </li>)}</ol> : <p className="shiva-note">{playerError ? 'Weekly fantasy scores are unavailable.' :
-            playerWeek ? 'No fantasy points reported for this week yet.' : 'Waiting for weekly fantasy scores.'}</p>}
-        {topPerformers.length > 0 && <button type="button" className="shiva-link" onClick={() => open('Players')}>See all players</button>}
-      </section>
+      {leaders}
       <PlayoffPush key={selected?.id} league={league} teamId={team?.id} open={open} />
       {children}
       <details className="shiva-home-insights">

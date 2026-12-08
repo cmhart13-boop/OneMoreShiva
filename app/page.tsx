@@ -6,6 +6,10 @@ import AuthButton from '../components/AuthButton'
 import CoachView, { type CoachTab } from '../components/CoachView'
 import GuideView from '../components/GuideView'
 import HomeDashboard from '../components/HomeDashboard'
+import HomeLeaders from '../components/HomeLeaders'
+import { leaderTabs, type LeaderTab } from '../lib/home-leaders'
+import { homeScoringWeek } from '../lib/matchup-week'
+import { useHomeWeek } from '../lib/home-week'
 import HomeFantasyNews from '../components/HomeFantasyNews'
 import ScoresView from '../components/ScoresView'
 import TradeNavigator from '../components/TradeNavigator'
@@ -108,7 +112,24 @@ export default function ShivaApp() {
   const account = useLiveLeagues()
   const active = account.leagues.find(row => row.id === account.activeId) ?? account.leagues[0]
   const league = active?.league_data ?? null
+  const period = useHomeWeek()
+  const expandedTab = leaderTabs.find(tab => tab === screen)
+  const showingLeaders = screen === 'Home' || !!expandedTab
+  const homeWeek = homeScoringWeek(league, period)
   const livePlayers = useLivePlayers(league?.league.season, league?.league.scoringPeriod)
+  const separateWeek = homeWeek != null && homeWeek !== (league?.league.scoringPeriod ?? livePlayers.playerWeek)
+  const weeklyPlayers = useLivePlayers(league?.league.season ?? period.season, homeWeek, showingLeaders && separateWeek)
+  const scores = separateWeek ? weeklyPlayers : livePlayers
+  const rankedPlayers = !homeWeek || scores.playerWeek === homeWeek ? scores.players : []
+  const hasPoints = rankedPlayers.some(player => (player.scoredPoints ?? 0) > 0)
+  const defaultTab: LeaderTab = period.waiverDay && !hasPoints ? 'Top Waiver Pickups' : 'Top Performers'
+  const tabContext = `${active?.id ?? ''}-${homeWeek ?? ''}-${period.waiverDay ? 'waivers' : 'scores'}`
+  const [choice, setChoice] = useState<{ tab: LeaderTab; context: string }>()
+  const leaderTab = choice?.context === tabContext ? choice.tab : defaultTab
+  const selectLeaderTab = (tab: LeaderTab) => setChoice({ tab, context: tabContext })
+  const [homeMatchup, setHomeMatchup] = useState(false)
+  const leaders = <HomeLeaders tab={expandedTab ?? leaderTab} select={selectLeaderTab} expanded={!!expandedTab}
+    open={open} league={league} players={rankedPlayers} week={homeWeek ?? scores.playerWeek} error={scores.playerError} />
   const coachProps = { account, currentPlayers: livePlayers.players, playerError: livePlayers.playerError, playerWeek: livePlayers.playerWeek }
 
   const trail = useRef<{ screen: string; scroll: number }[]>([])
@@ -118,6 +139,7 @@ export default function ShivaApp() {
   }
 
   function open(target: string) {
+    if (target === 'Matchup' && screen !== 'Matchup') setHomeMatchup(screen === 'Home')
     if (target === 'Home') trail.current = []
     else if (target !== screen) trail.current.push({ screen, scroll: window.scrollY })
     navigate(target, 0)
@@ -158,7 +180,7 @@ export default function ShivaApp() {
       <section className="content spec-content og-content shiva-content">
         {screen === 'Home' && <div className="og-home shiva-home">
           <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players}
-            playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} leaguePicker={<LeaguePicker account={account} />}>
+            playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} period={period} leaders={leaders}>
             <section className="shiva-tools" aria-label="Shiva tools">
               <h2>Fantasy Tools</h2>
               <nav className="og-shortcuts" aria-label="Shiva features">
@@ -169,6 +191,7 @@ export default function ShivaApp() {
           <AskHome open={open} leagues={account.leagues} />
           <HomeFantasyNews />
         </div>}
+        {expandedTab && <div className="og-inner-page shiva-page">{leaders}</div>}
         {(inLeague || inTeam || inPlayers) && <div className="og-inner-page shiva-page">
           {inLeague && <h1>My Leagues</h1>}
           <nav className="shiva-segments shiva-league-tabs" aria-label="League views">
@@ -182,7 +205,7 @@ export default function ShivaApp() {
             <button role="tab" aria-selected={leagueSection === 'Draft Grade'} onClick={() => open('Draft Grade')}>Draft Analyzer</button>
             <button type="button" onClick={() => open('League History')}>History</button>
           </div>}
-          <CoachView key={inTeam ? `my-team-${teamVisit}` : 'league-coach'} {...coachProps} teamHeader={inTeam ? teamHeader : null} openingTeamLeague={inTeam ? openingTeamLeague : undefined} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
+          <CoachView key={inTeam ? `my-team-${teamVisit}` : 'league-coach'} {...coachProps} homeMatchup={homeMatchup ? period : undefined} teamHeader={inTeam ? teamHeader : null} openingTeamLeague={inTeam ? openingTeamLeague : undefined} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
             onTabChange={open} />
         </div>}
         {screen === 'Playoff Push' && <div className="og-inner-page shiva-page">

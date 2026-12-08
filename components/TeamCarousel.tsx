@@ -2,18 +2,24 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { openAddLeague } from '../lib/league-client'
+import { homeScoringWeek, matchupPeriodForWeek, type HomePeriod } from '../lib/matchup-week'
+import { useMatchupWeek } from '../lib/use-matchup-week'
 import type { SavedLeague } from '../lib/types'
 import { currentMatchup, formatPoints } from './MatchupScore'
 
-function MatchupCard({ selected, open, current = false }: {
+function MatchupCard({ selected, open, current = false, period }: {
   selected?: SavedLeague
   open: (target: string) => void
   current?: boolean
+  period: HomePeriod
 }) {
-  const league = selected?.league_data
-  const week = league?.league.scoringPeriod
+  const saved = selected?.league_data
+  const week = homeScoringWeek(saved, period)
+  const otherSleeperWeek = saved?.league.provider === 'sleeper' && week !== saved.league.scoringPeriod
+  const snapshot = useMatchupWeek(otherSleeperWeek ? selected?.id : undefined, week)
+  const league = otherSleeperWeek ? snapshot?.data : saved
   const team = league?.teams.find(row => String(row.id) === String(selected?.team_id)) ?? league?.teams[0]
-  const sides = league && team ? currentMatchup(league, team.id) : null
+  const sides = league && team ? currentMatchup(league, team.id, matchupPeriodForWeek(league, week)) : null
   const first = sides?.[0]?.projection
   const second = sides?.[1]?.projection
   const probability = typeof first === 'number' && Number.isFinite(first) && typeof second === 'number' && Number.isFinite(second)
@@ -60,7 +66,7 @@ function MatchupCard({ selected, open, current = false }: {
         {probability === null ? 'Win probability unavailable' : 'Win Prob'}
         {selected?.syncError ? ' · Last saved data' : ''}
       </small>
-    </> : <>
+    </> : saved ? <p className="shiva-note">{snapshot?.error || 'Loading weekly matchup…'}</p> : <>
       <p className="shiva-note">Connect your league to see your matchup.</p>
       <button className="shiva-primary" type="button" onClick={openAddLeague}>Connect League</button>
     </>}
@@ -69,8 +75,9 @@ function MatchupCard({ selected, open, current = false }: {
 
 const transitionTime = 260
 
-export default function TeamCarousel({ leagues, selected, open, select }: {
+export default function TeamCarousel({ leagues, selected, open, select, period }: {
   leagues: SavedLeague[]
+  period: HomePeriod
   selected?: SavedLeague
   open: (target: string) => void
   select: (row: SavedLeague) => void
@@ -134,11 +141,11 @@ export default function TeamCarousel({ leagues, selected, open, select }: {
       <div className="shiva-carousel-track" data-moving={Boolean(drag || slide)}
         style={{ transform: `translate3d(${translation}, 0, 0)`, transitionDuration: slide ? `${transitionTime}ms` : undefined }}>
         {leagues.length > 1 && <div className="shiva-carousel-neighbor previous">
-          <MatchupCard selected={at(slide?.direction === -1 ? slide.offset : -1)} open={open} />
+          <MatchupCard period={period} selected={at(slide?.direction === -1 ? slide.offset : -1)} open={open} />
         </div>}
-        <MatchupCard selected={selected} open={open} current />
+        <MatchupCard period={period} selected={selected} open={open} current />
         {leagues.length > 1 && <div className="shiva-carousel-neighbor next">
-          <MatchupCard selected={at(slide?.direction === 1 ? slide.offset : 1)} open={open} />
+          <MatchupCard period={period} selected={at(slide?.direction === 1 ? slide.offset : 1)} open={open} />
         </div>}
       </div>
     </div>

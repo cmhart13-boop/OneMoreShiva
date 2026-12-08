@@ -10,6 +10,8 @@ import type { LiveLeagues } from '../lib/live-leagues'
 import { analyzeDraft } from '../lib/draft-grade'
 import { ACTIVE_LEAGUE_KEY, ACTIVE_SAVED_LEAGUE_KEY, ACTIVE_TEAM_KEY, activateLeague, openAddLeague } from '../lib/league-client'
 import { recommendStart, type Recommendation } from '../lib/recommendation'
+import { useMatchupWeek } from '../lib/use-matchup-week'
+import { homeScoringWeek, matchupPeriodForWeek, type HomePeriod } from '../lib/matchup-week'
 import MatchupDetail from './MatchupDetail'
 import TeamRoster, { type RosterGame } from './TeamRoster'
 
@@ -23,6 +25,7 @@ type CoachViewProps = {
   currentPlayers?: Player[]
   playerError?: string
   playerWeek?: number | null
+  homeMatchup?: HomePeriod
   teamHeader?: HTMLElement | null
   openingTeamLeague?: string
   openScreen?: (target: string) => void
@@ -40,7 +43,7 @@ function teamLogoUrl(team: string) {
   return team ? `https://a.espncdn.com/i/teamlogos/nfl/500/${team.toLowerCase()}.png` : ''
 }
 
-export default function CoachView({ showTabs = true, activeTab, onTabChange, account, currentPlayers, playerError, playerWeek, openScreen, openingTeamLeague, teamHeader }: CoachViewProps) {
+export default function CoachView({ showTabs = true, activeTab, onTabChange, account, currentPlayers, playerError, playerWeek, openScreen, openingTeamLeague, teamHeader, homeMatchup }: CoachViewProps) {
   const [internalTab, setInternalTab] = useState<CoachTab>(activeTab || 'Overview')
   const tab = activeTab ?? internalTab
   const setTab = (next: CoachTab) => {
@@ -66,7 +69,12 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
   const teamLeague = connectedLeagues.find(row => row.id === (browsedTeam?.leagueId ?? openingTeamLeague))
     ?? connectedLeagues.find(row => row.league_data?.teams.some(team => String(team.id) === String(row.team_id)))
     ?? connectedLeagues[0]
-  const league = teamView ? teamLeague?.league_data ?? null : activeLeague
+  const liveLeague = teamView ? teamLeague?.league_data ?? null : activeLeague
+  const requestedWeek = tab === 'Matchup' && homeMatchup ? homeScoringWeek(liveLeague, homeMatchup) : undefined
+  const needsSnapshot = liveLeague && requestedWeek && (requestedWeek !== liveLeague.league.scoringPeriod
+    || matchupPeriodForWeek(liveLeague, requestedWeek) !== liveLeague.league.matchupPeriod)
+  const snapshot = useMatchupWeek(needsSnapshot ? teamLeague?.id : undefined, requestedWeek)
+  const league = needsSnapshot ? snapshot?.data ?? null : liveLeague
   const activeSavedId = teamView ? teamLeague?.id ?? ''
     : globalSavedId || savedLeagues.find(row => row.league_data?.league.id === league?.league.id)?.id || ''
   const preferredTeamId = browsedTeam?.leagueId === teamLeague?.id ? browsedTeam?.teamId ?? teamLeague?.team_id : teamLeague?.team_id
@@ -412,7 +420,8 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
 
     {tab === 'Waivers' && <><div className="section-heading"><div><h2>Waiver Wire</h2></div>{league?.playerPoolAvailable === false && <small>Showing last available player pool</small>}</div>{!league ? <div className="empty-state">Connect ESPN to rank your league’s actual free-agent pool.</div> : <div className="player-pool">{waiverRows.map(({ agent, player }, index) => <button type="button" className="pool-row waiver-photo-row clickable-player" key={agent.playerId || agent.player} onClick={() => openRanked(agent.player, { id:agent.playerId, espnId:agent.playerId, team:PRO_TEAM[agent.proTeamId || 0] || player?.team || '', injuryStatus:agent.injuryStatus, percentOwned:agent.percentOwned, percentStarted:agent.percentStarted, rank:player?.rank, posRank:player?.posRank, pos:player?.pos })}><div className="pool-rank">{index + 1}</div><PlayerAvatar playerId={agent.playerId} name={agent.player} /><span className={`pos-chip pos-${player?.pos || 'NA'}`}>{player?.pos || '—'}</span><div className="pool-name"><b>{agent.player}</b><small>{player ? `${player.team} · Shiva ${player.rank < 10000 ? `#${player.rank}` : '—'}` : 'ESPN free agent'}{agent.injuryStatus ? ` · ${agent.injuryStatus}` : ''}</small></div><div className="owned"><b>{num(agent.percentOwned,0,'%')}</b><span>Owned</span></div></button>)}</div>}</>}
 
-    {tab === 'Matchup' && <MatchupDetail key={`${league?.league.id}:${league?.league.season}:${league?.league.matchupPeriod ?? league?.league.scoringPeriod}:${teamId}`} league={league} teamId={teamId} games={games} onPlayerOpen={openRosterPlayer} />}
+    {tab === 'Matchup' && needsSnapshot && !league && <p className="shiva-note">{snapshot?.error || 'Loading weekly matchup…'}</p>}
+    {tab === 'Matchup' && (!needsSnapshot || league) && <MatchupDetail key={`${league?.league.id}:${league?.league.season}:${league?.league.matchupPeriod ?? league?.league.scoringPeriod}:${teamId}`} league={league} teamId={teamId} games={games} onPlayerOpen={openRosterPlayer} />}
 
     {tab === 'Lineup' && (league ? <TeamRoster league={league} roster={roster} teamId={teamId}
       savedLeagues={savedLeagues} activeSavedId={activeSavedId} games={games} proTeams={PRO_TEAM}
