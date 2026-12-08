@@ -38,7 +38,7 @@ export default function WeeklyRankings({ players, week, league, error, onAll }: 
       Available players only
       <input type="checkbox" checked={availableOnly} onChange={event => setAvailableOnly(event.target.checked)} />
     </label>}
-    {rows.length > 0 && <div className="shiva-ranking-labels" aria-hidden="true"><span>Rank</span><span>Player</span><span>Proj</span></div>}
+    {rows.length > 0 && <div className="shiva-ranking-labels" aria-hidden="true"><span>Rank</span><span>Player</span><span>Proj.</span></div>}
     {rows.map(({ player, rank }) => <button type="button" key={player.id} className="shiva-ranking-row" onClick={() => setSelected(player)}>
       <span>{rank}</span>
       <div><PlayerAvatar playerId={player.espnId || player.id} name={player.name} /><b>{player.name}<small>{player.team} · {player.pos}</small></b></div>

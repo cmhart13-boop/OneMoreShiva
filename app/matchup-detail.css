@@ -68,7 +68,7 @@
 .matchup-lineups > header { padding: 3px 3px 7px; }
 .matchup-lineups > header h2 { margin: 0; font-size: .88rem; }
 .matchup-lineups > header small { color: #abb3be; font-size: .64rem; }
-.matchup-live .matchup-live-row { gap: 3px; margin-bottom: 4px; border: 0; grid-template-columns: minmax(0, 1fr) 31px minmax(0, 1fr); }
+.matchup-live .matchup-live-row { gap: 0; margin-bottom: 2px; border: 0; grid-template-columns: minmax(0, 1fr) 31px minmax(0, 1fr); }
 .matchup-position {
   display: grid;
   place-items: center;
@@ -78,8 +78,8 @@
 }
 .matchup-player-tile, .matchup-vacancy {
   background: #1c212a;
-  border: 1px solid #323a46;
-  border-radius: 6px;
+  border: 0;
+  border-radius: 0;
   min-width: 0;
   min-height: 51px;
 }

@@ -90,11 +90,11 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(rows.getByRole('button', { name: /Final QB/ })).toContainText('15.46')
   const waiting = rows.getByRole('button', { name: /Waiting WR/ })
   await expect(waiting.locator('[aria-label="Game not started"]')).toHaveText('—')
-  await expect(waiting.locator('[aria-label="Pregame fantasy projection"]')).toHaveText('13.0')
+  await expect(waiting.locator('[aria-label="Projected fantasy points"]')).toHaveText('13.0 Proj.')
   await expect(rows.getByRole('button', { name: /Live QB/ })
-    .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('20.25 est.')
+    .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('20.25 Live Proj.')
   await expect(score).toContainText('19.96')
-  await expect(score).toContainText('Win probability')
+  await expect(score).toContainText('Win Prob')
 
   updated = true
   league.roster[0].scoredPoints = 19.24

@@ -114,7 +114,7 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
               const context = [player.row.position || player.ranked?.pos || player.row.slot, player.row.proTeam || player.ranked?.team,
                 player.opponent && `${player.opponentPrefix} ${player.opponent}`,
                 player.defenseRank && `${player.defenseLabel} #${player.defenseRank}`,
-                player.projection > 0 && `${player.projection.toFixed(1)} proj`].filter(Boolean).join(' · ')
+                player.projection > 0 && `${player.projection.toFixed(1)} Proj.`].filter(Boolean).join(' · ')
               return <div className={player.state} data-recommendation={player.state} data-defense-rank={player.defenseRank || ''} key={player.row.playerId}>
                 <PlayerAvatar playerId={player.ranked?.espnId || player.row.playerId} name={player.row.player} />
                 <span><b>{player.row.player}</b><small>{context}</small></span>

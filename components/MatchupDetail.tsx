@@ -1,3 +1,4 @@
+import { compareStarterSlots, slotLabel } from '../lib/starter-order'
 import { useRef, useState } from 'react'
 import type { LeagueRosterRow, LeagueState } from '../lib/types'
 import { espnTeam } from '../lib/espnPlayers'
@@ -32,7 +33,7 @@ function PlayerCell({ row, game, open }: {
   const estimate = remaining != null && row.scoredPoints != null && row.projectedPoints != null
     ? row.scoredPoints + row.projectedPoints * remaining : null
   const projection = points(estimate ?? row.projectedPoints)
-  const projectionLabel = estimate == null ? 'Pregame fantasy projection' : 'Estimated live fantasy projection'
+  const projectionLabel = estimate == null ? 'Projected fantasy points' : 'Estimated live fantasy projection'
 
   return <button type="button" className="matchup-player-tile" data-drive={marker} onClick={() => open(row)}>
     <span className="matchup-player-info">
@@ -48,7 +49,7 @@ function PlayerCell({ row, game, open }: {
         {started ? points(row.scoredPoints) : '—'}
       </strong>
       {projection !== '—' && <small aria-label={projectionLabel} title={projectionLabel}>
-        {projection}{estimate != null ? ' est.' : started ? ' pregame' : ''}
+        {projection}{estimate != null ? ' Live Proj.' : ' Proj.'}
       </small>}
     </span>
   </button>
@@ -70,7 +71,7 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
   if (!league || !sides) return <p className="empty-state">{league ? 'No matchup is scheduled for your team in this period.' : 'Connect a league to see your matchup.'}</p>
   const lineups = sides.map(side => league.roster.filter(row => String(row.teamId) === String(side.id) && !reserve.has(row.slot)))
   const slots = [...new Set([...league.league.rosterSlots, ...lineups.flatMap(rows => rows.map(row => row.slot))])]
-    .filter(slot => !reserve.has(slot))
+    .filter(slot => !reserve.has(slot)).sort(compareStarterSlots)
   const gameByTeam = new Map(games.flatMap(game => (game.teams ?? []).map(team => [nflAbbreviation(team.abbreviation), game] as const)))
   const playerGame = (row?: LeagueRosterRow) => row && gameByTeam.get(nflAbbreviation(row.proTeam || espnTeam(row.proTeamId)))
   const [left, right] = sides
@@ -105,7 +106,7 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
               ? <img src={team.logo} alt="" referrerPolicy="no-referrer" />
               : side.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('')}</span>
             <div className="matchup-team-totals"><strong>{points(side.score)}</strong>
-              <small>{points(side.projection)} proj</small></div>
+              <small>{points(side.projection)} Proj.</small></div>
             <b>{side.name}</b>
             <small>{[team?.owners.join(', '), record].filter(Boolean).join(' · ')}</small>
           </div>
@@ -114,7 +115,7 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
       <div className="matchup-win" aria-label={probabilityLabel}>
         <div>
           {chance !== null && <strong className={chance >= 50 ? 'favored' : 'underdog'}>{chance}%</strong>}
-          <span>Win probability <small>Est.</small></span>
+          <span>Win Prob</span>
           {chance !== null && <strong className={chance <= 50 ? 'favored' : 'underdog'}>{100 - chance}%</strong>}
         </div>
         {chance !== null && <div className="matchup-win-track" aria-hidden="true">
@@ -132,14 +133,14 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
       })}</div>
     </nav>}
     <section className="matchup-lineups" aria-label="Starting lineups">
-      <header><h2>Starting Lineups</h2><small>Earned / projected</small></header>
+      <header><h2>Starting Lineups</h2><small>Pts / Proj.</small></header>
       {slots.flatMap(slot => {
         const [first, second] = lineups.map(rows => rows.filter(row => row.slot === slot))
         const assigned = league.league.rosterSlots.filter(item => item === slot).length
         return Array.from({ length: Math.max(first.length, second.length, assigned) }, (_, index) =>
           <div className="shiva-match-row matchup-live-row" key={`${slot}-${index}`}>
             <PlayerCell row={first[index]} game={playerGame(first[index])} open={onPlayerOpen} />
-            <span className="matchup-position">{slot === 'DST' ? 'D' : slot}</span>
+            <span className="matchup-position">{slotLabel(slot)}</span>
             <PlayerCell row={second[index]} game={playerGame(second[index])} open={onPlayerOpen} />
           </div>)
       })}
