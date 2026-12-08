@@ -13,9 +13,21 @@ async function assertMobileShell(page:any){
 }
 
 async function assertHome(page:any){
-  await expect(page.locator('.shiva-header')).toContainText('Fantasy IQ')
+  const brand = page.getByRole('button', { name: 'Shiva IQ home' })
+  const wordmark = brand.locator('.shiva-wordmark')
+  const trophy = brand.getByRole('img', { name: 'The Shiva trophy' })
+  await expect(wordmark).toHaveText('SHIVA IQ')
+  await expect(wordmark).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(wordmark.getByText('IQ', { exact: true })).toHaveCSS('color', 'rgb(72, 140, 255)')
+  await expect(trophy).toHaveAttribute('src', '/shiva-trophy.png')
+  await expect(trophy).toBeVisible()
+  await expect.poll(() => trophy.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+  const titleBox = (await wordmark.boundingBox())!
+  const trophyBox = (await trophy.boundingBox())!
+  expect(trophyBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height)
+  expect(Math.abs(trophyBox.x + trophyBox.width / 2 - titleBox.x - titleBox.width / 2)).toBeLessThan(1)
   const dashboard = page.getByRole('region', {name:'League dashboard'})
-  await expect(dashboard.getByRole('heading',{name:'My Matchup'})).toBeVisible()
+  await expect(dashboard.getByRole('article',{name:'My Teams'})).toBeVisible()
   await dashboard.getByText('Player insights', {exact:true}).click()
   await expect(dashboard.getByRole('heading',{name:'Key Players'})).toBeVisible()
   await expect(dashboard.getByRole('button',{name:'Connect League'})).toBeVisible()

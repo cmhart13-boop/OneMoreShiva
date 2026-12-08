@@ -4,10 +4,26 @@
   background: transparent;
   overflow: hidden;
 }
-.shiva-header .shiva-brand { gap: 10px; }
 .shiva-header .shiva-header-inner { height: 66px; }
-.shiva-header .shiva-brand .shiva-mark { width: 34px; height: 54px; }
-.shiva-header .shiva-brand small { display: inline; }
+.shiva-app .shiva-header .shiva-header-inner.shiva-home-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  height: auto;
+  padding-block: 6px;
+}
+.shiva-home-header .shiva-brand {
+  grid-column: 2;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 21px;
+}
+.shiva-home-header .shiva-brand img {
+  display: block;
+  width: 72px;
+  height: 72px;
+  mix-blend-mode: screen;
+}
+.shiva-home-header .live-profile { justify-self: end; }
 .shiva-app .og-home-ask-title .shiva-mark { width: 23px; height: 34px; }
 
 .shiva-welcome,

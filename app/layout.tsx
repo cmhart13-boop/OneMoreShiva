@@ -88,23 +88,26 @@ const firstPaintCss = `
     display: grid;
     place-items: center;
   }
-  .launch-screen .launch-wordmark {
+  .launch-screen .shiva-wordmark {
     position: absolute;
     bottom: calc(100% + 12px);
     left: 0;
     right: 0;
+    font-size: clamp(28px, 8vw, 46px);
+  }
+  .launch-screen .shiva-wordmark,
+  .shiva-header .shiva-brand .shiva-wordmark {
     text-align: center;
     white-space: nowrap;
-    font-family: "Inter Variable", Inter, system-ui, sans-serif;
-    font-size: clamp(28px, 8vw, 46px);
+    font-family: "Inter Variable", Inter, system-ui, sans-serif !important;
     font-weight: 850;
     line-height: 1;
     letter-spacing: .035em;
     color: #ffffff;
   }
-  .launch-screen .launch-wordmark span { color: #488CFF; }
+  .shiva-wordmark > span { color: #488CFF; }
   @media (max-height: 500px) {
-    .launch-screen .launch-wordmark { bottom: calc(100% + 4px); font-size: 20px; }
+    .launch-screen .shiva-wordmark { bottom: calc(100% + 4px); font-size: 20px; }
     .launch-screen .launch-trophy-wrap { max-height: 72dvh; }
     .launch-screen .launch-trophy-wrap img { max-height: 72dvh !important; }
   }

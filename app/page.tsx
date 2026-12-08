@@ -87,6 +87,13 @@ function LeaguePicker({ account }: { account: LiveLeagues }) {
   </div>
 }
 
+function ShivaLogo() {
+  return <>
+    <span className="shiva-wordmark">SHIVA <span>IQ</span></span>
+    <img src="/shiva-trophy.png" alt="The Shiva trophy" />
+  </>
+}
+
 export default function ShivaApp() {
   const [screen, setScreen] = useState('Home')
   const [leagueSection, setLeagueSection] = useState<CoachTab>('League')
@@ -136,13 +143,12 @@ export default function ShivaApp() {
   const inPlayers = screen === 'Players' || screen === 'Player Watch'
   const navTarget = inLeague || inHistory ? 'League' : inTeam ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
 
-  return <>{launching&&<div className="launch-screen" aria-label="Shiva IQ loading"><div className="launch-trophy-wrap"><div className="launch-wordmark">SHIVA <span>IQ</span></div><img src="/shiva-trophy.png" alt="The Shiva trophy"/></div></div>}
+  return <>{launching && <div className="launch-screen" aria-label="Shiva IQ loading"><div className="launch-trophy-wrap"><ShivaLogo /></div></div>}
     <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}${screen === 'Lineup' ? ' shiva-roster-screen' : ''}`}>
       <header className="shiva-header">
-        <div className="shiva-header-inner">
-          {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva home">
-            <ShivaMark />
-            {!inTeam && <span>Shiva <small>Fantasy IQ</small></span>}
+        <div className={`shiva-header-inner${screen === 'Home' ? ' shiva-home-header' : ''}`}>
+          {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
+            <ShivaLogo />
           </button>}
           {screen !== 'Home' && !inTeam && <strong>{screen}</strong>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
