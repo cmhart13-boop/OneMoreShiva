@@ -86,7 +86,8 @@ test('welcome, choose teams, swipe through leagues and restore sign-in on reopen
     expect(leagues.at(-1)?.team_id).toBe(team)
   }
   const welcome = page.getByRole('dialog', {name:'Welcome to Shiva'})
-  await expect(welcome.getByRole('heading', {name:'SHIVA IQ'})).toBeVisible()
+  await expect(welcome.getByRole('heading', {name:/Shiva Fantasy IQ/i})).toBeVisible()
+  await expect(welcome.getByText('All your fantasy teams, one home.')).toBeVisible()
   await expect(welcome.locator('svg image')).toHaveAttribute('href', '/shiva-trophy.png')
   await welcome.getByRole('button', {name:'Sign Up', exact:true}).click()
   await expect(dialog.getByRole('button', {name:'Create Account', exact:true})).toBeVisible()

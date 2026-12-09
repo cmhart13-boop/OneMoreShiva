@@ -18,6 +18,7 @@ const SIGNOUT_EVENT = 'shiva-signed-out-at'
 export default function AccountGate({ settingsPage = false, children }: { settingsPage?: boolean; children?: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null)
   const [loading, setLoading] = useState(true)
+  const [launching, setLaunching] = useState(!settingsPage)
   const [open, setOpen] = useState(false)
   const [addRequested, setAddRequested] = useState(false)
   const [checkingSession, setCheckingSession] = useState(false)
@@ -41,10 +42,17 @@ export default function AccountGate({ settingsPage = false, children }: { settin
   const overlay = useRef<HTMLDivElement>(null)
 
   const [leagueListReady, setLeagueListReady] = useState(false)
-  const welcome = !loading && !user && !open
+  const showSplash = loading || launching
+  const welcome = !showSplash && !user && !open
   const needsLeague = !!user && leagueListReady && leagues.length === 0
-  const showForm = open || needsLeague
+  const showForm = !showSplash && (open || needsLeague)
   const sequence = useRef(0)
+
+  useEffect(() => {
+    if (settingsPage) return
+    const timer = window.setTimeout(() => setLaunching(false), 2500)
+    return () => window.clearTimeout(timer)
+  }, [settingsPage])
 
   async function loadLeagues() {
     const revision = ++sequence.current
@@ -334,7 +342,7 @@ export default function AccountGate({ settingsPage = false, children }: { settin
     setOpen(true)
   }
 
-  if (loading) return <Loading />
+  if (showSplash) return <Loading />
   if (error && !showForm && (!user || !leagueListReady)) return <main className="preferences-page">
     <p role="alert">{error}</p><button className="settings-primary" onClick={() => window.location.reload()}>Try again</button>
   </main>
@@ -346,7 +354,8 @@ export default function AccountGate({ settingsPage = false, children }: { settin
       <div ref={overlay} tabIndex={-1} className="shiva-welcome" role="dialog" aria-modal="true" aria-label="Welcome to Shiva">
         <div className="shiva-welcome-brand">
           <ShivaMark />
-          <h1 className="welcome-wordmark">SHIVA <span>IQ</span></h1>
+          <h1>Shiva <span>Fantasy IQ</span></h1>
+          <p>All your fantasy teams, one home.</p>
         </div>
         <div className="shiva-welcome-actions">
           <button type="button" className="account-submit" onClick={() => beginAuth('signup')}>Sign Up</button>

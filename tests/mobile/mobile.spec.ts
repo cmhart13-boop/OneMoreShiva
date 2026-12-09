@@ -16,20 +16,18 @@ async function assertMobileShell(page:any){
 async function assertHome(page:any){
   const brand = page.getByRole('button', { name: 'Shiva IQ home' })
   const wordmark = brand.locator('.shiva-wordmark')
-  const trophy = brand.locator('.home-trophy')
+  const trophy = brand.getByRole('img', { name: 'The Shiva trophy' })
   await expect(wordmark).toHaveText('SHIVA IQ')
   await expect(wordmark).toHaveCSS('color', 'rgb(255, 255, 255)')
   await expect(wordmark.getByText('IQ', { exact: true })).toHaveCSS('color', 'rgb(72, 140, 255)')
-  await expect(trophy.locator('image')).toHaveAttribute('href', '/shiva-trophy.png')
+  await expect(trophy).toHaveAttribute('src', '/shiva-trophy.png')
   await expect(trophy).toBeVisible()
+  await expect.poll(() => trophy.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
   const titleBox = (await wordmark.boundingBox())!
   const trophyBox = (await trophy.boundingBox())!
-  expect(trophyBox.x + trophyBox.width).toBeLessThan(titleBox.x)
-  const bottomGap = trophyBox.y + trophyBox.height - (titleBox.y + titleBox.height)
-  expect(bottomGap).toBeGreaterThanOrEqual(3)
-  expect(bottomGap).toBeLessThanOrEqual(5)
-  const viewportWidth = await page.evaluate(() => window.innerWidth)
-  expect(Math.abs((trophyBox.x + titleBox.x + titleBox.width) / 2 - viewportWidth / 2)).toBeLessThan(2)
+  expect(trophyBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height)
+  expect(Math.abs(trophyBox.x + trophyBox.width / 2 - titleBox.x - titleBox.width / 2)).toBeLessThan(1)
+  expect(Math.abs(titleBox.x + titleBox.width / 2 - (await page.evaluate(() => window.innerWidth)) / 2)).toBeLessThan(2)
   const dashboard = page.getByRole('region', {name:'League dashboard'})
   await expect(dashboard.getByRole('article',{name:'My Teams'})).toBeVisible()
   await dashboard.getByText('Player insights', {exact:true}).click()
@@ -120,7 +118,19 @@ test('Ask Shiva scope, composer and answer actions are interactive',async({page}
 
 test('login form fits the viewport and returns to the splash', async ({page}) => {
   await page.route('**/api/auth/session', route => route.fulfill({json:{user:null}}))
-  await page.goto('/')
+  await page.goto('/', { waitUntil: 'commit' })
+  const splash = page.getByLabel('Shiva IQ loading')
+  const title = splash.locator('.shiva-wordmark')
+  const trophy = splash.getByAltText('The Shiva trophy')
+  await expect(title).toHaveText('SHIVA IQ')
+  await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(title.getByText('IQ', { exact: true })).toHaveCSS('color', 'rgb(72, 140, 255)')
+  await expect(trophy).toHaveAttribute('src', '/shiva-trophy.png')
+  await expect.poll(() => trophy.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+  const titleBox = (await title.boundingBox())!
+  const trophyBox = (await trophy.boundingBox())!
+  expect(titleBox.y + titleBox.height).toBeLessThan(trophyBox.y)
+  expect(Math.abs(titleBox.x + titleBox.width / 2 - trophyBox.x - trophyBox.width / 2)).toBeLessThan(1)
   await page.getByRole('button',{name:'Log In'}).click()
   const dialog = page.getByRole('dialog',{name:'Shiva account'})
   await expect(dialog.getByLabel('Password')).toBeVisible()

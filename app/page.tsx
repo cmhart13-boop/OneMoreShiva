@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import ShivaMark from '../components/ShivaMark'
+import ShivaLogo from '../components/ShivaLogo'
 import AccountGate from '../components/AuthButton'
 import CoachView, { type CoachTab } from '../components/CoachView'
 import GuideView from '../components/GuideView'
@@ -91,13 +92,6 @@ function LeaguePicker({ account }: { account: LiveLeagues }) {
   </div>
 }
 
-function ShivaLogo() {
-  return <>
-    <span className="shiva-wordmark">SHIVA <span>IQ</span></span>
-    <img src="/shiva-trophy.png" alt="The Shiva trophy" />
-  </>
-}
-
 export default function HomePage() {
   return <AccountGate><ShivaApp /></AccountGate>
 }
@@ -113,8 +107,6 @@ function ShivaApp() {
   const [teamHeader, setTeamHeader] = useState<HTMLHeadingElement | null>(null)
   const [teamVisit, setTeamVisit] = useState(0)
   const [playerSection, setPlayerSection] = useState<CoachTab>('Players')
-  const [launching,setLaunching]=useState(true)
-  useEffect(()=>{const timer=window.setTimeout(()=>setLaunching(false),2500);return()=>window.clearTimeout(timer)},[])
 
   const account = useLiveLeagues()
   const active = account.leagues.find(row => row.id === account.activeId) ?? account.leagues[0]
@@ -178,13 +170,12 @@ function ShivaApp() {
   const inPlayers = screen === 'Players' || screen === 'Player Watch'
   const navTarget = inLeague || inHistory ? 'League' : inTeam ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
 
-  return <>{launching && <div className="launch-screen" aria-label="Shiva IQ loading"><div className="launch-trophy-wrap"><ShivaLogo /></div></div>}
+  return (
     <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}${screen === 'Lineup' ? ' shiva-roster-screen' : ''}`}>
       <header className="shiva-header">
         <div className={`shiva-header-inner${screen === 'Home' ? ' shiva-home-header' : ''}`}>
           {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
-            <ShivaMark className="home-trophy" />
-            <span className="shiva-wordmark">SHIVA <span>IQ</span></span>
+            <ShivaLogo />
           </button>}
           {screen !== 'Home' && !inTeam && <strong>{inWeather?'Weather Impact':inHistory?'League History':screen}</strong>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
@@ -274,5 +265,6 @@ function ShivaApp() {
           <AppIcon name={item.icon} /><span>{item.label}</span>
         </button>)}
       </nav>
-    </main></>
+    </main>
+  )
 }
