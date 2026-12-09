@@ -39,6 +39,18 @@ test('keeps Tuesday scores and both full home lists until Wednesday at 3 a.m. Ea
   await expect(myTeam).toContainText('127.62')
   await expect(performers.getByRole('listitem')).toHaveCount(3)
   await expect(performers.getByRole('listitem').first()).toContainText('Scorer 4')
+  for (const card of await performers.getByRole('listitem').all()) {
+    const offsets = await card.evaluate(item => {
+      const bounds = item.getBoundingClientRect()
+      const center = bounds.left + bounds.width / 2
+      return [...item.querySelectorAll('.player-avatar, .player-silhouette, b, small, strong')].map(node => {
+        const box = node.getBoundingClientRect()
+        return Math.abs(box.left + box.width / 2 - center)
+      })
+    })
+    expect(offsets).toHaveLength(4)
+    expect(Math.max(...offsets)).toBeLessThan(1)
+  }
   const boxes = await performers.getByRole('listitem').evaluateAll(items => items.map(item => {
     const bounds = item.getBoundingClientRect()
     return { y: bounds.top, left: bounds.left, right: bounds.right, width: window.innerWidth }

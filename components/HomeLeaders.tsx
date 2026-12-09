@@ -35,7 +35,7 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
       const dx = end.clientX - start.x
       if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(end.clientY - start.y) * 1.35) select(leaderTabs[dx < 0 ? 1 : 0])
     }}>
-      {visible.length ? <ol aria-label={performers ? 'Fantasy points scored' : 'Available waiver pickups'}>
+      {visible.length ? <ol className={performers && !expanded ? 'shiva-performer-cards' : undefined} aria-label={performers ? 'Fantasy points scored' : 'Available waiver pickups'}>
         {visible.map((row, index) => <li key={row.id}>
           {expanded && <span className="shiva-leader-rank">{index + 1}</span>}
           <PlayerAvatar playerId={row.id} name={row.name} />
