@@ -47,6 +47,8 @@
 .hist-watch { border-left:3px solid #e6aa70; }
 .shiva-surface.push-preview { padding:0; overflow:hidden; }
 .push-card.push-preview>header { position:relative; display:flex; justify-content:center; padding:14px 12px 4px; margin:0; border:0; }
+.push-preview .push-wordmark { width:min(278px,calc(100% - 112px)); }
+.push-wordmark img { display:block; width:100%; height:auto; }
 .push-preview>header small { position:absolute; right:12px; color:var(--muted); font-size:.75rem; }
 .push-card .push-tabs { display:flex; margin:0; }
 .push-card .push-tabs button { flex:1 1 0; font-size:clamp(.75rem,3.6vw,.92rem); padding:.5rem .18rem; white-space:nowrap; }

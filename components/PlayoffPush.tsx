@@ -111,7 +111,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     : !current ? (failed?'Weather is temporarily unavailable.':'Checking stadium forecasts…')
     : unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'
   if (!showAll) return <section className="shiva-surface push-card push-preview" aria-label="Playoff Push">
-    <header><h2>Playoff Push</h2>{week&&<small>Week {week}</small>}</header>
+    <header><h2 className="push-wordmark"><img src="/playoff-push-fourth-quarter.webp" alt="Playoff Push" width={1000} height={120} /></h2>{week&&<small>Week {week}</small>}</header>
     <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
     {tab==='Weather Impact'&&<>{ordered.length?<div className="push-weather-grid">{ordered.slice(0,3).map(({game,player})=>
       <button key={player.playerId} aria-label={`Forecast for ${player.player}: ${game.alerts.map(k=>weatherLabels[k]).join(', ')}`}

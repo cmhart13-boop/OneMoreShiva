@@ -51,6 +51,12 @@ test('Home shows each affected player and only actionable lineup moves', async (
 
   await page.goto('/')
   const push = page.getByRole('region', { name: 'Playoff Push' })
+  const wordmark = push.getByRole('img', { name: 'Playoff Push' })
+  await expect(wordmark).toBeVisible()
+  await expect.poll(() => wordmark.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  const logoBox = (await wordmark.boundingBox())!
+  const weekBox = (await push.getByText('Week 15', { exact: true }).boundingBox())!
+  expect(logoBox.x + logoBox.width).toBeLessThan(weekBox.x)
   await expect(push.getByRole('button', { name: 'Weather Impact' })).toHaveAttribute('aria-pressed','true')
   await expect(push.getByRole('button', { name: /^Forecast for / })).toHaveCount(3)
   const quarterback = push.getByRole('button', { name: /Forecast for Starting Quarterback/ })
