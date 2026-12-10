@@ -37,7 +37,7 @@ test('keeps Tuesday scores and both full home lists until Wednesday at 3 a.m. Ea
   await expect(myTeam).toContainText('Week 13')
   await expect(myTeam).toContainText('Tuesday opponent')
   await expect(myTeam).toContainText('127.62')
-  await expect(performers.getByRole('listitem')).toHaveCount(3)
+  await expect(performers.getByRole('listitem')).toHaveCount(4)
   await expect(performers.getByRole('listitem').first()).toContainText('Scorer 4')
   for (const card of await performers.getByRole('listitem').all()) {
     const offsets = await card.evaluate(item => {
@@ -60,7 +60,7 @@ test('keeps Tuesday scores and both full home lists until Wednesday at 3 a.m. Ea
   await expect(performers.getByRole('listitem')).toHaveCount(4)
   await page.getByRole('button', { name: 'Go back' }).click()
   await performers.getByRole('button', { name: 'Top Waiver Pickups' }).click()
-  await expect(waivers.getByRole('listitem')).toHaveCount(3)
+  await expect(waivers.getByRole('listitem')).toHaveCount(4)
   await expect(waivers.getByRole('listitem').first()).toContainText('Pickup 4')
   await waivers.getByRole('button', { name: 'See more top waiver pickups' }).click()
   await expect(waivers.getByRole('listitem')).toHaveCount(4)
@@ -83,5 +83,7 @@ test('keeps Tuesday scores and both full home lists until Wednesday at 3 a.m. Ea
   await page.clock.fastForward(5000)
   await expect(myTeam).toContainText('Week 14')
   await expect(myTeam).toContainText('New opponent')
-  await expect(waivers.getByRole('button', { name: 'Top Waiver Pickups', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(performers.getByRole('button', { name: 'Top Performers', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(performers).toContainText('Last scored week')
+  await expect(performers).toContainText('Scorer 4')
 })

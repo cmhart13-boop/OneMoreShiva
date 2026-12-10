@@ -1,0 +1,77 @@
+/* Mobile football coverage. Status, affiliation and actions each keep a consistent color. */
+.shiva-app { --iq-blue:#89b9ff; --iq-teal:#77e3cc; --iq-violet:#c0a8ff; --iq-amber:#ffd18c; --accent:var(--iq-blue); }
+html[data-theme=light] .shiva-app { --iq-blue:#174c9b; --iq-teal:#006453; --iq-violet:#6342a6; --iq-amber:#835211; }
+.shiva-app .shiva-header .shiva-home-header { min-height:56px; }
+.shiva-app .shiva-home-header .shiva-brand { display:flex; flex-flow:row nowrap; align-items:center; gap:9px; min-height:44px; }
+.shiva-app .shiva-home-header .shiva-brand .shiva-mark { width:25px;height:36px; }
+.iq-header-type { font-size:26px; font-weight:860; line-height:1; letter-spacing:-.055em; color:var(--ink); }
+.iq-header-type b { color:var(--iq-blue); padding-left:1px; }
+.shiva-app .shiva-header .live-profile { align-self:center; }
+.shiva-app .shiva-nav button svg { color:var(--iq-blue) !important; }
+.shiva-app .shiva-nav button.active { border-top:2px solid var(--iq-blue) !important; }
+.shiva-app .shiva-home .shiva-tools h2,.shiva-app .og-fantasy-news > header h2,.shiva-app .shiva-home .og-home-ask .og-home-ask-title h2 { color:var(--iq-blue) !important; font-weight:800; letter-spacing:-.035em; }
+.shiva-app .shiva-home .og-home-ask .og-home-ask-title h2 { color:var(--iq-violet) !important; }
+.shiva-app .og-fantasy-news > header h2,.shiva-app .shiva-blast-heading h2 { color:var(--iq-teal) !important; }
+.shiva-app .shiva-home .shiva-tools .og-shortcuts > button { --tool-color:var(--iq-blue); border:1px solid var(--line) !important; background:linear-gradient(155deg,color-mix(in srgb,var(--tool-color) 12%,var(--surface)),var(--surface) 85%) !important; }
+.shiva-app .shiva-home .shiva-tools .og-shortcuts > button:nth-child(3n + 2){--tool-color:var(--iq-amber)}
+.shiva-app .shiva-home .shiva-tools .og-shortcuts > button:nth-child(3n){--tool-color:var(--iq-teal)}
+.shiva-app .shiva-home .shiva-tools .og-shortcuts > button svg { color:var(--tool-color) !important; height:22px !important; width:22px !important; }
+.shiva-app .shiva-home .og-home-ask { border-top:2px solid color-mix(in srgb,var(--iq-violet) 70%,var(--surface)) !important; }
+.shiva-app .shiva-home .og-fantasy-news { border-top:2px solid color-mix(in srgb,var(--iq-teal) 70%,var(--surface)) !important; }
+.shiva-app .shiva-top-performers .shiva-performer-cards { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+.shiva-app .shiva-top-performers .shiva-performer-cards > li { display:grid;grid-template-rows:auto 1fr auto; justify-items:center; align-items:start; text-align:center; padding:8px 3px; overflow:hidden; background:linear-gradient(180deg,color-mix(in srgb,var(--iq-blue) 12%,var(--surface)),var(--surface));border:1px solid var(--line); }
+.shiva-app .shiva-performer-cards .shiva-leader-name { justify-items:center; text-align:center; width:100%; }
+.shiva-app .shiva-performer-cards li :is(b,small,strong,img,.player-silhouette) { margin-inline:auto; text-align:center; }
+.shiva-app .shiva-top-performers .shiva-performer-cards strong { display:block; color:var(--ink) !important; font-weight:800; font-size:1.03rem; }
+.shiva-app .shiva-top-performers li strong span { color:var(--iq-blue); }
+.shiva-app .shiva-top-performers .iq-trend span { display:block; line-height:1.25; font-size:.72rem; }
+.shiva-app .shiva-top-performers .shiva-leader-caption { font-size:.8rem; color:var(--muted); }
+@media(max-width:370px){.shiva-app .shiva-top-performers .shiva-performer-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.shiva-app .push-card.push-preview { background:linear-gradient(120deg,color-mix(in srgb,var(--iq-blue) 10%,var(--surface)),var(--surface) 70%) !important; }
+.shiva-app .push-card.push-preview > header { justify-content:space-between; flex-wrap:nowrap; align-items:center; padding:14px 14px 0; gap:12px; }
+.shiva-app .push-preview > header small { position:static; white-space:nowrap; }
+.shiva-app .push-preview h2.push-wordmark { display:flex; align-items:center; gap:8px; width:auto; min-width:0; letter-spacing:-.045em; font-size:clamp(1.32rem,5.8vw,1.85rem); font-weight:830; line-height:1.1; color:var(--ink); }
+.push-wordmark svg,.push-wordmark em { color:var(--iq-blue); font-style:normal; }
+.shiva-app .push-preview .push-tabs button { display:grid; justify-items:center; gap:4px; align-content:center; min-height:55px; background:transparent; border:0; border-bottom:2px solid transparent; color:var(--muted); }
+.shiva-app .push-preview .push-tabs button[aria-pressed=true] { color:var(--iq-blue) !important; border-bottom-color:var(--iq-blue) !important; }
+.shiva-app .iq-pool-tabs { display:flex; gap:5px; padding:2px; border-bottom:1px solid var(--line); }
+.iq-pool-tabs button { padding:9px 14px; min-height:44px; font-weight:700; background:transparent; color:var(--muted); border:0; border-bottom:2px solid transparent; }
+.iq-pool-tabs button[aria-pressed=true] { color:var(--iq-blue); border-bottom-color:var(--iq-blue); }
+.iq-pool-caption { color:var(--muted); margin:.5rem 0; font-size:.85rem; }
+.shiva-app .team-roster-summary,.shiva-app .matchup-scoreboard { background:linear-gradient(120deg,color-mix(in srgb,var(--iq-blue) 16%,var(--surface)),var(--surface) 77%) !important; border-top:2px solid var(--iq-blue) !important; }
+.shiva-app .matchup-score-team:nth-child(2) .matchup-team-avatar { border-color:var(--iq-violet); }
+.shiva-app .team-roster-slot { background:transparent !important;color:var(--iq-blue) !important; }
+.shiva-app .team-roster-slot[data-position=RB] {color:var(--iq-teal) !important}
+.shiva-app .team-roster-slot[data-position=WR] {color:var(--iq-violet) !important}
+.shiva-app .team-roster-slot[data-position=TE] {color:var(--iq-amber) !important}
+.shiva-app .team-roster-avatar { position:relative; overflow:visible; }
+.shiva-app .team-roster-avatar > .iq-club { position:absolute; right:-3px; bottom:-1px; width:16px; height:16px; object-fit:contain; background:#172335; border-radius:50%; }
+.shiva-app .shiva-matchup-detail .matchup-position { color:var(--iq-blue) !important; }
+.shiva-app .players-live-row .team-logo { display:block !important; width:23px; height:23px; object-fit:contain; }
+.shiva-app .players-live-row .players-live-proj span,.shiva-app .matchup-player-points small {color:var(--iq-blue) !important}
+.iq-gameboard { margin:0 0 18px; border:1px solid var(--line); border-top:3px solid var(--iq-teal); border-radius:12px; padding:14px; background:linear-gradient(140deg,color-mix(in srgb,var(--iq-teal) 8%,var(--surface)),var(--surface) 58%); }
+.iq-board-head,.iq-game-status,.iq-score-line { display:flex; align-items:center; gap:8px; }
+.iq-board-head {justify-content:space-between;flex-wrap:wrap}
+.shiva-app .iq-board-head h2 { margin:0;color:var(--iq-teal) !important;font-size:1.1rem; }
+.iq-board-head select { max-width:100%; min-height:40px; padding:5px 8px; border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink);font-weight:650; }
+.iq-game-status { margin:10px 0; color:var(--muted); font-size:.84rem; }
+.iq-game-status b { font-size:.69rem; letter-spacing:.075em; color:var(--iq-blue); }
+.iq-game-status b[data-live=true],.iq-score-line span { color:var(--iq-teal); }
+.iq-game-status span,.iq-score-line b {font-variant-numeric:tabular-nums}
+.iq-score-line { padding:5px 7px; min-height:44px; border-left:3px solid transparent; border-radius:4px; }
+.iq-score-line[data-ball=true] { border-color:var(--iq-teal);background:color-mix(in srgb,var(--iq-teal) 12%,var(--surface)); }
+.iq-score-line strong {font-size:.92rem;line-height:1.2}
+.iq-score-line img { object-fit:contain; flex:none; }
+.iq-score-line span {font-size:.72rem}
+.iq-score-line b {margin-left:auto; font-size:1.35rem; }
+.iq-pitch { display:grid; grid-template-columns:20px minmax(0,1fr) 20px; height:64px; margin-top:12px; border:1px solid #549678; overflow:hidden; border-radius:4px; color:#fff; }
+.iq-pitch i { display:grid;place-content:center;writing-mode:vertical-rl;background:#174c3a;font-size:10px;letter-spacing:.09em;font-style:normal;font-weight:700; }
+.iq-turf { position:relative; border-inline:1px solid #d0e4d4; background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#b5d6b98c calc(10% - 1px) 10%),repeating-linear-gradient(90deg,#17603c 0 10%,#1d6943 10% 20%); }
+.iq-yard-labels {display:flex;justify-content:space-around; position:absolute;inset:auto 0 3px; font-size:9px; color:#e0eedf; }
+.iq-ball { position:absolute;top:45%;transform:translate(-50%,-50%);width:24px;transition:left .65s ease-in-out; }
+.iq-ball svg {width:100%;display:block;filter:drop-shadow(0 1px 2px #092b20)}
+.iq-drive p,.iq-gameboard p {font-size:.82rem; color:var(--muted); margin:.45rem 0 0;}
+.iq-sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
+@media(prefers-reduced-motion:reduce){.iq-ball{transition:none}}
+.iq-start{display:grid;gap:14px;max-width:760px;margin:auto;color:var(--ink)}.iq-start>header,.iq-call,.iq-evidence,.iq-follow,.iq-duel>label{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.iq-start>header{background:linear-gradient(110deg,#152b4e,#182032 74%);color:white}.iq-start h2,.iq-start h3,.iq-start p{margin:.3em 0}.iq-start header small,.iq-call>small{font-weight:750;letter-spacing:.08em;color:#93c2ff}.iq-start label{display:grid;gap:5px;font-weight:650}.iq-start select,.iq-start input,.iq-follow button{min-height:44px;width:100%;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px;padding:7px}.iq-duel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.iq-duel>label{text-align:center;justify-items:center;min-width:0;padding:12px 7px}.iq-duel strong{font-variant-numeric:tabular-nums;font-size:24px}.iq-duel strong small{font-size:12px;color:var(--muted)}.iq-call{border-inline-start:4px solid var(--iq-teal)}.iq-call h3{font-size:1.5rem}.iq-evidence h3{color:var(--iq-blue)}.iq-follow button{background:var(--iq-blue);color:var(--paper);margin-top:8px;font-weight:750}
+.shiva-app .iq-start{width:100%;min-width:0;justify-self:stretch}.iq-start,.iq-start :is(h2,h3,p,label,small,button,span,strong,select,input),.iq-gameboard,.iq-gameboard :is(h2,p,span,b,strong,select),.shiva-leader-footer button{line-height:1.35}

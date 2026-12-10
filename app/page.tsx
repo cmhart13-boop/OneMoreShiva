@@ -40,7 +40,7 @@ const tools: Array<{ label: string; icon: IconName; target: string }> = [
   { label: 'Waivers', icon: 'player-add', target: 'Waivers' },
   { label: 'Trade Analyzer', icon: 'swap', target: 'Trade Analyzer' },
   { label: 'Draft Guide', icon: 'document', target: 'Guide' },
-  { label: 'Power Rankings', icon: 'bars', target: 'Players' },
+  { label: 'Power Rankings', icon: 'bars', target: 'All Players' },
   { label: 'Draft Grade', icon: 'grade', target: 'Draft Grade' },
 ]
 
@@ -121,14 +121,18 @@ function ShivaApp() {
   const scores = separateWeek ? weeklyPlayers : livePlayers
   const rankedPlayers = !homeWeek || scores.playerWeek === homeWeek ? scores.players : []
   const hasPoints = rankedPlayers.some(player => (player.scoredPoints ?? 0) > 0)
-  const defaultTab: LeaderTab = period.waiverDay && !hasPoints ? 'Top Waiver Pickups' : 'Top Performers'
+  const scoredWeek = homeWeek ?? scores.playerWeek
+  const priorWeek = scoredWeek && scoredWeek > 1 ? scoredWeek - 1 : null
+  const prior = useLivePlayers(league?.league.season ?? period.season, priorWeek, showingLeaders && !hasPoints && priorWeek != null)
+  const showPrior = !hasPoints && priorWeek != null && prior.playerWeek === priorWeek && prior.players.some(p => (p.scoredPoints ?? 0) > 0)
+  const defaultTab: LeaderTab = 'Top Performers'
   const tabContext = `${active?.id ?? ''}-${homeWeek ?? ''}-${period.waiverDay ? 'waivers' : 'scores'}`
   const [choice, setChoice] = useState<{ tab: LeaderTab; context: string }>()
   const leaderTab = choice?.context === tabContext ? choice.tab : defaultTab
   const selectLeaderTab = (tab: LeaderTab) => setChoice({ tab, context: tabContext })
   const [homeMatchup, setHomeMatchup] = useState(false)
   const leaders = <HomeLeaders tab={expandedTab ?? leaderTab} select={selectLeaderTab} expanded={!!expandedTab}
-    open={open} league={league} players={rankedPlayers} week={homeWeek ?? scores.playerWeek} error={scores.playerError} />
+    open={open} league={league} players={(expandedTab ?? leaderTab) === 'Top Performers' && showPrior ? prior.players : rankedPlayers} week={showPrior ? priorWeek : scoredWeek} previous={showPrior} error={scores.playerError} />
   const coachProps = { account, currentPlayers: livePlayers.players, playerError: livePlayers.playerError, playerWeek: livePlayers.playerWeek }
 
   const trail = useRef<{ screen: string; scroll: number }[]>([])
@@ -153,7 +157,7 @@ function ShivaApp() {
       }
       setTeamSection(target)
     }
-    if (target === 'Players' || target === 'Player Watch') setPlayerSection(target)
+    if (target === 'Players' || target === 'All Players' || target === 'Player Watch') setPlayerSection(target === 'All Players' ? 'Players' : target)
     if(target==='Shiva Dynasties' || window.location.hash==='#dynasties') {
       const address=new URL(window.location.href)
       address.hash=target==='Shiva Dynasties'?'dynasties':''
@@ -167,7 +171,7 @@ function ShivaApp() {
   const inHistory = screen === 'League History' || screen === 'Shiva Dynasties'
   const inWeather = screen === 'Weather Impact' || screen.startsWith('Weather Impact/')
   const inTeam = screen === 'Lineup' || screen === 'Matchup'
-  const inPlayers = screen === 'Players' || screen === 'Player Watch'
+  const inPlayers = ['Players', 'Player Watch', 'All Players'].includes(screen)
   const navTarget = inLeague || inHistory ? 'League' : inTeam ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
 
   return (
@@ -175,7 +179,7 @@ function ShivaApp() {
       <header className="shiva-header">
         <div className={`shiva-header-inner${screen === 'Home' ? ' shiva-home-header' : ''}`}>
           {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
-            <ShivaLogo />
+            <ShivaLogo header />
           </button>}
           {screen !== 'Home' && !inTeam && <strong>{inWeather?'Weather Impact':inHistory?'League History':screen}</strong>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
@@ -215,7 +219,7 @@ function ShivaApp() {
             <button role="tab" aria-selected={leagueSection === 'Draft Grade'} onClick={() => open('Draft Grade')}>Draft Analyzer</button>
             <button type="button" onClick={() => open('League History')}>History</button>
           </div>}
-          <CoachView key={inTeam ? `my-team-${teamVisit}` : 'league-coach'} {...coachProps} homeMatchup={homeMatchup ? period : undefined} teamHeader={inTeam ? teamHeader : null} openingTeamLeague={inTeam ? openingTeamLeague : undefined} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
+          <CoachView key={inTeam ? `my-team-${teamVisit}` : inPlayers ? screen : 'league-coach'} {...coachProps} playerScope={screen === 'All Players' ? 'all' : 'waivers'} homeMatchup={homeMatchup ? period : undefined} teamHeader={inTeam ? teamHeader : null} openingTeamLeague={inTeam ? openingTeamLeague : undefined} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
             onTabChange={open} />
         </div>}
         {(screen === 'Playoff Push' || inWeather) && <div className="og-inner-page shiva-page">

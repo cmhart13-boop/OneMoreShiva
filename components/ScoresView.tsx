@@ -3,26 +3,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { NewsArticle } from '../lib/types'
 
-type ScoreTeam = {
-  abbreviation: string
-  displayName: string
-  homeAway: string
-  score: string
-}
-
-type ScoreGame = {
-  id: string
-  name: string
-  date: string
-  status: string
-  detail: string
-  completed: boolean
-  teams: ScoreTeam[]
-}
+import GameBoard, { type ScoreGame } from './GameBoard'
 
 export default function ScoresView() {
   const [news, setNews] = useState<NewsArticle[]>([])
   const [games, setGames] = useState<ScoreGame[]>([])
+  const [received, setReceived] = useState(0)
   const [scoreStatus, setScoreStatus] = useState('Loading NFL scores…')
   const [newsStatus, setNewsStatus] = useState('Loading ESPN articles…')
 
@@ -34,14 +20,26 @@ export default function ScoresView() {
       if (!response.ok) throw new Error(`Could not refresh ${path}`)
       return response.json()
     }
-    const loadScores = () => {
-      if (document.hidden) return
-      void load('/api/scoreboard').then(data => {
+    let pending = false
+    let timer: number
+    const loadScores = async () => {
+      if (document.hidden || pending || controller.signal.aborted) return
+      clearTimeout(timer)
+      pending = true
+      let delay = 60000
+      try {
+        const data = await load('/api/scoreboard')
+        if (controller.signal.aborted) return
         setGames(data.games || [])
+        setReceived(Date.now())
         setScoreStatus(data.games?.length ? '' : 'No NFL games are currently listed.')
-      }).catch(() => {
-        if (!controller.signal.aborted) setScoreStatus('ESPN scores could not refresh.')
-      })
+        if (data.games?.some((g: ScoreGame) => g.state === 'in')) delay = 15000
+      } catch {
+        if (!controller.signal.aborted) setScoreStatus('Score update unavailable. Waiting for ESPN.')
+      } finally {
+        pending = false
+        if (!controller.signal.aborted) timer = window.setTimeout(loadScores, delay)
+      }
     }
     const loadNews = () => {
       if (document.hidden) return
@@ -54,11 +52,12 @@ export default function ScoresView() {
     }
     loadScores()
     loadNews()
-    const scoresTimer = window.setInterval(loadScores, 180000)
+    document.addEventListener('visibilitychange', loadScores)
     const newsTimer = window.setInterval(loadNews, 300000)
     return () => {
       controller.abort()
-      window.clearInterval(scoresTimer)
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', loadScores)
       window.clearInterval(newsTimer)
     }
   }, [])
@@ -68,20 +67,7 @@ export default function ScoresView() {
   return <>
     <h1>Scores &amp; News</h1>
 
-    <div className="section-heading scores-heading"><h2>NFL Scores</h2></div>
-    {games.length > 0 ? (
-      <div className="score-list">
-        {games.map((game) => {
-          const away = game.teams.find((team) => team.homeAway === 'away') || game.teams[0]
-          const home = game.teams.find((team) => team.homeAway === 'home') || game.teams[1]
-          return <article className="panel score-card" key={game.id}>
-            <div className="score-status"><span>{game.status || 'NFL'}</span><b>{game.detail}</b></div>
-            <div className="score-team"><strong>{away?.displayName || game.name}</strong><b>{away?.score || '—'}</b></div>
-            <div className="score-team"><strong>{home?.displayName || ''}</strong><b>{home?.score || '—'}</b></div>
-          </article>
-        })}
-      </div>
-    ) : <div className="panel loading-panel">{scoreStatus}</div>}
+    <GameBoard games={games} received={received} error={scoreStatus} />
 
     <div className="section-heading shiva-blast-heading"><h2>Latest ESPN</h2></div>
     {latestArticles.length > 0 ? (

@@ -111,8 +111,8 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     : !current ? (failed?'Weather is temporarily unavailable.':'Checking stadium forecasts…')
     : unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'
   if (!showAll) return <section className="shiva-surface push-card push-preview" aria-label="Playoff Push">
-    <header><h2 className="push-wordmark"><img src="/playoff-push-fourth-quarter.webp" alt="Playoff Push" width={1000} height={120} /></h2>{week&&<small>Week {week}</small>}</header>
-    <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+    <header><h2 className="push-wordmark"><svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><path d="M5 7h7v8H5M5 22h7v8H5M12 11h7v15h-7M19 18h10" stroke="currentColor" strokeWidth="2.4"/><circle cx="29" cy="18" r="3" fill="currentColor"/></svg><span>Playoff <em>Push</em></span></h2>{week&&<small>Week {week}</small>}</header>
+    <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}><svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t==='Weather Impact'?<path d="M4 14a4 4 0 013-7 5 5 0 019 1 3.5 3.5 0 010 7H5m3 3-1 2m6-2-1 2m6-2-1 2"/>:t==='Shiva Assist'?<><circle cx="5" cy="18" r="2"/><path d="M5 16v-4a3 3 0 013-3h8m-3-3 4 3-4 3m4 3 4 4m0-4-4 4"/></>:<path d="M8 4h8v4c0 4-2 6-4 6s-4-2-4-6Zm0 2H4v2c0 3 2 4 5 4m7-6h4v2c0 3-2 4-5 4m-3 2v4m-4 2h8"/>}</svg>{t}</button>)}</nav>
     {tab==='Weather Impact'&&<>{ordered.length?<div className="push-weather-grid">{ordered.slice(0,3).map(({game,player})=>
       <button key={player.playerId} aria-label={`Forecast for ${player.player}: ${game.alerts.map(k=>weatherLabels[k]).join(', ')}`}
         onClick={()=>open(`Weather Impact/${game.id}`)}><small>{player.position} · {proTeam(player)}</small><b>{player.player}</b>

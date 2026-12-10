@@ -6,15 +6,15 @@ import type { LeagueState, Player } from '../lib/types'
 import { PlayerAvatar } from './PlayerMedia'
 import { formatPoints } from './MatchupScore'
 
-export default function HomeLeaders({ tab, select, expanded = false, open, players, league, week, error }: {
+export default function HomeLeaders({ tab, select, expanded = false, open, players, league, week, previous = false, error }: {
   tab: LeaderTab; select: (tab: LeaderTab) => void; expanded?: boolean; open: (screen: string) => void
-  players: Player[]; league?: LeagueState | null; week?: number | null; error: string
+  players: Player[]; league?: LeagueState | null; week?: number | null; previous?: boolean; error: string
 }) {
   const touch = useRef<{ x: number; y: number } | null>(null)
   const performers = tab === 'Top Performers'
   const rows = useMemo(() => performers ? scoringLeaders(players) : waiverLeaders(league, players), [performers, players, league])
-  const visible = expanded ? rows : rows.slice(0, 3)
-  const caption = performers ? [week && `Week ${week}`, 'PPR'].filter(Boolean).join(' · ')
+  const visible = expanded ? rows : rows.slice(0, 4)
+  const caption = performers ? [week && `Week ${week}`, previous ? 'Last scored week' : 'PPR scoring'].filter(Boolean).join(' · ')
     : [league?.league.name, 'ESPN roster trends'].filter(Boolean).join(' · ')
   const empty = performers ? (error || (week ? 'No fantasy points reported for this week yet.' : 'Waiting for weekly fantasy scores.'))
     : !league ? 'Connect your league to see available pickups.' : 'No waiver pickups available.'
@@ -35,16 +35,17 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
       const dx = end.clientX - start.x
       if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(end.clientY - start.y) * 1.35) select(leaderTabs[dx < 0 ? 1 : 0])
     }}>
-      {visible.length ? <ol className={performers && !expanded ? 'shiva-performer-cards' : undefined} aria-label={performers ? 'Fantasy points scored' : 'Available waiver pickups'}>
+      {visible.length ? <ol className={!expanded ? 'shiva-performer-cards' : undefined} aria-label={performers ? 'Fantasy points scored' : 'Available waiver pickups'}>
         {visible.map((row, index) => <li key={row.id}>
           {expanded && <span className="shiva-leader-rank">{index + 1}</span>}
           <PlayerAvatar playerId={row.id} name={row.name} />
           <div className="shiva-leader-name"><b>{row.name}</b><small>{[row.position, row.team].filter(Boolean).join(' · ')}</small></div>
-          <strong>{row.unit === 'pp' && (row.value ?? 0) > 0 ? '+' : ''}{formatPoints(row.value)} <span>{row.unit}</span></strong>
+          {row.unit === 'pp' ? <strong className="iq-trend">{(row.value ?? 0) > 0 ? '+' : ''}{formatPoints(row.value)}<span>roster change<br/>in pct. points</span></strong>
+            : <strong>{formatPoints(row.value)} <span>{performers ? 'PTS' : row.unit}</span></strong>}
         </li>)}
       </ol> : <p className="shiva-note">{empty}</p>}
     </div>
-    {!performers && visible.some(row => row.unit === 'pp') && <small>Change in ESPN roster percentage</small>}
+    {!performers && visible.some(row => row.unit === 'pp') && <small>Roster change is measured in percentage points across ESPN leagues.</small>}
     {!expanded && <footer className="shiva-leader-footer">
       <div className="shiva-leader-dots" aria-hidden="true">{leaderTabs.map(item => <i key={item} data-active={item === tab} />)}</div>
       <button type="button" className="shiva-link" aria-label={`See more ${tab.toLowerCase()}`} onClick={() => open(tab)}>See more</button>

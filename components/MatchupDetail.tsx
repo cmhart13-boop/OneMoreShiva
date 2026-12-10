@@ -38,7 +38,7 @@ function PlayerCell({ row, game, open }: {
   return <button type="button" className="matchup-player-tile" data-drive={marker} onClick={() => open(row)}>
     <span className="matchup-player-info">
       <span className="matchup-player-name">
-        {myTeam?.logo && <img src={myTeam.logo} alt="" width={18} height={18} />}
+        {team && <img src={myTeam?.logo || 'https://a.espncdn.com/i/teamlogos/nfl/500/'+(team==='WAS'?'wsh':team.toLowerCase())+'.png'} onError={e=>{e.currentTarget.hidden=true}} alt="" width={18} height={18} />}
         <b>{row.player}</b>
       </span>
       <small>{[matchup, gameScore, started ? game?.status : pending].filter(Boolean).join(' · ')}</small>
@@ -49,7 +49,7 @@ function PlayerCell({ row, game, open }: {
         {started ? points(row.scoredPoints) : '—'}
       </strong>
       {projection !== '—' && <small aria-label={projectionLabel} title={projectionLabel}>
-        {projection}{estimate != null ? ' Live Proj.' : ' Proj.'}
+        {projection}{estimate != null ? ' Live PRJ' : ' PRJ'}
       </small>}
     </span>
   </button>

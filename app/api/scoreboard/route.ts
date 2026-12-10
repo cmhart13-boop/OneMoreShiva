@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { fetchNflScoreboard } from '../../../lib/nfl-scoreboard'
 
+import { fieldPosition } from '../../../lib/field-position'
+
 export const revalidate = 15
 
 export async function GET(request: NextRequest) {
@@ -19,6 +21,10 @@ export async function GET(request: NextRequest) {
         && possessionId != null
         ? competitors.find((item: any) => String(item.team?.id ?? item.id) === String(possessionId))
         : undefined
+      const situation = competition.situation || {}
+      const spot = typeof situation.possessionText === 'string' ? situation.possessionText : ''
+      const downDistance = String(situation.downDistanceText || situation.shortDownDistanceText || '')
+      const side = (designation: string) => competitors.find((c: any) => c.homeAway === designation)?.team?.abbreviation
       return {
         id: String(event.id || ''),
         name: String(event.name || event.shortName || ''),
@@ -28,6 +34,11 @@ export async function GET(request: NextRequest) {
         state: String(statusType.state || ''),
         period: typeof status.period === 'number' ? status.period : null,
         clockSeconds: typeof status.clock === 'number' ? status.clock : null,
+        clockText: String(status.displayClock || ''),
+        clockRunning: status.clockRunning === true || situation.isClockRunning === true,
+        downDistance: offense ? downDistance : '',
+        spot: offense ? spot : '',
+        fieldPosition: offense ? fieldPosition(spot, downDistance, side('away'), side('home')) : null,
         possession: offense?.team?.abbreviation ?? null,
         redZone: Boolean(offense && competition.situation?.isRedZone === true),
         completed: Boolean(statusType.completed),

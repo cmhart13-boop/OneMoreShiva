@@ -90,9 +90,9 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(rows.getByRole('button', { name: /Final QB/ })).toContainText('15.46')
   const waiting = rows.getByRole('button', { name: /Waiting WR/ })
   await expect(waiting.locator('[aria-label="Game not started"]')).toHaveText('—')
-  await expect(waiting.locator('[aria-label="Projected fantasy points"]')).toHaveText('13.0 Proj.')
+  await expect(waiting.locator('[aria-label="Projected fantasy points"]')).toHaveText('13.0 PRJ')
   await expect(rows.getByRole('button', { name: /Live QB/ })
-    .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('20.25 Live Proj.')
+    .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('20.25 Live PRJ')
   await expect(score).toContainText('19.96')
   await expect(score).toContainText('Win Prob')
 
@@ -105,7 +105,7 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(rows.getByRole('button', { name: /Live QB/ })).toContainText('19.24')
   await expect(score).toContainText('19.24')
   await expect(rows.getByRole('button', { name: /Live QB/ })
-    .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('19.59 est.')
+    .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('19.59 Live PRJ')
 
   const matchup = page.locator('.matchup-live')
   const swipe = async (from: number, to: number) => {
