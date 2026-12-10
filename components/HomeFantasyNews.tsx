@@ -44,7 +44,7 @@ export default function HomeFantasyNews(){
   return <section className="og-fantasy-news" aria-label="ESPN fantasy football news">
     <header><h2>Fantasy News</h2><span>ESPN</span></header>
     <div className="og-fantasy-news-list">
-      {articles.map((article,index)=><a key={`${article.url}-${index}`} className="og-fantasy-news-row" href={article.url} target="_blank" rel="noreferrer" aria-label={`Read on ESPN: ${article.headline}`}>
+      {articles.map((article,index)=><a key={`${article.url}-${index}`} className={"og-fantasy-news-row"+(index===0&&article.image?" iq-lead-story":"")} href={article.url} target="_blank" rel="noreferrer" aria-label={`Read on ESPN: ${article.headline}`}>
         <span className="og-fantasy-news-thumb">{article.image?<img src={article.image} alt="" loading="lazy"/>:<span aria-hidden="true">ESPN</span>}</span>
         <span className="og-fantasy-news-copy"><b>{article.headline}</b><small>{timeLabel(article.published)}</small></span>
       </a>)}

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { nflAbbreviation, weatherLabels, type GameWeather } from '../lib/game-weather'
+import FootballPortrait from './FootballPortrait'
 import WeatherSymbols from './WeatherSymbols'
 import { useShivaHistory } from '../lib/use-shiva-history'
 import { dynastyRuns } from '../lib/history-records'
@@ -168,7 +169,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     <section aria-labelledby="push-weather-heading">
       <h3 id="push-weather-heading">Weather-impacted games</h3>
       {affected.length > 0 && <ul className="push-players">{affected.map(({ game, player }) =>
-        <li key={player.playerId}><b>{player.player}</b><small>{player.position || player.slot} · {proTeam(player)} · {player.slot}</small>
+        <li key={player.playerId} className="iq-weather-player"><FootballPortrait name={player.player} id={player.playerId} team={proTeam(player)} pos={player.position||player.slot} provider={league.league.provider}/><b>{player.player}</b><small>{player.position || player.slot} · {proTeam(player)} · {player.slot}</small>
           <button className="shiva-link push-weather-link" aria-label={`Forecast for ${player.player}: ${game.alerts.map(kind => weatherLabels[kind]).join(", ")}`}
             aria-controls={`forecast-${game.id}`} onClick={() => {
               setSelectedGame(game.id)

@@ -1,5 +1,6 @@
 'use client'
 
+import {clubLogo,clubStyle} from './FootballPortrait'
 import { useEffect, useState } from 'react'
 
 type Side = { abbreviation: string; displayName: string; homeAway: string; logo?: string; score: string }
@@ -28,8 +29,8 @@ export default function GameBoard({ games, received, error }: {games: ScoreGame[
   return <section className="iq-gameboard" aria-label="NFL game tracker">
     <div className="iq-board-head"><h2>NFL Scoreboard</h2><label><span className="iq-sr">Choose NFL game</span><select value={game.id} onChange={e => setChosen(e.target.value)}>{games.map(g => <option key={g.id} value={g.id}>{[g.teams.find(t=>t.homeAway==='away')?.abbreviation,g.teams.find(t=>t.homeAway==='home')?.abbreviation].filter(Boolean).join(' @ ') || g.name}{g.state==='in' ? ' · LIVE' : ''}</option>)}</select></label></div>
     <div className="iq-game-status"><b data-live={live}>{live ? 'LIVE' : game.completed || game.state === 'post' ? 'FINAL' : 'UPCOMING'}</b><span><Clock game={game} received={received}/></span></div>
-    <div className="iq-score-lines">{[away,home].map(team => team && <div className="iq-score-line" key={team.homeAway} data-ball={offense === team}>
-      {team.logo ? <img src={team.logo} alt="" width="36" height="36"/> : <i>{team.abbreviation}</i>}
+    <div className="iq-score-lines">{[away,home].map(team => team && <div className="iq-score-line" style={clubStyle(team.abbreviation)} key={team.homeAway} data-ball={offense === team}>
+      {(team.logo||clubLogo(team.abbreviation)) ? <img src={team.logo||clubLogo(team.abbreviation)} alt="" width="36" height="36"/> : <i>{team.abbreviation}</i>}
       <strong>{team.displayName}</strong>{offense === team && <span>Possession</span>}<b>{game.state === 'pre' ? '—' : team.score || '—'}</b></div>)}</div>
     {live && <div className="iq-drive"><div className="iq-pitch" role="img" aria-label={offense && spot != null ? offense.displayName + ' ball at ' + (game.spot || game.downDistance) : 'Field position unavailable'}>
       <i>{away?.abbreviation}</i><div className="iq-turf"><div className="iq-yard-labels">{[10,30,50,30,10].map((n,i)=><span key={i}>{n}</span>)}</div>

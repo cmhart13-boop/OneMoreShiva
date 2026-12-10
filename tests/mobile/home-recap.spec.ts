@@ -43,7 +43,7 @@ test('keeps Tuesday scores and both full home lists until Wednesday at 3 a.m. Ea
     const offsets = await card.evaluate(item => {
       const bounds = item.getBoundingClientRect()
       const center = bounds.left + bounds.width / 2
-      return [...item.querySelectorAll('.player-avatar, .player-silhouette, b, small, strong')].map(node => {
+      return [...item.querySelectorAll('.iq-athlete, b, small, strong')].map(node => {
         const box = node.getBoundingClientRect()
         return Math.abs(box.left + box.width / 2 - center)
       })

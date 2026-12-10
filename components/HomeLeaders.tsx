@@ -3,7 +3,7 @@
 import { useMemo, useRef } from 'react'
 import { leaderTabs, scoringLeaders, waiverLeaders, type LeaderTab } from '../lib/home-leaders'
 import type { LeagueState, Player } from '../lib/types'
-import { PlayerAvatar } from './PlayerMedia'
+import FootballPortrait, { clubStyle } from './FootballPortrait'
 import { formatPoints } from './MatchupScore'
 
 export default function HomeLeaders({ tab, select, expanded = false, open, players, league, week, previous = false, error }: {
@@ -36,9 +36,9 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
       if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(end.clientY - start.y) * 1.35) select(leaderTabs[dx < 0 ? 1 : 0])
     }}>
       {visible.length ? <ol className={!expanded ? 'shiva-performer-cards' : undefined} aria-label={performers ? 'Fantasy points scored' : 'Available waiver pickups'}>
-        {visible.map((row, index) => <li key={row.id}>
+        {visible.map((row, index) => <li key={row.id} style={clubStyle(row.team)}>
           {expanded && <span className="shiva-leader-rank">{index + 1}</span>}
-          <PlayerAvatar playerId={row.id} name={row.name} />
+          <FootballPortrait id={row.id} name={row.name} team={row.team} pos={row.position}/>
           <div className="shiva-leader-name"><b>{row.name}</b><small>{[row.position, row.team].filter(Boolean).join(' · ')}</small></div>
           {row.unit === 'pp' ? <strong className="iq-trend">{(row.value ?? 0) > 0 ? '+' : ''}{formatPoints(row.value)}<span>roster change<br/>in pct. points</span></strong>
             : <strong>{formatPoints(row.value)} <span>{performers ? 'PTS' : row.unit}</span></strong>}

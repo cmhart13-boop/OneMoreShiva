@@ -1,3 +1,4 @@
+import FootballPortrait, { clubStyle } from './FootballPortrait'
 import { compareStarterSlots, slotLabel } from '../lib/starter-order'
 import { useRef, useState } from 'react'
 import type { LeagueRosterRow, LeagueState } from '../lib/types'
@@ -8,7 +9,8 @@ import type { RosterGame } from './TeamRoster'
 
 const reserve = new Set(['BE', 'BN', 'BENCH', 'IR', 'RES', 'TAXI'])
 
-function PlayerCell({ row, game, open }: {
+function PlayerCell({ row, game, open, provider }: {
+  provider: 'espn'|'sleeper'
   row?: LeagueRosterRow
   game?: RosterGame
   open: (row: LeagueRosterRow) => void
@@ -38,7 +40,7 @@ function PlayerCell({ row, game, open }: {
   return <button type="button" className="matchup-player-tile" data-drive={marker} onClick={() => open(row)}>
     <span className="matchup-player-info">
       <span className="matchup-player-name">
-        {team && <img src={myTeam?.logo || 'https://a.espncdn.com/i/teamlogos/nfl/500/'+(team==='WAS'?'wsh':team.toLowerCase())+'.png'} onError={e=>{e.currentTarget.hidden=true}} alt="" width={18} height={18} />}
+        <FootballPortrait name={row.player} team={team} id={row.playerId} pos={row.position||row.slot} provider={provider}/>
         <b>{row.player}</b>
       </span>
       <small>{[matchup, gameScore, started ? game?.status : pending].filter(Boolean).join(' · ')}</small>
@@ -98,10 +100,12 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
         {lineups.some(rows => rows.some(row => playerGame(row)?.state === 'in')) && <span className="matchup-live-tag">Live</span>}
       </header>
       <div className="matchup-teams">
-        {sides.map(side => {
+        {sides.map((side,i) => {
+          const featured=lineups[i].filter(p=>!/(D.ST|DST|DEF)/i.test(p.slot)).sort((a,b)=>(b.projectedPoints??-1)-(a.projectedPoints??-1))[0]
           const team = league.teams.find(item => String(item.id) === String(side.id))
           const record = team?.wins != null && team.losses != null ? `${team.wins}–${team.losses}` : ''
-          return <div key={side.id} className="matchup-score-team">
+          return <div key={side.id} className="matchup-score-team" style={clubStyle(featured?.proTeam||espnTeam(featured?.proTeamId??null))}>
+            {featured&&<div className="iq-match-feature"><FootballPortrait id={featured.playerId} provider={league.league.provider} name={featured.player} team={featured.proTeam||espnTeam(featured.proTeamId)} pos={featured.position||featured.slot}/><span>{featured.player}</span></div>}
             <span className="matchup-team-avatar" aria-hidden="true">{team?.logo
               ? <img src={team.logo} alt="" referrerPolicy="no-referrer" />
               : side.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('')}</span>
@@ -139,9 +143,9 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
         const assigned = league.league.rosterSlots.filter(item => item === slot).length
         return Array.from({ length: Math.max(first.length, second.length, assigned) }, (_, index) =>
           <div className="shiva-match-row matchup-live-row" key={`${slot}-${index}`}>
-            <PlayerCell row={first[index]} game={playerGame(first[index])} open={onPlayerOpen} />
+            <PlayerCell provider={league.league.provider} row={first[index]} game={playerGame(first[index])} open={onPlayerOpen} />
             <span className="matchup-position">{slotLabel(slot)}</span>
-            <PlayerCell row={second[index]} game={playerGame(second[index])} open={onPlayerOpen} />
+            <PlayerCell provider={league.league.provider} row={second[index]} game={playerGame(second[index])} open={onPlayerOpen} />
           </div>)
       })}
     </section>

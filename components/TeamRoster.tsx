@@ -2,7 +2,7 @@ import { compareStarterSlots, slotLabel } from '../lib/starter-order'
 import { useLayoutEffect, useRef } from 'react'
 import type { LeagueRosterRow, LeagueState, SavedLeague } from '../lib/types'
 import { currentMatchup, formatPoints } from './MatchupScore'
-import { PlayerAvatar } from './PlayerMedia'
+import FootballPortrait from './FootballPortrait'
 import { nflAbbreviation } from '../lib/game-weather'
 
 export type RosterGame = {
@@ -142,10 +142,7 @@ export default function TeamRoster({
     return <button type="button" className="team-roster-row" key={key}
       aria-label={`View ${row.player}`} onClick={() => onPlayerOpen(row)}>
       {badge}
-      <span className="team-roster-avatar" aria-hidden="true">
-        <PlayerAvatar key={row.playerId} playerId={row.playerId} name={row.player} />
-        {nflTeam && <img className="iq-club" src={game?.teams?.find(t=>nflAbbreviation(t.abbreviation)===nflTeam)?.logo || 'https://a.espncdn.com/i/teamlogos/nfl/500/'+(nflTeam==='WAS'?'wsh':nflTeam.toLowerCase())+'.png'} alt="" width={16} height={16} onError={e=>{e.currentTarget.hidden=true}}/>}
-      </span>
+      <span className="team-roster-avatar"><FootballPortrait id={row.playerId} name={row.player} team={nflTeam} provider={league.league.provider} pos={row.position||slot}/></span>
       <span className="team-roster-player">
         <b>{row.player}</b>
         {playerMeta && <small className={injury ? 'team-roster-injury' : undefined}>{playerMeta}</small>}

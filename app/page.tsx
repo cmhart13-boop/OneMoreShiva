@@ -34,9 +34,9 @@ const navigation = [
 ] as const
 
 const tools: Array<{ label: string; icon: IconName; target: string }> = [
+  { label: 'Start / Sit', icon: 'swap', target: 'Start / Sit' },
   { label: 'Shiva Assist', icon: 'bars', target: 'Shiva Assist' },
   { label: 'League History', icon: 'trophy', target: 'League History' },
-  { label: 'Start / Sit', icon: 'swap', target: 'Start / Sit' },
   { label: 'Waivers', icon: 'player-add', target: 'Waivers' },
   { label: 'Trade Analyzer', icon: 'swap', target: 'Trade Analyzer' },
   { label: 'Draft Guide', icon: 'document', target: 'Guide' },
@@ -198,7 +198,7 @@ function ShivaApp() {
             <section className="shiva-tools" aria-label="Shiva tools">
               <h2>Fantasy Tools</h2>
               <nav className="og-shortcuts" aria-label="Shiva features">
-                {tools.map(item => <button key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b></button>)}
+                {tools.map(item => <button data-feature={item.target} key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b>{item.target==='Start / Sit'&&<small>Compare two starters →</small>}</button>)}
               </nav>
             </section>
           </HomeDashboard>

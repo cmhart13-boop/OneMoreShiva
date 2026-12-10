@@ -3,6 +3,7 @@ import WebKit
 
 struct PlayerEvidence: Decodable {
     let name, team, pos, injury, weather, defense, when: String
+    let photo: String?
     let projection: Double?
 }
 struct LineupReport: Decodable, Identifiable {
@@ -29,6 +30,25 @@ struct DecisionView: View {
         NavigationStack {
             List {
                 Section("Week \(report.week) · \(report.slot)") {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(report.players, id: \.name) { player in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    ZStack {
+                                        LinearGradient(colors: [.indigo, .blue.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                        if let id = player.photo, !id.isEmpty, id.allSatisfy(\.isNumber) {
+                                            AsyncImage(url: URL(string: "https://a.espncdn.com/i/headshots/nfl/players/full/\(id).png")) { phase in
+                                                if let image = phase.image { image.resizable().scaledToFit() }
+                                                else { Image(systemName: "football.fill").foregroundStyle(.white) }
+                                            }
+                                        } else { Image(systemName: "football.fill").foregroundStyle(.white) }
+                                    }.frame(width: 128, height: 80).clipShape(RoundedRectangle(cornerRadius: 8))
+                                    Text(player.name).font(.caption.bold())
+                                    Text("\(player.team) · \(player.pos)").font(.caption2).foregroundStyle(.secondary)
+                                }.accessibilityElement(children: .combine)
+                            }
+                        }
+                    }
                     Label(report.title, systemImage: "sportscourt").font(.title2.bold()).foregroundStyle(.blue)
                     Text(report.why)
                 }

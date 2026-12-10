@@ -74,7 +74,7 @@ export default function ScoresView() {
       <div className="blast-list">
         {latestArticles.map((article) => (
           <a
-            className="blast-card"
+            className={"blast-card"+(article===latestArticles[0]&&article.image?" iq-lead-story":"")}
             href={article.url || '#'}
             target={article.url ? '_blank' : undefined}
             rel="noreferrer"
