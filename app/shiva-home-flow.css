@@ -9,19 +9,19 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   height: auto;
-  padding-block: 2px;
+  padding-block: 6px;
 }
 .shiva-home-header .shiva-brand {
   grid-column: 2;
-  flex-direction: row-reverse;
-  gap: 8px;
+  flex-direction: column;
+  gap: 3px;
   font-size: 21px;
-  min-height: 48px;
 }
 .shiva-home-header .shiva-brand img {
   display: block;
-  width: auto;
-  height: 44px;
+  width: 72px;
+  height: 72px;
+  mix-blend-mode: screen;
 }
 .shiva-home-header .live-profile { justify-self: end; }
 .shiva-app .og-home-ask-title .shiva-mark { width: 23px; height: 34px; }
