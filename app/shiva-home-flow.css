@@ -9,18 +9,19 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   height: auto;
-  padding-block: 6px;
+  padding-block: 2px;
 }
 .shiva-home-header .shiva-brand {
   grid-column: 2;
-  flex-direction: column;
-  gap: 3px;
+  flex-direction: row-reverse;
+  gap: 8px;
   font-size: 21px;
+  min-height: 48px;
 }
 .shiva-home-header .shiva-brand img {
   display: block;
-  width: 72px;
-  height: 72px;
+  width: auto;
+  height: 44px;
   mix-blend-mode: screen;
 }
 .shiva-home-header .live-profile { justify-self: end; }
