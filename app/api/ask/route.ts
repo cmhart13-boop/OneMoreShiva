@@ -2,28 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic'
 
-// Basic abuse protection: this endpoint spends OpenAI credits and is reachable without sign-in.
-// In-memory per-instance limiter; it is a cost guard, not a security boundary.
-const RATE_WINDOW_MS = 10 * 60 * 1000
-const RATE_MAX_REQUESTS = 25
-const MAX_QUESTION_LENGTH = 600
-const hits = new Map<string, number[]>()
-
-function rateLimited(request: NextRequest) {
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown'
-  const now = Date.now()
-  const recent = (hits.get(ip) ?? []).filter(time => now - time < RATE_WINDOW_MS)
-  if (recent.length >= RATE_MAX_REQUESTS) {
-    hits.set(ip, recent)
-    return true
-  }
-  recent.push(now)
-  hits.set(ip, recent)
-  if (hits.size > 5000) {
-    for (const [key, times] of hits) if (!times.some(time => now - time < RATE_WINDOW_MS)) hits.delete(key)
-  }
-  return false
-}
 
 type OpenAIResponse = {
   output_text?: string
@@ -154,11 +132,9 @@ export async function POST(request: NextRequest) {
   const key = process.env.OPENAI_API_KEY
   if (!key) return NextResponse.json({ error: 'Shiva Intelligence API is not configured on this deployment.' }, { status: 503 })
 
-  if (rateLimited(request)) return NextResponse.json({ error: 'Too many questions right now. Give it a few minutes and try again.' }, { status: 429 })
-
   try {
     const body = await request.json()
-    const question = String(body.question || '').trim().slice(0, MAX_QUESTION_LENGTH)
+    const question = String(body.question || '').trim()
     const suppliedContext = String(body.context || '').slice(0, 12000)
     if (!question) return NextResponse.json({ error: 'Ask Shiva a question.' }, { status: 400 })
 
