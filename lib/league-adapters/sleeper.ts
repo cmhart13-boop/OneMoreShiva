@@ -58,7 +58,7 @@ export function normalizeSleeperLeague({ league, users, rosters, players, matchu
 export async function importSleeperLeague(leagueId: string, requestedWeek?: number): Promise<LeagueState> {
   const base = 'https://api.sleeper.app/v1'
   const get = async (path: string) => {
-    const response = await fetch(`${base}${path}`, { next:{ revalidate:3600 } })
+    const response = await fetch(`${base}${path}`, { next:{ revalidate:3600 }, signal:AbortSignal.timeout(10000) })
     if (!response.ok) throw new Error(`Sleeper returned ${response.status}. Check the league ID.`)
     return response.json()
   }

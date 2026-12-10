@@ -19,7 +19,7 @@ function clamp(value:number,min:number,max:number){ return Math.max(min,Math.min
 export async function GET(){
   if(memoryCache && Date.now()-memoryCache.at < 24*60*60*1000) return NextResponse.json(memoryCache.payload)
   try{
-    const response = await fetch(SOURCE,{ cache:'no-store', headers:{ 'User-Agent':'One More Shiva defensive matchup model' } })
+    const response = await fetch(SOURCE,{ cache:'no-store', signal:AbortSignal.timeout(15000), headers:{ 'User-Agent':'One More Shiva defensive matchup model' } })
     if(!response.ok) throw new Error(`nflverse returned ${response.status}`)
     const csv = await response.text()
     const rows = parseCsv(csv)

@@ -10,6 +10,7 @@ export async function sessionUser(request: NextRequest) {
   const response = await fetch(`${url}/auth/v1/user`, {
     headers: { apikey: key, Authorization: `Bearer ${access}` },
     cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
   })
   if ([401, 403].includes(response.status)) return null
   if (!response.ok) throw new Error('Account service temporarily unavailable.')
