@@ -51,3 +51,58 @@ html:not([data-theme=light]) .shiva-home-team-grid b { font-size: 14px; font-wei
 /* Top Performers / Waivers: green active tab and green point totals. */
 html:not([data-theme=light]) .shiva-leader-tabs button[aria-pressed="true"] { border-bottom-color: #42e72d; }
 html:not([data-theme=light]) .shiva-top-performers li strong { color: #5cf04a; font-weight: 850; }
+
+/* ---- Home header: horizontal logo (icon, then wordmark), no hard divider, shortcut pills ---- */
+.shiva-app > .shiva-header:has(.shiva-home-header) {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
+  padding-bottom: 0;
+  border-bottom: 0 !important;
+}
+.shiva-app .shiva-header .shiva-header-inner.shiva-home-header {
+  display: flex;
+  justify-content: flex-start;
+  height: 48px;
+  padding: 0 0 0 8px;
+  position: relative;
+}
+.shiva-app .shiva-home-header .shiva-brand {
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 22px;
+}
+.shiva-app .shiva-home-header .shiva-brand img {
+  display: block;
+  width: auto;
+  height: 38px;
+  mix-blend-mode: normal;
+}
+.shiva-app .shiva-home-header .shiva-brand .shiva-wordmark {
+  font-size: 23px;
+  letter-spacing: .03em;
+}
+
+.shiva-pill-row {
+  display: flex;
+  gap: 8px;
+  padding: 4px 12px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.shiva-pill-row::-webkit-scrollbar { display: none; }
+.shiva-pill-row button {
+  flex: none;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font: 700 14px/1 "Inter Variable", Inter, system-ui, sans-serif;
+  white-space: nowrap;
+  background: #2b2d31;
+  color: #e9ebee;
+}
+.shiva-pill-row button.active { background: #58e84a; color: #08170a; }
+html[data-theme=light] .shiva-pill-row button { background: #e4e8ee; color: #1a2330; }
+html[data-theme=light] .shiva-pill-row button.active { background: #2fbf3a; color: #fff; }
