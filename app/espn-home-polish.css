@@ -9,7 +9,7 @@ html:not([data-theme=light]) .shiva-app .shiva-home {
 html:not([data-theme=light]) .shiva-app .shiva-home .shiva-dashboard .shiva-dashboard-grid .shiva-team-carousel,
 html:not([data-theme=light]) .shiva-app .shiva-home .shiva-top-performers {
   background:
-    linear-gradient(90deg, #42e72d, #488cff) top / 100% 3px no-repeat,
+    linear-gradient(90deg, #2ee06a, #2ee06a) top / 100% 3px no-repeat,
     linear-gradient(180deg, #202328 0%, #17191c 100%) !important;
   border-color: #2b3038 !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35) !important;
@@ -132,7 +132,7 @@ html[data-theme=light] .push-wm-top { color: #14202e; }
 .shiva-app .push-card {
   border-top: 0;
   background:
-    linear-gradient(90deg, #42e72d, #488cff) top / 100% 3px no-repeat,
+    linear-gradient(90deg, #2ee06a, #2ee06a) top / 100% 3px no-repeat,
     linear-gradient(155deg, #19283f, #191a1c 11rem);
 }
 
@@ -164,7 +164,7 @@ html:not([data-theme=light]) .og-home .og-shortcuts > button {
 }
 html:not([data-theme=light]) .og-home .og-shortcuts > button::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px;
-  background: linear-gradient(90deg, #42e72d, #488cff);
+  background: linear-gradient(90deg, #2ee06a, #2ee06a);
 }
 .og-home .og-shortcuts .og-icon {
   color: #fff !important;
@@ -180,8 +180,69 @@ html:not([data-theme=light]) .og-home .og-shortcut-copy small { color: #8fa3bd !
 
 html:not([data-theme=light]) .push-card .push-tabs { border-bottom-color: #2c3441; }
 html:not([data-theme=light]) .push-card .push-tabs button[aria-pressed=true] { color: #58e84a; }
-html:not([data-theme=light]) .push-tabs button[aria-pressed=true]::after { background: linear-gradient(90deg, #42e72d, #488cff); }
+html:not([data-theme=light]) .push-tabs button[aria-pressed=true]::after { background: linear-gradient(90deg, #2ee06a, #2ee06a); }
 
 .push-card.push-preview .push-wordmark { width: auto !important; flex: 0 1 auto; min-width: 0; white-space: nowrap; font-size: 24px; gap: .25em; }
 .push-card.push-preview > header { gap: .75rem; justify-content: space-between; }
 .push-card.push-preview > header > small { flex: none; margin-left: auto; }
+
+/* ======== Broadcast pass: flat, sharp, bold type, one accent. Overrides the softer rules above. ======== */
+.shiva-app .shiva-home-header .shiva-brand svg.shiva-mark { height: 30px; width: auto; color: #e6b84a; flex: none; }
+.shiva-app .shiva-home-header .shiva-brand .shiva-wordmark { font-size: 24px; font-weight: 900; letter-spacing: .02em; font-style: italic; }
+
+/* Pills: small, flat, high contrast. Active = solid white (ESPN style). */
+.shiva-pill-row { gap: 6px; }
+.shiva-pill-row button {
+  height: 32px !important; padding: 0 14px !important; border-radius: 999px !important;
+  background: transparent !important; color: #c9d1db !important;
+  border: 1px solid #343b46 !important; font-size: 13px !important; font-weight: 800 !important;
+  letter-spacing: .02em; text-transform: uppercase;
+}
+.shiva-pill-row button.active { background: #fff !important; color: #0b0d10 !important; border-color: #fff !important; }
+html[data-theme=light] .shiva-pill-row button { color: #1a2330 !important; border-color: #c5ccd6 !important; }
+html[data-theme=light] .shiva-pill-row button.active { background: #0b0d10 !important; color: #fff !important; border-color: #0b0d10 !important; }
+
+/* Cards: sharp, flat, hard edge, solid accent bar instead of gradient strip. */
+html:not([data-theme=light]) .shiva-app .push-card,
+html:not([data-theme=light]) .shiva-team-carousel,
+html:not([data-theme=light]) .shiva-top-performers {
+  background: #14171c !important; border: 1px solid #252a32 !important; border-radius: 10px !important;
+  box-shadow: none !important;
+}
+.shiva-app .push-card { border-top: 3px solid #2ee06a !important; }
+.shiva-team-carousel, .shiva-top-performers { border-top: 3px solid #2ee06a !important; }
+.shiva-team-carousel::before, .shiva-top-performers::before, .og-home .og-shortcuts > button::before { background: none !important; height: 0 !important; }
+
+/* Playoff Push wordmark: heavy italic, flat colors. */
+.push-card.push-preview .push-wordmark { font-size: 26px; font-weight: 900; letter-spacing: .01em; }
+.push-wm-push { background: none !important; -webkit-text-fill-color: #2ee06a !important; color: #2ee06a !important; }
+.push-wm-chev { display: none !important; }
+.push-card.push-preview > header > small { text-transform: uppercase; letter-spacing: .08em; font-weight: 800; color: #8b97a7; font-size: .75rem; }
+
+/* Tabs: uppercase, solid underline. */
+html:not([data-theme=light]) .push-card .push-tabs button { text-transform: uppercase; letter-spacing: .03em; font-weight: 800; }
+html:not([data-theme=light]) .push-card .push-tabs button[aria-pressed=true] { color: #fff; }
+html:not([data-theme=light]) .push-tabs button[aria-pressed=true]::after { background: #2ee06a !important; height: 3px; }
+
+/* Weather badges: flat solid squares, no glow. */
+.wx-symbol { border-radius: 10px !important; box-shadow: none !important; }
+.wx-rain .wx-symbol { background: #1f6bff !important; }
+.wx-wind .wx-symbol { background: #00a878 !important; }
+.wx-snow .wx-symbol { background: #3a8fd9 !important; }
+.wx-cold .wx-symbol { background: #6a4fe0 !important; }
+.wx-label { text-transform: uppercase; letter-spacing: .06em; font-size: .7rem !important; color: #aab4c2; }
+
+/* Fantasy Tools: flat tile, thick green left edge, plain green icon (no chip). */
+html:not([data-theme=light]) .og-home .og-shortcuts > button {
+  background: #14171c !important; border: 1px solid #252a32 !important; border-left: 3px solid #2ee06a !important;
+  border-radius: 8px !important; box-shadow: none !important;
+}
+.og-home .og-shortcuts .og-icon,
+.og-home .og-shortcuts > button:nth-child(3n+2) .og-icon,
+.og-home .og-shortcuts > button:nth-child(3n) .og-icon {
+  background: none !important; padding: 0 !important; width: 24px !important; height: 24px !important; color: #2ee06a !important;
+}
+html:not([data-theme=light]) .og-home .og-shortcut-copy b { color: #fff !important; text-transform: uppercase; letter-spacing: 0 !important; }
+html:not([data-theme=light]) .push-card .push-tabs button { font-size: clamp(.62rem, 3vw, .78rem) !important; letter-spacing: 0 !important; padding-left: .1rem !important; padding-right: .1rem !important; }
+.wx-symbol, .wx-symbol * { opacity: 1 !important; }
+.wx-symbol [stroke], .wx-symbol path, .wx-symbol circle, .wx-symbol line { stroke: #fff; }
