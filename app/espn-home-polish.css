@@ -106,3 +106,82 @@ html:not([data-theme=light]) .shiva-top-performers li strong { color: #5cf04a; f
 .shiva-pill-row button.active { background: #58e84a; color: #08170a; }
 html[data-theme=light] .shiva-pill-row button { background: #e4e8ee; color: #1a2330; }
 html[data-theme=light] .shiva-pill-row button.active { background: #2fbf3a; color: #fff; }
+
+/* ---- Playoff Push: live-text wordmark and flat, colorful weather badges ---- */
+.push-card.push-preview .push-wordmark {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .22em;
+  margin: 0;
+  font: 900 27px/1 "Inter Variable", Inter, system-ui, sans-serif;
+  letter-spacing: -.01em;
+  transform: skewX(-9deg);
+}
+.push-wm-top { color: #fff; }
+.push-wm-push {
+  background: linear-gradient(90deg, #42e72d 0%, #2fd3a5 45%, #488cff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.push-wm-chev { width: .8em; height: .8em; color: #42e72d; flex: none; }
+html[data-theme=light] .push-wm-top { color: #14202e; }
+
+.shiva-app .push-card {
+  border-top: 0;
+  background:
+    linear-gradient(90deg, #42e72d, #488cff) top / 100% 3px no-repeat,
+    linear-gradient(155deg, #19283f, #191a1c 11rem);
+}
+
+/* Weather badges: bold white glyph on a colored rounded tile, no animation. */
+.wx-symbol {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: .6rem;
+  box-sizing: border-box;
+  overflow: visible;
+  border-radius: .85rem;
+  color: #fff;
+}
+.wx-condition { flex: 0 0 3.25rem; gap: .4rem; }
+.wx-rain .wx-symbol { background: linear-gradient(145deg, #4aa8ff, #1f5fd8); box-shadow: 0 4px 12px rgba(46, 125, 235, .4); }
+.wx-wind .wx-symbol { background: linear-gradient(145deg, #34d9b6, #0f8f86); box-shadow: 0 4px 12px rgba(30, 190, 160, .35); }
+.wx-snow .wx-symbol { background: linear-gradient(145deg, #9bdcff, #4a8fe0); box-shadow: 0 4px 12px rgba(120, 190, 255, .35); }
+.wx-cold .wx-symbol { background: linear-gradient(145deg, #a99dff, #6150d9); box-shadow: 0 4px 12px rgba(120, 100, 240, .4); }
+html[data-theme=light] .wx-symbol { color: #fff; }
+.wx-label { text-align: center; font-size: .78rem; font-weight: 700; }
+
+/* ---- Cohesion: Fantasy Tools, Playoff Push tabs, insights share the matchup card look ---- */
+html:not([data-theme=light]) .og-home .og-shortcuts > button {
+  background: linear-gradient(160deg, #1d2430, #15191f) !important;
+  border: 1px solid #2c3441 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, .22) !important;
+  position: relative;
+}
+html:not([data-theme=light]) .og-home .og-shortcuts > button::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, #42e72d, #488cff);
+}
+.og-home .og-shortcuts .og-icon {
+  color: #fff !important;
+  padding: 4px; box-sizing: content-box;
+  width: 20px !important; height: 20px !important;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #3fdc5a, #1a9d6a);
+}
+.og-home .og-shortcuts > button:nth-child(3n+2) .og-icon { background: linear-gradient(145deg, #4aa8ff, #2a5fe0); }
+.og-home .og-shortcuts > button:nth-child(3n) .og-icon { background: linear-gradient(145deg, #ffb347, #e8741f); }
+html:not([data-theme=light]) .og-home .og-shortcut-copy b { color: #eaf2ff !important; }
+html:not([data-theme=light]) .og-home .og-shortcut-copy small { color: #8fa3bd !important; }
+
+html:not([data-theme=light]) .push-card .push-tabs { border-bottom-color: #2c3441; }
+html:not([data-theme=light]) .push-card .push-tabs button[aria-pressed=true] { color: #58e84a; }
+html:not([data-theme=light]) .push-tabs button[aria-pressed=true]::after { background: linear-gradient(90deg, #42e72d, #488cff); }
+
+.push-card.push-preview .push-wordmark { width: auto !important; flex: 0 1 auto; min-width: 0; white-space: nowrap; font-size: 24px; gap: .25em; }
+.push-card.push-preview > header { gap: .75rem; justify-content: space-between; }
+.push-card.push-preview > header > small { flex: none; margin-left: auto; }

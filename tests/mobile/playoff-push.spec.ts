@@ -53,7 +53,6 @@ test('Home shows each affected player and only actionable lineup moves', async (
   const push = page.getByRole('region', { name: 'Playoff Push' })
   const wordmark = push.getByRole('img', { name: 'Playoff Push' })
   await expect(wordmark).toBeVisible()
-  await expect.poll(() => wordmark.evaluate(node => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   const logoBox = (await wordmark.boundingBox())!
   const weekBox = (await push.getByText('Week 15', { exact: true }).boundingBox())!
   expect(logoBox.x + logoBox.width).toBeLessThan(weekBox.x)
@@ -77,22 +76,6 @@ test('Home shows each affected player and only actionable lineup moves', async (
       }
     }
   }
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  for (const [kind, axis] of [['rain', 'y'], ['wind', 'x'], ['snow', 'y']] as const) {
-    const travel = await quarterback.locator(`.wx-${kind} svg > g`).evaluate(node => {
-      const animation = node.getAnimations()[0]
-      animation.pause()
-      animation.currentTime = Number(animation.effect!.getTiming().duration) / 2
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform)
-      animation.play()
-      return { x: matrix.e, y: matrix.f }
-    })
-    expect(travel[axis]).toBeGreaterThan(0)
-    expect(travel[axis === 'x' ? 'y' : 'x']).toBe(0)
-  }
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(quarterback.locator('.wx-blowing')).toHaveCSS('animation-name', 'none')
-  await expect(quarterback.locator('.wx-rain .wx-falling')).toHaveCSS('animation-name', 'none')
   await push.screenshot({ path: testInfo.outputPath('weather-alerts.png') })
   await push.getByRole('button', { name: /Forecast for Starting Quarterback/ }).click()
   await expect(push.getByRole('cell', { name: '39% possible' })).toBeVisible()
