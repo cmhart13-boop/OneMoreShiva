@@ -11,7 +11,6 @@ import {
   record,
   runSummary,
   scoped,
-  worstFirst,
   type Run,
   type Season,
   type TeamSeason,
@@ -19,7 +18,7 @@ import {
 import type { SavedLeague } from '../lib/types'
 
 type Pick = { round: number; pick: number; team: number; name: string; pos: string }
-const tabs = ['By Year', 'Championships', 'Record Book', 'Sacco Watch', 'Shiva Dynasties'] as const
+const tabs = ['By Year', 'Championships', 'Record Book', 'Sako: Worst of the Worst', 'Shiva Dynasties'] as const
 type Tab = (typeof tabs)[number]
 const number = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 function Filter({
@@ -373,37 +372,20 @@ function RecordBook({ scope, seasons }: { scope: string; seasons: Season[] }) {
   )
 }
 function Sacco({ scope, seasons }: { scope: string; seasons: Season[] }) {
-  const completed = scoped(scope, seasons).sort(worstFirst)
-  const active = seasons.filter((s) => !s.complete && (scope === 'both' || scope === s.league))
-  const current = active
-    .flatMap((s) => s.teams.map((t) => ({ ...t, league: s.league, year: s.year })))
-    .sort(worstFirst)
+  const games = (r: TeamSeason) => r.w + r.l + r.t
+  const ppg = (r: TeamSeason) => r.pf / games(r)
+  // One win over a 14-game season is equivalent to 100 points.
+  const score = (r: TeamSeason) => ppg(r) + 100 * (r.w + r.t / 2) / games(r)
+  const compare = (a: TeamSeason, b: TeamSeason) => score(a) - score(b) || ppg(a) - ppg(b) || a.year - b.year || a.league.localeCompare(b.league) || a.id - b.id
+  const completed = scoped(scope, seasons).filter(r => games(r) > 0 && Number.isFinite(r.pf)).sort(compare)
   return (
     <>
-      <h2>Sacco Watch</h2>
-      <p className="hist-meta">Most losses first. Fewer wins breaks a tie.</p>
-      {current.length > 0 && (
-        <div className="hist-card hist-watch">
-          <h3>{current[0].year} watch</h3>
-          <p className="hist-meta">Through Week {Math.min(...current.map((r) => r.w + r.l + r.t))}</p>
-          {current
-            .filter((r) => worstFirst(r, current[0]) === 0)
-            .map((r) => (
-              <div key={r.league + r.id}>
-                <b>
-                  {r.manager} · {record(r)}
-                </b>
-                <p>
-                  {leagueNames[r.league]} · Would rank #
-                  {1 + completed.filter((c) => worstFirst(c, r) < 0).length} if the season ended with this
-                  record.
-                </p>
-              </div>
-            ))}
-        </div>
-      )}
-      <h3>Worst completed seasons</h3>
-      <RankedSeasons rows={completed} metric="Losses" />
+      <h2>Sako: Worst of the Worst</h2>
+      <p className="hist-meta">Top 10 · {completed.length} completed team-seasons · {Math.min(...completed.map(r => r.year))}–{Math.max(...completed.map(r => r.year))}</p>
+      <details className="hist-method"><summary>How teams rank</summary><p>Lowest points per game plus 100 times winning percentage (as a fraction) ranks worst. Over 14 games, one extra win offsets 100 points for. This lets substantially weaker scoring outweigh a better record and adjusts for season length. Only completed regular seasons count; ties count as half a win.</p></details>
+      <div className="hist-scroll"><table><thead><tr><th>#</th><th>Manager / team</th><th>Record</th><th>PF</th><th>PPG</th></tr></thead><tbody>
+      {completed.slice(0, 10).map((r, i) => <tr key={r.league + '-' + r.year + '-' + r.id}><td>{i + 1}</td><th>{r.manager}<small>{r.team}</small><small>{r.year} · {leagueNames[r.league]}</small></th><td>{record(r)}</td><td>{number(r.pf)}</td><td>{number(ppg(r))}</td></tr>)}
+      </tbody></table></div>
     </>
   )
 }
@@ -501,7 +483,7 @@ export default function ShivaHistory({
           </>
         )}
         {tab === 'Record Book' && <RecordBook scope={scope} seasons={seasons} />}
-        {tab === 'Sacco Watch' && <Sacco scope={scope} seasons={seasons} />}
+        {tab === 'Sako: Worst of the Worst' && <Sacco scope={scope} seasons={seasons} />}
         {tab === 'Shiva Dynasties' && (
           <>
             <h2>Shiva Dynasty Runs</h2>
