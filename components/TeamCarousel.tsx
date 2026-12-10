@@ -34,17 +34,13 @@ function MatchupCard({ selected, open, current = false, period }: {
         <small>Week {week ?? '—'}</small>
       </header>
       {sides ? <div className="shiva-home-matchup">
-        <div className="shiva-home-score-grid">{sides.map((side, index) => {
-          const other = sides[1 - index]
-          const lead = typeof side.score === 'number' && typeof other?.score === 'number' && side.score !== other.score
-            ? side.score > other.score ? 'ahead' : 'behind' : undefined
-          return <div className="shiva-home-score" data-lead={lead} key={side.id}>
+        <div className="shiva-home-score-grid">{sides.map(side => <div className="shiva-home-score" key={side.id}>
           <span className="shiva-home-team-emblem" aria-hidden="true">
             {side.logo ? <img src={side.logo} alt="" referrerPolicy="no-referrer" />
               : side.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('')}
           </span>
           <div><strong>{formatPoints(side.score)}</strong><small>{formatPoints(side.projection)}</small></div>
-        </div>})}</div>
+        </div>)}</div>
         <div className="shiva-home-prob-grid" aria-label="Estimated win probability">
           {sides.map((side, index) => {
             const pct = probability === null ? null : index === 0 ? probability : 100 - probability

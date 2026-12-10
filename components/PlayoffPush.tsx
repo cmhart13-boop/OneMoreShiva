@@ -111,7 +111,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     : !current ? (failed?'Weather is temporarily unavailable.':'Checking stadium forecasts…')
     : unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'
   if (!showAll) return <section className="shiva-surface push-card push-preview" aria-label="Playoff Push">
-    <header><h2 className="push-wordmark" role="img" aria-label="Playoff Push"><span className="push-wm-top" aria-hidden="true">PLAYOFF</span><span className="push-wm-push" aria-hidden="true">PUSH</span><svg className="push-wm-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m5 5 7 7-7 7M13 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" /></svg></h2>{week&&<small>Week {week}</small>}</header>
+    <header><h2 className="push-wordmark"><img src="/playoff-push-fourth-quarter.webp" alt="Playoff Push" width={1000} height={120} /></h2>{week&&<small>Week {week}</small>}</header>
     <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
     {tab==='Weather Impact'&&<>{ordered.length?<div className="push-weather-grid">{ordered.slice(0,3).map(({game,player})=>
       <button key={player.playerId} aria-label={`Forecast for ${player.player}: ${game.alerts.map(k=>weatherLabels[k]).join(', ')}`}

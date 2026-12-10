@@ -44,16 +44,6 @@ const tools: Array<{ label: string; icon: IconName; target: string }> = [
   { label: 'Draft Grade', icon: 'grade', target: 'Draft Grade' },
 ]
 
-const homePills = [
-  { label: 'Matchup', target: 'Matchup' },
-  { label: 'My Team', target: 'Lineup' },
-  { label: 'Start / Sit', target: 'Start / Sit' },
-  { label: 'Waivers', target: 'Waivers' },
-  { label: 'Weather', target: 'Weather Impact' },
-  { label: 'Trade Analyzer', target: 'Trade Analyzer' },
-  { label: 'Draft Guide', target: 'Guide' },
-]
-
 function AppIcon({name}:{name:IconName}) {
   const common={fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round' as const,strokeLinejoin:'round' as const}
   return <svg className="og-icon" viewBox="0 0 24 24" aria-hidden="true" {...common}>
@@ -185,7 +175,7 @@ function ShivaApp() {
       <header className="shiva-header">
         <div className={`shiva-header-inner${screen === 'Home' ? ' shiva-home-header' : ''}`}>
           {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
-            <ShivaLogo compact />
+            <ShivaLogo />
           </button>}
           {screen !== 'Home' && !inTeam && <strong>{inWeather?'Weather Impact':inHistory?'League History':screen}</strong>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
@@ -196,10 +186,6 @@ function ShivaApp() {
         </svg>
       </a></div>
         </div>
-        {screen === 'Home' && <nav className="shiva-pill-row" aria-label="Shortcuts">
-          <button type="button" className="active" aria-current="page" onClick={() => open('Home')}>Home</button>
-          {homePills.map(item => <button type="button" key={item.target} onClick={() => open(item.target)}>{item.label}</button>)}
-        </nav>}
       </header>
       <section className="content spec-content og-content shiva-content">
         {screen === 'Home' && <div className="og-home shiva-home">

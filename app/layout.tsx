@@ -33,7 +33,6 @@ import './shiva-home-flow.css'
 import './team-roster.css'
 import './history-records.css'
 import './preferences.css'
-import './espn-home-polish.css'
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
