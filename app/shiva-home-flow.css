@@ -22,7 +22,6 @@
   display: block;
   width: auto;
   height: 44px;
-  mix-blend-mode: screen;
 }
 .shiva-home-header .live-profile { justify-self: end; }
 .shiva-app .og-home-ask-title .shiva-mark { width: 23px; height: 34px; }

@@ -175,7 +175,7 @@ function ShivaApp() {
       <header className="shiva-header">
         <div className={`shiva-header-inner${screen === 'Home' ? ' shiva-home-header' : ''}`}>
           {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
-            <ShivaLogo />
+            <ShivaLogo compact />
           </button>}
           {screen !== 'Home' && !inTeam && <strong>{inWeather?'Weather Impact':inHistory?'League History':screen}</strong>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
