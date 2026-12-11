@@ -45,7 +45,17 @@ test('Home shows each affected player and only actionable lineup moves', async (
   await page.route('**/api/game-weather?*', route => route.fulfill({ json: {
     season: 2026, week: 15, games, byeTeams: [], checkedAt: new Date(now).toISOString(),
   } }))
-  for (const path of ['scoreboard', 'rankings', 'news', 'defense-matchups']) {
+  await page.route('**/api/scoreboard*', route => route.fulfill({ json: {
+    games: games.map(game => ({
+      id: game.id, name: game.name, date: game.kickoff, state: game.state,
+      status: game.state === 'in' ? 'In progress' : 'Scheduled', completed: false, detail: '',
+      teams: game.teams.map((abbreviation, i) => ({
+        abbreviation, displayName: abbreviation, homeAway: i ? 'home' : 'away', score: '0',
+      })),
+    })),
+  } }))
+  await page.route('https://a.espncdn.com/**', route => route.abort())
+  for (const path of ['rankings', 'news', 'defense-matchups']) {
     await page.route(`**/api/${path}*`, route => route.fulfill({ json: { games: [], players: [], articles: [] } }))
   }
 
@@ -55,14 +65,20 @@ test('Home shows each affected player and only actionable lineup moves', async (
   await expect(wordmark).toBeVisible()
   const logoBox = (await wordmark.boundingBox())!
   const weekBox = (await push.getByText('Week 15', { exact: true }).boundingBox())!
-  expect(weekBox.y + weekBox.height).toBeLessThanOrEqual(logoBox.y + 2)
+  expect(weekBox.x).toBeGreaterThanOrEqual(logoBox.x + logoBox.width)
+  expect(Math.abs((weekBox.y + weekBox.height / 2) - (logoBox.y + logoBox.height / 2))).toBeLessThan(3)
+  await expect(push.getByText('Snow preview')).toHaveCount(0)
   await expect(push.getByRole('button', { name: 'Weather Impact' })).toHaveAttribute('aria-pressed','true')
   await expect(push.getByRole('button', { name: /^Forecast for / })).toHaveCount(3)
   const quarterback = push.getByRole('button', { name: /Forecast for Starting Quarterback/ })
   const receiver = push.getByRole('button', { name: /Forecast for Starting Receiver/ })
   await expect(quarterback.locator('.wx-label')).toHaveText(['Rain', 'Wind', 'Snow', 'Cold'])
   await expect(receiver.locator('.wx-label')).toHaveText(['Rain', 'Wind'])
+  await expect(quarterback.locator('.conditions')).toContainText('39% rain')
+  await expect(receiver.locator('.wx-snow')).toHaveCount(0)
+  await expect(push.locator('.wx-snow')).toHaveCount(2)
   for (const card of [quarterback, receiver]) {
+    expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy()
     const bounds = (await card.boundingBox())!
     const icons = await card.locator('.wx-condition').evaluateAll(nodes => nodes.map(node => {
       const { top, right, bottom, left } = node.getBoundingClientRect()
@@ -116,8 +132,13 @@ test('Home shows each affected player and only actionable lineup moves', async (
   await expect(wind.locator('animateTransform')).toHaveCount(0)
   await expect(frost.locator('animate')).toHaveCount(0)
   await expect(quarterback.locator('.wx-rain .wx-falling')).toHaveCSS('animation-name', 'none')
+  await push.evaluate(el => el.scrollIntoView({ block:'center' }))
   await push.screenshot({ path: testInfo.outputPath('weather-alerts.png') })
   await push.getByRole('button', { name: /Forecast for Starting Quarterback/ }).click()
+  const leaguePicker = page.locator('.weather-view .shiva-league-strip .si-choice')
+  await expect(leaguePicker).toHaveCSS('clip-path','none')
+  await expect(leaguePicker.locator('b')).toBeVisible()
+  expect((await leaguePicker.boundingBox())!.width).toBeGreaterThan(44)
   await expect(push.getByRole('cell', { name: '39% possible' })).toBeVisible()
   await expect(push.getByText('Start Bench Back at RB')).toBeVisible()
   await expect(push.getByText('8.0 → 13.0 projected')).toBeVisible()
@@ -150,8 +171,23 @@ test('Home shows each affected player and only actionable lineup moves', async (
   await comparison.getByRole('button',{name:'Ask Shiva',exact:true}).click()
   await expect(comparison).toContainText('Scoped answer')
   for (const fact of ['Starting Receiver','Available Receiver','Free agent','Test League']) expect(context).toContain(fact)
+  // The first player previously got an artificial snow badge when only rain and wind were forecast.
+  games[0].alerts = ['rain', 'wind']
+  games[0].hours[0].snow = false
+  games[0].hours[0].temperature = 42
+  games[0].hours[0].description = 'Rain'
   await page.getByRole('button',{name:'Go back'}).click()
+  await expect(quarterback.locator('.wx-label')).toHaveText(['Rain','Wind'])
+  await expect(push.locator('.wx-snow')).toHaveCount(0)
+  await push.getByRole('button',{name:'Dynasties',exact:true}).click()
+  await expect(push.getByRole('button',{name:'All dynasties'})).toBeVisible()
   await push.getByRole('button',{name:'Start/Sit',exact:true}).click()
-  await push.getByRole('button',{name:'See more'}).click()
-  await expect(page.getByRole('heading',{name:'Shiva Assist',exact:true})).toBeVisible()
+  await push.getByRole('button',{name:'Compare & ask Shiva'}).click()
+  await expect(comparison.getByLabel('First player')).toHaveValue('a')
+  await expect(comparison.getByLabel('Second player')).toHaveValue('b')
+  await push.getByRole('button',{name:'Review lineup in Shiva Assist'}).click()
+  await expect(page.getByText('Shiva Assist',{exact:true}).first()).toBeVisible()
+  await expect(page.getByRole('link',{name:/Open my lineup in ESPN/})).toHaveAttribute('href', /teamId=1/)
+  await expect(page.getByText('Bench Back', {exact:true})).toBeVisible()
+  await expect(page.getByText('Locked Receiver', {exact:true})).toHaveCount(0)
 })

@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { PlayerAvatar, PlayerDetailOverlay } from './PlayerMedia'
+import FootballPortrait from './FootballPortrait'
+import { espnTeam } from '../lib/espnPlayers'
+import { PlayerDetailOverlay } from './PlayerMedia'
 import type { LeagueState, Player } from '../lib/types'
 
 const views = ['Analyzer', 'Value Charts', 'Partner Finder'] as const
@@ -16,7 +18,7 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
   teamId: string | number | null
   players: Player[]
   playerError: string
-  open: (target: string) => void
+  open: (target: string, prompt?: string) => void
   showLeaguePicker: boolean
 }) {
   const [view, setView] = useState<typeof views[number]>('Analyzer')
@@ -28,7 +30,9 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
   const [nfl, setNfl] = useState('')
   const [manager, setManager] = useState('')
   const [owner, setOwner] = useState('')
-  const [metric, setMetric] = useState<'remainingPoints' | 'projectedPoints'>('remainingPoints')
+  const [period, setMetric] = useState<'remainingPoints' | 'projectedPoints' | null>(null)
+  const metric = period ?? (players.some(player => player.remainingPoints != null) ? 'remainingPoints' : 'projectedPoints')
+  const [sort, setSort] = useState('points')
   const [give, setGive] = useState<string[]>([])
   const [get, setGet] = useState<string[]>([])
   const [analysis, setAnalysis] = useState(false)
@@ -50,6 +54,7 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
     const ownerTeam = row && teams.find(team => String(team.id) === String(row.teamId))
     return {
       ...player,
+      pos: ['D/ST', 'DEF'].includes(player.pos) ? 'DST' : player.pos,
       ownerId: row ? String(row.teamId) : undefined,
       owner: ownerTeam?.name,
       managers: ownerTeam?.owners,
@@ -60,7 +65,7 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
   const rosterPlayers = roster.map(row => {
     const live = league?.league.provider === 'espn' ? liveById.get(row.playerId) : liveByName.get(nameKey(row.player))
     return toTradePlayer({
-      id: row.playerId, name: row.player, team: row.proTeam || '', pos: row.position || row.slot,
+      id: row.playerId, name: row.player, team: row.proTeam || espnTeam(row.proTeamId), pos: row.position || row.slot,
       bye: null, posRank: null, adp: null, consensusAdp: null, rank: 0, injuryStatus: row.injuryStatus,
       ...(live ?? {}), projectedPoints: row.projectedPoints ?? live?.projectedPoints,
     }, row)
@@ -80,10 +85,12 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
 
   function chooseView(next: typeof views[number]) {
     setView(next)
+    window.scrollTo(0, 0)
     resetFilters()
   }
 
   function resetFilters() {
+    setSort('points')
     setQuery('')
     setPosition('')
     setNfl('')
@@ -100,15 +107,25 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
     setAnalysis(false)
   }
 
+  const browsingRoster = view === 'Analyzer' && mode === 'team' && !!mine
+  const search = nameKey(query)
+  const sortName = (player: TradePlayer) => {
+    if (sort === 'manager') return player.managers?.join(', ') || '\uffff'
+    if (sort === 'owner') return player.owner || '\uffff'
+    if (sort === 'pos') return player.pos
+    if (sort === 'name') return player.name
+    return ''
+  }
   const visible = pool.filter(player => {
-    if (view === 'Analyzer' && mode === 'team' && mine) {
+    if (browsingRoster) {
       const id = side === 'give' ? mine?.id : partner?.id
       if (id == null || player.ownerId !== String(id)) return false
     }
-    if (query.trim() && !nameKey(player.name).includes(nameKey(query))) return false
+    if (search && ![player.name, player.team, player.owner, ...(player.managers ?? [])]
+      .some(field => field && nameKey(field).includes(search))) return false
     return (!position || player.pos === position) && (!nfl || player.team === nfl)
       && (!manager || player.managers?.includes(manager)) && (!owner || player.ownerId === owner)
-  }).sort((a, b) => (b[metric] ?? -Infinity) - (a[metric] ?? -Infinity) || a.name.localeCompare(b.name))
+  }).sort((a, b) => sortName(a).localeCompare(sortName(b)) || (b[metric] ?? -Infinity) - (a[metric] ?? -Infinity) || a.name.localeCompare(b.name))
 
   const chartTiers = new Map<number, TradePlayer[]>()
   const chartOrder = [...pool].filter(player => player[metric] != null)
@@ -150,8 +167,9 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
     const chosen = (pick === 'give' ? give : get).includes(player.id)
     return <div className="trade-player-row" key={player.id}>
       <button type="button" className="trade-player-info" onClick={() => setDetail(player)}>
-        <PlayerAvatar playerId={player.espnId || player.id} name={player.name} />
-        <span><strong>{player.name}</strong><small>{[player.pos, player.team, player.owner].filter(Boolean).join(' · ')}</small></span>
+        <FootballPortrait id={player.espnId || player.id} name={player.name} team={player.team} pos={player.pos}
+          provider={league?.league.provider === 'sleeper' && !player.espnId && !liveByName.has(nameKey(player.name)) ? 'sleeper' : 'espn'} />
+        <span><strong>{player.name}</strong><small>{[player.pos, player.team, !browsingRoster && player.owner, !browsingRoster && (sort === 'manager' || manager) && player.managers?.join(', ')].filter(Boolean).join(' · ')}</small></span>
       </button>
       <strong className="trade-points">{show(player[metric])}</strong>
       {pick && <button type="button" className="shiva-pick" aria-pressed={chosen}
@@ -161,29 +179,33 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
   }
 
   return <div className="trade-navigator">
-    <h1>Trade Navigator</h1>
     <nav className="shiva-segments" aria-label="Trade views">
       {views.map(item => <button key={item} aria-pressed={item === view} onClick={() => chooseView(item)}>{item}</button>)}
     </nav>
     {!showLeaguePicker && <p className="shiva-note">Connect a league to use its rosters and find trade partners. <button className="shiva-link" onClick={() => open('League')}>My Leagues</button></p>}
     {playerError && <p className="shiva-note" role="status">{playerError}</p>}
-    <label className="trade-metric">Compare by
+    <div className="trade-controls">
+      {view === 'Analyzer' && mine && <label>Player pool
+        <select value={mode} onChange={event => {
+          if (event.target.value === 'team') { setGive([]); setGet([]); setAnalysis(false) }
+          setMode(event.target.value as typeof mode)
+          resetFilters()
+        }}>
+          <option value="team">Team view</option>
+          <option value="player">Player view</option>
+        </select>
+      </label>}
+    <label className="trade-metric">Projection
       <select value={metric} onChange={event => { setMetric(event.target.value as typeof metric); setAnalysis(false) }}>
         <option value="remainingPoints">Rest of season</option><option value="projectedPoints">{week ? `Week ${week}` : 'Current week'}</option>
       </select>
     </label>
+    </div>
     {view === 'Analyzer' && <>
       <div className="trade-offer shiva-surface">
-        <div className="trade-offer-head"><h2>Build an offer</h2>
-          <button className="shiva-link" onClick={() => { setGive([]); setGet([]); setAnalysis(false) }}>Clear</button>
-        </div>
-        <div className="trade-mode" aria-label="Trade mode">
-          <button aria-pressed={mode === 'team'} disabled={!mine} onClick={() => { setMode('team'); setGive([]); setGet([]); setAnalysis(false); resetFilters() }}>Team view</button>
-          <button aria-pressed={mode === 'player' || !mine} onClick={() => { setMode('player'); resetFilters() }}>Player view</button>
-        </div>
         {mine && mode === 'team' && <label className="trade-partner">Trade partner
-          <select value={partner?.id ?? ''} onChange={event => { setPartnerId(event.target.value); setGet([]); setAnalysis(false) }}>
-            {others.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+          <select value={partner?.id ?? ''} onChange={event => { setPartnerId(event.target.value); setGet([]); setAnalysis(false); resetFilters() }}>
+            {others.map(team => <option key={team.id} value={team.id}>{[team.name, team.owners.join(', ')].filter(Boolean).join(' · ')}</option>)}
           </select>
         </label>}
         <div className="trade-sides">
@@ -191,18 +213,29 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
             <section key={direction} className={side === direction ? 'selected' : ''}>
               <button type="button" aria-pressed={side === direction} onClick={() => { setSide(direction); resetFilters() }}><b>{title}</b><strong>{show(points)}</strong></button>
               {list.length ? list.map(player => <button type="button" className="trade-remove" key={player.id} onClick={() => togglePlayer(player, direction)} aria-label={`Remove ${player.name}`}>{player.name} <span aria-hidden="true">×</span></button>)
-                : <small>Choose players below</small>}
+                : null}
             </section>)}
         </div>
-        <button className="shiva-primary" disabled={!selectedGive.length || !selectedGet.length} onClick={() => setAnalysis(true)}>View Analysis</button>
+        {(selectedGive.length > 0 || selectedGet.length > 0) && <div className="trade-offer-head">
+          <button className="shiva-link" onClick={() => { setGive([]); setGet([]); setAnalysis(false) }}>Clear</button>
+          <button className="shiva-primary" disabled={!selectedGive.length || !selectedGet.length} onClick={() => setAnalysis(true)}>View Analysis</button>
+        </div>}
         {analysis && <p role="status" className="trade-result">{delta == null ? 'Some players are missing projections for this period.' :
-          `${delta >= 0 ? '+' : '−'}${Math.abs(delta).toFixed(1)} projected points to your side based on the players selected.`}</p>}
+          `${delta >= 0 ? '+' : '−'}${Math.abs(delta).toFixed(1)} projected points for your team.`}</p>}
+        {analysis && <button className="shiva-link" onClick={() => open('Ask Shiva',
+          `Should I trade ${selectedGive.map(player => player.name).join(', ')} for ${selectedGet.map(player => player.name).join(', ')}${mine ? ' on ' + mine.name : ''}? Compare roster fit and ${metric === 'remainingPoints' ? 'rest-of-season' : week ? 'Week ' + week : 'weekly'} value.`
+        )}>Ask Shiva about this trade →</button>}
       </div>
     </>}
     {view !== 'Partner Finder' && <section className="shiva-surface trade-browser">
-      <h2>{view === 'Value Charts' ? 'Player tiers' : side === 'give' ? 'Add players to send' : 'Add players to receive'}</h2>
+      <div className="trade-offer-head">
+        <h2>{view === 'Value Charts' ? 'Player tiers' : browsingRoster
+          ? side === 'give' ? mine?.name : partner?.name
+          : side === 'give' ? 'Players to send' : 'Players to receive'}</h2>
+        {(query || position || nfl || manager || owner || sort !== 'points') && <button className="shiva-link" onClick={resetFilters}>Reset</button>}
+      </div>
       {view === 'Value Charts' && <p className="shiva-note">Tiers rank players within their position by projected points.</p>}
-      <label className="shiva-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search trade players" placeholder="Search players" value={query} onChange={event => { setQuery(event.target.value); setLimit(35) }} /></label>
+      <label className="shiva-search"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg><input type="search" aria-label="Search trade players" placeholder={browsingRoster ? 'Search this roster' : 'Player, team or manager'} value={query} onChange={event => { setQuery(event.target.value); setLimit(35) }} /></label>
       <div className="trade-filters">
         <select aria-label="Position" value={position} onChange={event => setPosition(event.target.value)}>
           <option value="">All positions</option>{positions.map(item => <option key={item}>{item}</option>)}
@@ -210,12 +243,20 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
         <select aria-label="NFL team" value={nfl} onChange={event => setNfl(event.target.value)}>
           <option value="">All NFL teams</option>{[...new Set(pool.map(player => player.team).filter(Boolean))].sort().map(item => <option key={item}>{item}</option>)}
         </select>
-        {teams.length > 0 && <select aria-label="Fantasy team" value={owner} onChange={event => setOwner(event.target.value)}>
+        {!browsingRoster && teams.length > 0 && <select aria-label="Fantasy team" value={owner} onChange={event => setOwner(event.target.value)}>
           <option value="">All fantasy teams</option>{teams.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
         </select>}
-        {teams.some(team => team.owners.length) && <select aria-label="Manager" value={manager} onChange={event => setManager(event.target.value)}>
+        {!browsingRoster && teams.some(team => team.owners.length) && <select aria-label="Manager" value={manager} onChange={event => setManager(event.target.value)}>
           <option value="">All managers</option>{[...new Set(teams.flatMap(team => team.owners))].sort().map(item => <option key={item}>{item}</option>)}
         </select>}
+      </div>
+      <div className="trade-order">
+        <span>{visible.length} {visible.length === 1 ? 'player' : 'players'}</span>
+        <label>Sort by <select value={sort} onChange={event => { setSort(event.target.value); setLimit(35) }}>
+          <option value="points">Projection</option><option value="name">Player</option><option value="pos">Position</option>
+          {!browsingRoster && teams.length > 0 && <option value="owner">Fantasy team</option>}
+          {!browsingRoster && teams.some(team => team.owners.length) && <option value="manager">Manager</option>}
+        </select></label>
       </div>
       {visible.length === 0 && <p className="shiva-note">{pool.length ? 'No players match these filters.' : 'Waiting for ESPN players.'}</p>}
       {view === 'Value Charts'
@@ -224,11 +265,10 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
       {visible.length > limit && <button className="shiva-link trade-more" onClick={() => setLimit(count => count + 35)}>Show more players</button>}
     </section>}
     {view === 'Partner Finder' && <section className="shiva-surface trade-browser">
-      <h2>Find a trade partner</h2>
       <div className="trade-filters">
-        <label>Position you want<select value={want} onChange={event => setWant(event.target.value)}><option value="">Choose position</option>{positions.map(item => <option key={item}>{item}</option>)}</select></label>
-        <label>Position you can offer<select value={offerPosition} onChange={event => { setOfferPosition(event.target.value); setOffer('') }}><option value="">Any position</option>{positions.map(item => <option key={item}>{item}</option>)}</select></label>
-        <label>Player you can offer<select value={offer} onChange={event => setOffer(event.target.value)}><option value="">Optional</option>{offers.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
+        <label>Need<select aria-label="Position you want" value={want} onChange={event => setWant(event.target.value)}><option value="">Position</option>{positions.map(item => <option key={item}>{item}</option>)}</select></label>
+        <label>Offer<select aria-label="Position you can offer" value={offerPosition} onChange={event => { setOfferPosition(event.target.value); setOffer('') }}><option value="">Any position</option>{positions.map(item => <option key={item}>{item}</option>)}</select></label>
+        <label>Your player<select aria-label="Player you can offer" value={offer} onChange={event => setOffer(event.target.value)}><option value="">Optional</option>{offers.map(player => <option key={player.id} value={player.id}>{player.name}</option>)}</select></label>
       </div>
       {!mine || !want || !partners.length ? <p className="shiva-note">{!mine ? 'Connect a league and choose your team to see trade partners.' : !want ? 'Choose the position you need to see which teams have depth.' : 'No opponents have an available projection for that position.'}</p> :
         partners.slice(0, 8).map(({ team, depth, returnPlayer, upgrade }) => <div className="trade-fit" key={team.id}>
@@ -244,6 +284,6 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
       <button className="shiva-link" onClick={() => open('Scores')}>Shiva Bits · Fantasy News</button>
       <button className="shiva-link" onClick={() => open('Ask Shiva')}>Ask Shiva</button>
     </details>
-    {detail && <PlayerDetailOverlay player={detail} onClose={() => setDetail(null)} />}
+    {detail && <PlayerDetailOverlay player={detail} season={league?.league.season} week={week} opponentRanks={league?.opponentRanks} onClose={() => setDetail(null)} />}
   </div>
 }

@@ -34,7 +34,7 @@ test('Home preview opens both leagues and History filters records, trophies and 
   const home = page.getByRole('region', { name: 'Playoff Push' })
   await home.getByRole('button', { name: 'Dynasties', exact: true }).click()
   await expect(home.locator('li')).toHaveCount(3)
-  await home.getByRole('button', { name: 'See more' }).click()
+  await home.getByRole('button', { name: 'All dynasties' }).click()
   await expect(page.getByRole('heading', { name: 'Shiva Dynasty Runs' })).toBeVisible()
   await expect(page.getByLabel('League', { exact: true })).toHaveValue('both')
   await expect(page.locator('.hist-run')).toHaveCount(10)

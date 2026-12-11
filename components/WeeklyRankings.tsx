@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import type { LeagueState, Player } from '../lib/types'
-import { PlayerAvatar, PlayerDetailOverlay } from './PlayerMedia'
+import FootballPortrait from './FootballPortrait'
+import { PlayerDetailOverlay } from './PlayerMedia'
 import { formatPoints } from './MatchupScore'
 
 const positions = ['QB', 'RB', 'WR', 'TE', 'FLEX', 'D/ST', 'K'] as const
@@ -17,14 +18,14 @@ export default function WeeklyRankings({ players, week, league, error, onAll }: 
   const [position, setPosition] = useState<typeof positions[number]>('QB')
   const [availableOnly, setAvailableOnly] = useState(false)
   const [selected, setSelected] = useState<Player | null>(null)
-  const available = new Set(league?.freeAgents.map(agent => agent.playerId))
+  const available = new Set(league?.freeAgents?.filter(agent => !agent.status || /^FREE_?AGENT$/i.test(agent.status)).map(agent => agent.playerId))
   const canFilterAvailable = league?.league.provider === 'espn'
     && league.playerPoolAvailable !== false && available.size > 0
   const ranked = players.filter(player => player.projectedPoints != null && (
     position === 'FLEX' ? ['RB', 'WR', 'TE'].includes(player.pos)
       : position === 'D/ST' ? ['D/ST', 'DST', 'DEF'].includes(player.pos)
         : player.pos === position
-  ))
+  )).sort((a, b) => b.projectedPoints! - a.projectedPoints! || a.name.localeCompare(b.name))
   const rows = ranked.map((player, index) => ({ player, rank: index + 1 }))
     .filter(({ player }) => !canFilterAvailable || !availableOnly || available.has(player.espnId || player.id))
     .slice(0, 5)
@@ -38,14 +39,14 @@ export default function WeeklyRankings({ players, week, league, error, onAll }: 
       Available players only
       <input type="checkbox" checked={availableOnly} onChange={event => setAvailableOnly(event.target.checked)} />
     </label>}
-    {rows.length > 0 && <div className="shiva-ranking-labels" aria-hidden="true"><span>Rank</span><span>Player</span><span>Proj.</span></div>}
+    {rows.length > 0 && <div className="shiva-ranking-labels" aria-hidden="true"><span>#</span><span>Player</span><span>Proj.</span></div>}
     {rows.map(({ player, rank }) => <button type="button" key={player.id} className="shiva-ranking-row" onClick={() => setSelected(player)}>
       <span>{rank}</span>
-      <div><PlayerAvatar playerId={player.espnId || player.id} name={player.name} /><b>{player.name}<small>{player.team} · {player.pos}</small></b></div>
+      <div><FootballPortrait id={player.espnId || player.id} name={player.name} team={player.team} pos={player.pos} /><b>{player.name}<small>{player.team} · {player.pos}</small></b></div>
       <strong>{formatPoints(player.projectedPoints)}</strong>
     </button>)}
     {!rows.length && <p className="shiva-note">{error || (players.length ? 'No matching projections.' : 'Weekly projections will appear here.')}</p>}
     <button className="shiva-link shiva-section-link" onClick={onAll}>All Players <span aria-hidden="true">›</span></button>
-    {selected && <PlayerDetailOverlay player={selected} onClose={() => setSelected(null)} />}
+    {selected && <PlayerDetailOverlay player={selected} season={league?.league.season} week={week} opponentRanks={league?.opponentRanks} onClose={() => setSelected(null)} />}
   </section>
 }

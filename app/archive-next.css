@@ -1,0 +1,182 @@
+/* League History shares the league palette and keeps the archive in one flat list. */
+.shiva-app .si-archive {
+  --ink: var(--si-fg, #f6f7fa);
+  --muted: var(--si-muted, #a7b1c1);
+  --accent: var(--si-blue, #82b6ff);
+  --edge: var(--si-line, #32373e);
+  --gold: var(--si-gold, #f1c56d);
+  color: var(--ink);
+  container: archive / inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.shiva-app .si-archive .hist-tabs {
+  display: grid;
+  grid-template-columns: 1fr .85fr 1.16fr .8fr 1.3fr;
+  align-items: stretch;
+  border-block-end: 1px solid var(--edge);
+}
+.shiva-app .si-archive .hist-tabs button {
+  min-width: 0; min-height: 44px; padding: 4px 0;
+  font-size: clamp(12px, 3.9cqi, 15px); line-height: 1.25; font-weight: 650;
+  color: var(--muted); white-space: normal;
+}
+.shiva-app .si-archive .hist-tabs button[aria-pressed=true] { color: var(--accent); }
+.shiva-app .si-archive .hist-tabs button[aria-pressed=true]::after {
+  inset-inline: 0; height: 3px; background: var(--accent);
+}
+.shiva-app .si-archive :is(summary,button):focus-visible,
+.shiva-app .si-archive .hist-filter:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* The actual select covers the full row. Its visible label can wrap to any length. */
+.shiva-app .si-archive .hist-content .hist-filter {
+  display: grid; position: relative; grid-template-columns: auto minmax(0,1fr) 13px;
+  align-items: center; gap: 8px; min-width: 0; min-height: 45px;
+  margin: 0; padding: 7px 2px; border-bottom: 1px solid var(--edge);
+}
+.shiva-app .si-archive .hist-filter > span { font-weight: 500; font-size: 13px; color: var(--muted); }
+.shiva-app .si-archive .hist-filter > b {
+  text-align: right; font-size: 14px; line-height: 1.3; font-weight: 650;
+  color: var(--ink); overflow-wrap: anywhere;
+}
+.shiva-app .si-archive .hist-filter::after,
+.shiva-app .si-archive summary::after {
+  content: ''; width: 7px; height: 7px; display: block;
+  border-right: 1.75px solid var(--accent); border-bottom: 1.75px solid var(--accent);
+  transform: translateY(-2px) rotate(45deg); justify-self: center;
+}
+.shiva-app .si-archive .hist-content .hist-filter select {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: 100%;
+  min-width: 0; padding: 0; margin: 0; font-size: 16px; opacity: 0; cursor: pointer;
+  /* Keep WebKit's invisible picker text inside its tap target. */
+  contain: paint;
+}
+.shiva-app .si-archive .hist-filters {
+  display: grid; grid-template-columns: minmax(102px, 1fr) minmax(0, 2.25fr); gap: 18px;
+}
+.shiva-app .si-archive .hist-content h2 {
+  margin: 17px 0 5px; font-size: clamp(20px, 5.9cqi, 24px); line-height: 1.17;
+  color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; letter-spacing: -.025em;
+}
+.shiva-app .si-archive .hist-content :is(.hist-meta,.sako-tag) { font-size: 13px; line-height: 1.4; }
+.shiva-app .si-archive .hist-content .sako-tag { color: var(--ink); text-wrap: pretty; }
+.shiva-app .si-archive .hist-content .hist-meta { color: var(--muted); }
+.shiva-app .si-archive .hist-content :is(.hist-method,.hist-draft,.hist-run) summary {
+  display: grid; align-items: center; grid-template-columns: 1fr 16px; gap: 3px 6px;
+  list-style: none; color: var(--accent); padding: 8px 0; min-height: 44px; font-size: 14px;
+}
+.shiva-app .si-archive summary::-webkit-details-marker { display: none; }
+.shiva-app .si-archive details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.shiva-app .si-archive .hist-method p,
+.shiva-app .si-archive .hist-card p { margin: 2px 0 10px; color: var(--muted); font-size: 14px; }
+.shiva-app .si-archive .hist-draft { margin: 0 0 10px; border-top: 0; }
+.shiva-app .si-archive .hist-draft summary::after { grid-area: 1/2/3; }
+.shiva-app .si-archive .hist-draft summary small { margin: 0; color: var(--muted); font-size: 12px; }
+
+/* Let names use all remaining space. Numbers use only the width needed by their column. */
+.shiva-app .si-archive .hist-scroll { margin: 14px 0 0; overflow: visible; }
+.shiva-app .si-archive :is(.season-ranks,.hist-draft .hist-scroll) { margin: 0; }
+.shiva-app .si-archive :is(.hist-scroll,.shiva-history) table {
+  width: 100%; min-width: 0; table-layout: auto; border-collapse: collapse;
+  margin: 0; background: none; font-variant-numeric: tabular-nums;
+}
+.shiva-app .si-archive :is(.hist-scroll,.shiva-history) table :is(th,td) {
+  width: auto; padding: 9px clamp(4px, 1.25cqi, 10px); border-bottom: 1px solid var(--edge);
+  font-size: 14px; line-height: 1.24; color: var(--ink);
+  white-space: normal; text-align: left; vertical-align: middle; overflow-wrap: anywhere;
+}
+.shiva-app .si-archive :is(.hist-scroll,.shiva-history) table thead th {
+  background: var(--si-soft, #1c2126); font-weight: 650; font-size: 12px; color: var(--muted);
+  padding-block: 8px; white-space: nowrap;
+}
+.shiva-app .si-archive table abbr { text-decoration: none; }
+.shiva-app .si-archive :is(.hist-scroll,.shiva-history) table :is(td,th):first-child {
+  width: 1%; min-width: 25px; text-align: center; white-space: nowrap; color: var(--muted);
+}
+.shiva-app .si-archive :is(.hist-standings,.hist-records,.season-ranks,.shiva-history) table :is(td,th):nth-child(n+3) {
+  width: 1%; white-space: nowrap; text-align: right;
+}
+.shiva-app .si-archive .hist-scroll table tbody th { font-weight: 650; }
+.shiva-app .si-archive :is(.hist-scroll,.shiva-history) table small {
+  display: block; font-size: 12px; font-weight: 450; margin-top: 3px;
+  line-height: 1.3; color: var(--muted); overflow-wrap: anywhere; white-space: normal;
+}
+.shiva-app .si-archive :is(.season-ranks,.hist-standings) table tbody th { padding-block: 0; }
+.shiva-app .si-archive .hist-standings button,
+.shiva-app .si-archive .season-ranks table summary {
+  display: block; width: 100%; min-height: 44px; margin: 0; padding: 9px 0;
+  line-height: 1.24; font-size: inherit; color: var(--ink); white-space: normal;
+  overflow-wrap: anywhere; border: none; cursor: pointer;
+}
+.shiva-app .si-archive .hist-standings button { color: var(--accent); }
+.shiva-app .si-archive .season-ranks table summary::after { display: none; }
+.shiva-app .si-archive .season-ranks table details > small { color: var(--ink); margin: 0 0 9px; }
+.shiva-app .si-archive .season-ranks table summary small::after {
+  content: ''; display: inline-block; width: 5px; height: 5px; margin: 0 0 3px 7px;
+  border-bottom: 1.5px solid var(--accent); border-right: 1.5px solid var(--accent); transform: rotate(45deg);
+}
+.shiva-app .si-archive .season-ranks table details[open] summary small::after { transform: rotate(225deg); margin-bottom: 0; }
+.shiva-app .si-archive .hist-records tbody td:last-child { color: var(--accent); }
+.shiva-app .si-archive .hist-draft table :is(td,th):last-child { text-align: left; }
+
+/* Each trophy represents one title, including simultaneous wins across leagues. */
+.shiva-app .si-archive .hist-content article.hist-card {
+  background: none; border: none; border-top: 1px solid var(--edge);
+  border-radius: 0; padding: 13px 0; margin: 0;
+}
+.shiva-app .si-archive .hist-content .hist-meta + .hist-card { margin-top: 14px; }
+.shiva-app .si-archive .hist-card > header {
+  display: grid; grid-template-columns: 25px minmax(0,1fr) auto;
+  align-items: baseline; gap: 9px; padding: 0; margin: 0;
+}
+.shiva-app .si-archive .hist-card h3 {
+  font-size: 17px; font-weight: 700; color: var(--ink); line-height: 1.25;
+  margin: 0; letter-spacing: -.015em; overflow-wrap: anywhere;
+}
+.shiva-app .si-archive .hist-card .hist-rank { font-size: 15px; color: var(--muted); font-weight: 600; }
+.shiva-app .si-archive .hist-card .hist-years { font-size: 14px; color: var(--muted); }
+.shiva-app .si-archive .hist-card .hist-count,
+.shiva-app .si-archive .hist-card:first-of-type .hist-rank { font-size: 15px; font-weight: 700; color: var(--gold); }
+.shiva-app .si-archive .hist-card .hist-trophies {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 11px 4px;
+  margin: 11px 0 1px;
+}
+.shiva-app .si-archive .hist-trophies:empty { display: none; }
+.shiva-app .si-archive .hist-card .hist-prize { width: auto; max-width: none; text-align: center; }
+.shiva-app .si-archive .hist-card .hist-prize svg { width: 28px; height: 40px; margin: auto; }
+.shiva-app .si-archive .hist-prize b {
+  display: block; position: static; transform: none; color: var(--ink); margin-top: 4px;
+  background: transparent; box-shadow: none; padding: 0; font-size: 13px;
+}
+.shiva-app .si-archive .hist-card .hist-prize small { font-size: 12px; margin-top: 2px; color: var(--muted); }
+.shiva-app .si-archive .hist-numbers {
+  border: 0; display: grid; grid-template-columns: 1fr 1fr 1.2fr;
+  margin: 12px 0 0; padding: 9px 0; background: var(--si-soft, #1c2126); gap: 0;
+}
+.shiva-app .si-archive .hist-numbers > div { text-align: center; padding-inline: 4px; }
+.shiva-app .si-archive .hist-numbers > div + div { border-left: 1px solid var(--edge); }
+.shiva-app .si-archive .hist-numbers dt { font-size: 12px; color: var(--muted); }
+.shiva-app .si-archive .hist-numbers dd { font-size: 16px; color: var(--ink); line-height: 1.25; }
+.shiva-app .si-archive .hist-content .hist-run { padding: 15px 0 0; }
+.shiva-app .si-archive .hist-line { padding: 10px 0; font-size: 13px; }
+.shiva-app .si-archive .hist-line span { color: var(--muted); }
+.shiva-app .si-archive .hist-team button.hist-back,
+.shiva-app .si-archive .hist-draft button {
+  padding: 0; min-height: 44px; background: none; border: 0; font-size: 14px;
+  color: var(--accent); font-weight: 650;
+}
+.shiva-app .si-archive .hist-content .hist-card.hist-team { padding-top: 0; }
+.shiva-app .si-archive .hist-team .hist-numbers { margin-bottom: 10px; }
+.shiva-app .si-archive .shiva-history.shiva-surface { padding: 0; background: none; border: 0; }
+.shiva-app .si-archive .shiva-history > header { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; }
+.shiva-app .si-archive .shiva-history-season { justify-content: space-between; min-height: 45px; }
+
+@container archive (max-width: 340px) {
+  .shiva-app .si-archive .hist-tabs button { font-size: 12px; }
+  .shiva-app .si-archive .hist-scroll table :is(td,th) { font-size: 13px; padding-inline: 3px; }
+  .shiva-app .si-archive .hist-scroll table thead th { font-size: 11px; }
+  .shiva-app .si-archive .hist-scroll table small { font-size: 11.5px; }
+}
+@container archive (max-width: 270px) {
+  .shiva-app .si-archive .hist-tabs { grid-template-columns: repeat(3, 1fr); }
+  .shiva-app .si-archive .hist-filters { grid-template-columns: 1fr; gap: 0; }
+}

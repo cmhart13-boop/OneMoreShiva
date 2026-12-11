@@ -43,22 +43,86 @@ function Profile({ user, saved }: { user: AccountUser; saved: (user: AccountUser
   </>
 }
 
-function Appearance() {
-  const [theme, setTheme] = useState('dark')
-  useEffect(() => { setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark') }, [])
-  function select(next: string) {
-    setTheme(next)
-    document.documentElement.dataset.theme = next
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', next === 'light' ? '#f5f7fa' : '#0f1011')
-    try { localStorage.setItem('shiva-theme', next) } catch {}
+type Layout = { theme: 'dark' | 'light'; density: 'compact' | 'comfortable' }
+type Preset = Layout & { name: string }
+const standard: Layout = { theme: 'dark', density: 'compact' }
+
+function Appearance({ userId }: { userId: string }) {
+  const [layout, setLayout] = useState<Layout>(standard)
+  const [presets, setPresets] = useState<Preset[]>([])
+  const [name, setName] = useState('')
+  const [message, setMessage] = useState('')
+  const key = 'shiva-layouts:' + userId
+  useEffect(() => {
+    const { theme, density } = document.documentElement.dataset
+    setLayout({ theme: theme === 'light' ? theme : 'dark', density: density === 'comfortable' ? density : 'compact' })
+    try {
+      const list = JSON.parse(localStorage.getItem(key) || '[]')
+      if (Array.isArray(list)) setPresets(list.filter(item => typeof item?.name === 'string' &&
+        ['dark', 'light'].includes(item.theme) && ['compact', 'comfortable'].includes(item.density)))
+    } catch { setMessage('Saved layouts could not be loaded on this device.') }
+  }, [key])
+
+  function apply({ theme, density }: Layout, status = '') {
+    setLayout({ theme, density })
+    const root = document.documentElement
+    root.dataset.theme = theme
+    root.dataset.density = density
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta =>
+      meta.setAttribute('content', theme === 'light' ? '#f5f7fa' : '#0f1011'))
+    try {
+      localStorage.setItem('shiva-theme', theme)
+      localStorage.setItem('shiva-density', density)
+      setMessage(status)
+    } catch { setMessage('This browser could not save the changes for your next visit.') }
   }
-  return <fieldset className="theme-picker"><legend>Appearance</legend>
-    {(['dark', 'light'] as const).map(option => <label key={option}>
-      <span className={'theme-swatch ' + option} aria-hidden="true">Aa</span>
-      <span>{option === 'dark' ? 'Dark' : 'Light'}</span>
-      <input type="radio" name="theme" value={option} checked={theme === option} onChange={() => select(option)} />
-    </label>)}
-  </fieldset>
+
+  function store(list: Preset[], status: string) {
+    try {
+      localStorage.setItem(key, JSON.stringify(list))
+      setPresets(list)
+      setName('')
+      setMessage(status)
+    } catch { setMessage('This browser could not save your layouts.') }
+  }
+
+  const title = name.trim()
+  const duplicate = presets.some(item => item.name.toLowerCase() === title.toLowerCase())
+  return <>
+    <fieldset className="theme-picker"><legend>Appearance</legend>
+      {(['dark', 'light'] as const).map(theme => <label key={theme}>
+        <span className={'theme-swatch ' + theme} aria-hidden="true">Aa</span>
+        <span>{theme === 'dark' ? 'Dark' : 'Light'}</span>
+        <input type="radio" name="theme" checked={layout.theme === theme} onChange={() => apply({ ...layout, theme })} />
+      </label>)}
+    </fieldset>
+    <fieldset className="theme-picker"><legend>Row spacing</legend>
+      {(['compact', 'comfortable'] as const).map(density => <label key={density}>
+        <span aria-hidden="true" className={'density-swatch ' + density} />
+        <span>{density === 'compact' ? 'Compact' : 'Comfortable'}</span>
+        <input type="radio" name="density" checked={layout.density === density} onChange={() => apply({ ...layout, density })} />
+      </label>)}
+    </fieldset>
+    <section className="settings-subsection layout-presets">
+      <h3>Saved layouts</h3>
+      <p>Save a theme and spacing combination on this device.</p>
+      {presets.map(item => <div className="layout-item" key={item.name}>
+        <div><strong>{item.name}</strong><small>{item.theme} · {item.density}</small></div>
+        <button type="button" className="settings-link" aria-label={'Apply ' + item.name} onClick={() => apply(item, item.name + ' applied.')}>Apply</button>
+        <button type="button" className="settings-link" aria-label={'Delete ' + item.name} onClick={() => store(presets.filter(p => p !== item), 'Layout deleted.')}>Delete</button>
+      </div>)}
+      <form className="settings-form" onSubmit={event => {
+        event.preventDefault()
+        if (title && !duplicate) store([...presets, { ...layout, name: title }], title + ' saved.')
+      }}>
+        <label>Layout name<input value={name} onChange={event => setName(event.target.value)} maxLength={48} placeholder="Shiva Layout One" required /></label>
+        {duplicate && <small>Choose another name for this layout.</small>}
+        <button className="settings-primary" disabled={!title || duplicate}>Save layout</button>
+      </form>
+      <button type="button" className="settings-link" onClick={() => apply(standard, 'Default layout restored.')}>Restore default layout</button>
+      {message && <p role="status">{message}</p>}
+    </section>
+  </>
 }
 
 type Props = {
@@ -72,8 +136,8 @@ export default function AccountSettings({ user, busy, error, leagues, openAccoun
     <nav className="settings-tabs" aria-label="Settings sections">{tabs.map(item =>
       <button key={item} aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>)}</nav>
     <section className="settings-panel" aria-label={tab}>
-      {tab === 'App Settings' ? <Appearance /> : tab === 'Leagues' ? <><h2>My Leagues</h2><ul className="settings-leagues">{leagues.map(league =>
-          <li key={league.id}><strong>{league.nickname || league.league_name || league.league_id}</strong><small>{league.team_name}</small></li>)}</ul>
+      {tab === 'App Settings' ? <Appearance key={user.id} userId={user.id} /> : tab === 'Leagues' ? <><h2>My Leagues</h2><ul className="settings-leagues">{leagues.map(league =>
+          <li key={league.id}><strong>{league.nickname || league.league_name || league.league_id}</strong><small>{[league.team_name, (league.provider || 'espn').toUpperCase(), league.season].filter(Boolean).join(' · ')}</small></li>)}</ul>
           {!leagues.length && <p>No saved leagues yet.</p>}
           <button className="settings-primary" onClick={openAccount}>Manage leagues</button></>
         : <><h2>My Account</h2><Profile key={user.id} user={user} saved={saved} />

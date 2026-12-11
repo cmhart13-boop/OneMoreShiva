@@ -1,0 +1,94 @@
+/* The dashboard and Weather Impact use the same roster row at every width. */
+.shiva-app .push-card.push-preview.si-playoffs {
+  display:block; width:100%; min-width:0; margin:0; padding:0 14px !important;
+  background:var(--si-panel) !important; border:0 !important; border-radius:14px; box-shadow:none;
+}
+.shiva-app .si-playoffs.push-card.push-preview > header {
+  display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px 12px; padding:14px 0 4px;
+}
+.shiva-app .si-playoffs.push-preview h2.push-wordmark {
+  font-size:clamp(18px,5vw,22px); font-weight:850; letter-spacing:-.04em; gap:6px; margin:0;
+}
+.shiva-app .si-playoffs.push-preview h2.push-wordmark :is(svg,span) {
+  color:var(--si-gold) !important; -webkit-text-fill-color:var(--si-gold) !important;
+}
+.shiva-app .si-playoffs.push-card.push-preview > header > small {
+  position:static; color:var(--si-muted); font-size:.8125rem; font-weight:550;
+}
+.shiva-app .si-playoffs.push-preview .push-tabs {
+  display:grid; grid-template-columns:1.5fr 1fr 1fr; width:100%; gap:4px; border-bottom:1px solid var(--si-line);
+}
+.shiva-app .si-playoffs.push-preview .push-tabs button {
+  display:block; min-width:0; min-height:44px; padding:8px 0; color:var(--si-muted);
+  border:0; border-radius:0; box-shadow:none; white-space:normal; line-height:1.2; letter-spacing:-.02em;
+  font-weight:620; font-size:clamp(.8125rem,3.6vw,.9375rem);
+}
+.shiva-app .si-playoffs.push-preview .push-tabs button::after,
+.shiva-app .si-playoffs.push-preview .push-tabs button::before { content:none !important; }
+.shiva-app .si-playoffs.push-preview .push-tabs button[aria-pressed=true] {
+  color:var(--si-blue) !important; border:0; box-shadow:inset 0 -2px var(--si-blue);
+}
+.shiva-app .push-card button.si-forecast-row {
+  display:grid !important; grid-template-columns:42px minmax(0,1fr) auto;
+  align-items:center; gap:10px; padding:12px 0; width:100%; margin:0; text-align:left; color:var(--si-fg);
+  background:none; border:0; border-bottom:1px solid var(--si-line); border-radius:0; box-shadow:none;
+}
+.shiva-app .push-card button.si-forecast-row:active { background:var(--si-soft); }
+.shiva-app .push-card .si-forecast-row .iq-athlete,
+.shiva-app .push-card .si-swap .iq-athlete { grid-area:auto; width:42px; height:42px; }
+.shiva-app .push-card .si-forecast-name,
+.shiva-app .si-playoffs .si-swap > span:not(.iq-athlete) { min-width:0; overflow-wrap:anywhere; white-space:normal; }
+.shiva-app .push-card :is(.si-forecast-name,.si-swap,.si-runs) b {
+  display:block; font-size:1rem; color:var(--si-fg); font-weight:690; letter-spacing:-.02em; line-height:1.2;
+}
+.shiva-app .push-card :is(.si-forecast-name,.si-swap,.si-runs) small {
+  display:block; font-size:.8125rem; line-height:1.35; font-weight:480; color:var(--si-muted); margin:3px 0 0;
+}
+.shiva-app .push-card .si-forecast-name small.conditions {
+  display:flex; flex-wrap:wrap; column-gap:1em; color:var(--si-blue); margin-top:2px; overflow:hidden;
+}
+.shiva-app .push-card .conditions > span { position:relative; max-width:100%; }
+.shiva-app .push-card .conditions > span + span::before { position:absolute; right:100%; text-align:center; width:1em; content:"·"; }
+.shiva-app .push-card .si-forecast-row .wx-symbols {
+  display:grid; grid-template-columns:repeat(2,38px); gap:12px; justify-content:end; padding:0; margin:0;
+}
+.shiva-app .push-card .si-forecast-row .wx-symbols:has(> :only-child) { grid-template-columns:38px; }
+.shiva-app .push-card .si-forecast-row .wx-condition { gap:3px; }
+.shiva-app .push-card .si-forecast-row .wx-symbol { width:31px; height:31px; box-shadow:none; }
+.shiva-app .push-card .wx-label { font-size:.71875rem; color:var(--si-fg); line-height:1.2; }
+.shiva-app .push-card .wx-cold .wx-symbol { background:#5749a5; color:#f3f0ff; }
+.shiva-app .si-playoffs.push-preview :is(.push-more,.si-compare),
+.shiva-app .push-card .compare-move > button,
+.shiva-app .si-weather section > a {
+  display:flex; align-items:center; justify-content:space-between; min-height:44px; width:100%; margin:0;
+  color:var(--si-blue); font-size:.875rem; font-weight:650; background:none; border:none; border-radius:0; padding:10px 0;
+}
+.shiva-app .si-playoffs.push-preview .push-more span { line-height:1; font-size:20px; }
+.shiva-app .si-playoffs.push-preview .shiva-note { margin:16px 0; }
+.shiva-app .si-playoffs .si-runs { list-style:none; margin:0; padding:0; }
+.shiva-app .si-playoffs .si-runs li,
+.shiva-app .si-playoffs .si-swap {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; padding:10px 0;
+  color:var(--si-fg); font-variant-numeric:tabular-nums; border-bottom:1px solid var(--si-line);
+}
+.shiva-app .si-playoffs .si-runs li > span { color:var(--si-muted); width:20px; text-align:center; font-weight:680; }
+.shiva-app .si-playoffs .si-runs strong { font-size:.875rem; color:var(--si-gold); }
+.shiva-app .si-playoffs .si-move { padding-top:12px; border-bottom:1px solid var(--si-line); min-width:0; }
+.shiva-app .si-playoffs .si-move > b { color:var(--si-blue); font-size:.875rem; }
+.shiva-app .si-playoffs .si-swap small { margin:0 0 2px; }
+.shiva-app .si-playoffs .compare-move .iq-start { margin:0; padding:8px 0; }
+.shiva-app .si-playoffs .compare-move .iq-duel { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.shiva-app .si-playoffs .compare-move :is(select,label) { min-width:0; max-width:100%; }
+.shiva-app .si-weather .push-forecast { scroll-margin:72px 0 98px; border-top:1px solid var(--si-line); }
+.shiva-app .si-weather .push-forecast summary { padding:8px 0; font-size:.9375rem; }
+.shiva-app .si-weather .push-forecast .wx-symbols { gap:12px; }
+.shiva-app .si-weather .push-moves li { border-color:var(--si-line); }
+.shiva-app .si-weather .push-moves li > b { color:var(--si-fg); font-size:1rem; }
+.shiva-app .si-weather .push-moves li > small { margin-top:4px; color:var(--si-muted); line-height:1.45; }
+.shiva-app .si-weather .push-hourly :is(th,td) { color:var(--si-fg); font-size:.75rem; padding:8px 4px; border-color:var(--si-line); white-space:normal; }
+.shiva-app .si-weather .push-hourly th { color:var(--si-muted); }
+@media(max-width:355px) {
+  .shiva-app .push-card.push-preview.si-playoffs { padding:0 10px !important; }
+  .shiva-app .push-card button.si-forecast-row { gap:7px; grid-template-columns:34px minmax(0,1fr) auto; }
+  .shiva-app .push-card .si-forecast-row .iq-athlete { width:34px; height:34px; }
+}

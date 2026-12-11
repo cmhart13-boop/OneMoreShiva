@@ -21,10 +21,40 @@ function timeAt(time: string, timeZone?: string) {
 function kickoffConditions(game: GameWeather) {
   const gap = (hour: GameWeather['hours'][number]) => Math.abs(Date.parse(hour.time) - Date.parse(game.kickoff))
   const hour = game.hours.filter(h => gap(h) <= 3600000).sort((a,b) => gap(a) - gap(b))[0]
-  if (!hour) return null
+  if (!hour) return game.venue || 'Hourly details pending'
   return [hour.rainChance != null && game.alerts.includes('rain') ? hour.rainChance+'% rain' : '',
     hour.wind != null && game.alerts.includes('wind') ? Math.round(hour.wind)+' mph wind' : '',
-    hour.temperature != null && game.alerts.includes('cold') ? Math.round(hour.temperature)+'°F' : ''].filter(Boolean).join(' · ')
+    hour.gust != null && hour.gust >= 25 ? Math.round(hour.gust)+' mph gusts' : '',
+    hour.temperature != null ? Math.round(hour.temperature)+'°F' : ''].filter(Boolean).join(' · ')
+}
+
+function ForecastRow({ player, game, provider, onSelect, detail = false }: {
+  player: LeagueRosterRow
+  game: GameWeather
+  provider?: LeagueState['league']['provider']
+  onSelect: () => void
+  detail?: boolean
+}) {
+  const team = proTeam(player)
+  const slot = /^(BE|BN|BENCH)$/i.test(player.slot) ? 'Bench' : player.slot
+  const role = [player.position || slot, team, player.position && slot !== player.position && slot].filter(Boolean).join(' · ')
+  const conditions = kickoffConditions(game)
+  const flags = game.alerts.map(k => weatherLabels[k]).join(', ')
+  return <button type="button" className="iq-weather-player si-forecast-row"
+    aria-label={`Forecast for ${player.player}: ${flags}. ${role}. ${game.name}. ${conditions}`}
+    aria-controls={detail ? `forecast-${game.id}` : undefined} onClick={onSelect}>
+    <FootballPortrait name={player.player} id={player.playerId} team={team} pos={player.position || slot} provider={provider}/>
+    <span className="si-forecast-name">
+      <b>{player.player}</b>
+      <small>{role}{game.state === 'in' ? ' · In progress' : ''}</small>
+      {detail && <small>{game.name} · {game.venue}</small>}
+      {conditions && (!detail || conditions !== game.venue) && <small className="conditions">
+        {conditions.split(' · ').map(value => <span key={value}>{value}</span>)}
+      </small>}
+      {game.roof === 'retractable' && <small>Roof unconfirmed</small>}
+    </span>
+    <WeatherSymbols kinds={game.alerts}/>
+  </button>
 }
 
 function GameForecast({ game, expanded }: { game: GameWeather; expanded: boolean }) {
@@ -65,6 +95,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
   const week = league?.league.scoringPeriod
   const [slate, setSlate] = useState<Slate | null>(null)
   const [failed, setFailed] = useState(false)
+  const [lockTick, updateLocks] = useState(0)
   const [selectedGame, setSelectedGame] = useState<string | null>(initialGame??null)
   const [comparison, compare] = useState('')
   const [tab,setTab]=useState<typeof previewTabs[number]>('Weather Impact')
@@ -97,20 +128,28 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
 
   const current = slate && slate.season === season && slate.week === week ? slate : null
   const games = current?.games ?? []
+  // Lock suggestions at kickoff even if the next forecast refresh is minutes away.
+  useEffect(() => {
+    const now = Date.now()
+    const next = Math.min(...(current?.games ?? []).map(g => Date.parse(g.kickoff)).filter(t => t > now))
+    if (!Number.isFinite(next)) return
+    const timer = window.setTimeout(() => updateLocks(n => n + 1), Math.min(next - now + 1, 2_147_483_647))
+    return () => window.clearTimeout(timer)
+  }, [current, lockTick])
   const teamGames = new Map(games.flatMap(game => game.teams.map(team => [team, game] as const)))
   const roster = league?.roster.filter(row => String(row.teamId) === String(teamId)) ?? []
   const affected = roster.flatMap(player => {
     const game = teamGames.get(proTeam(player))
-    return game?.alerts.length ? [{ game, player }] : []
+    return game?.status === 'forecast' && game.alerts.length ? [{ game, player }] : []
   })
   const ordered=affected.filter(({game})=>game.state!=='post').sort((a,b)=>{
-    const starter=(row:LeagueRosterRow)=>!['BE','IR','BN','Bench'].includes(row.slot) && !invalidStatus.test(row.injuryStatus)
+    const starter=(row:LeagueRosterRow)=>!/^(BE|BN|BENCH|IR|TAXI|RES)$/i.test(row.slot) && !invalidStatus.test(row.injuryStatus)
     return Number(starter(b.player))-Number(starter(a.player)) || b.game.alerts.length-a.game.alerts.length
       || (b.player.projectedPoints??0)-(a.player.projectedPoints??0) || a.player.player.localeCompare(b.player.player)
   })
   const unresolved = roster.some(player => {
     const game = teamGames.get(proTeam(player))
-    return game?.status === 'pending' || game?.status === 'unavailable'
+    return !current?.byeTeams.includes(proTeam(player)) && (!game || game.status === 'pending' || game.status === 'unavailable')
   })
 
   const inSeason=Boolean(league && week && week>=13 && week<=17)
@@ -118,10 +157,11 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     if (!showAll || !initialGame || !current) return
     const frame=requestAnimationFrame(()=>document.getElementById(`forecast-${initialGame}`)?.scrollIntoView({block:'center'}))
     return ()=>cancelAnimationFrame(frame)
-  },[initialGame,showAll,current])
-  const weatherStatus=!inSeason ? 'Roster weather is available for connected teams in Weeks 13–17.'
+  },[initialGame,showAll,Boolean(current)])
+  const weatherStatus=!league || teamId == null ? 'Connect a team to check your lineup.'
+    : !inSeason ? 'Roster weather is available for connected teams in Weeks 13–17.'
     : !current ? (failed?'Weather is temporarily unavailable.':'Checking stadium forecasts…')
-    : unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'
+    : !roster.length ? 'Roster unavailable.' : unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'
   const now = Date.now()
   const canMove = (row: LeagueRosterRow) => {
     const team = proTeam(row)
@@ -136,20 +176,52 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
   )
   // The optimizer keeps locked starters in place. A zero-point bye or inactive starter
   // remains movable, but cannot displace a candidate with a higher projection.
-  const analysis = league && current && !failed && analyzeLineup(league.league.rosterSlots, roster, leaguePoints, canMove)
+  const analysis = league && current && !failed && games.length > 0 && analyzeLineup(league.league.rosterSlots, roster, leaguePoints, canMove)
   const moves = analysis ? analysis.rows.filter(row => row.to && canStart(row.to)
-    && row.from?.playerId !== row.to.playerId && row.toPoints != null && row.toPoints > (row.fromPoints ?? 0)) : []
-  if (!showAll) return <section className="shiva-surface push-card push-preview" aria-label="Playoff Push">
-    <header><h2 className="push-wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M8 3h16v5h6v4c0 5-4 8-9 8l-3 4v3h7v3H7v-3h7v-3l-3-4C6 20 2 17 2 12V8h6zm0 8H5v1c0 3 2 5 5 5zm16 0-2 6c3 0 5-2 5-5v-1z"/></svg><span>PLAYOFF PUSH</span><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M3 4h9v10H3m0 8h9v10H3m9-23h9v18h-9m9-9h12"/></svg></h2>{week&&<small>Week {week}</small>}</header>
-    <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}><svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t==='Weather Impact'?<path d="M4 14a4 4 0 013-7 5 5 0 019 1 3.5 3.5 0 010 7H5m3 3-1 2m6-2-1 2m6-2-1 2"/>:t==='Start/Sit'?<><circle cx="5" cy="18" r="2"/><path d="M5 16v-4a3 3 0 013-3h8m-3-3 4 3-4 3m4 3 4 4m0-4-4 4"/></>:<path d="M8 4h8v4c0 4-2 6-4 6s-4-2-4-6Zm0 2H4v2c0 3 2 4 5 4m7-6h4v2c0 3-2 4-5 4m-3 2v4m-4 2h8"/>}</svg>{t}</button>)}</nav>
-    {tab==='Weather Impact'&&<>{ordered.length?<div className="push-weather-grid">{ordered.slice(0,3).map(({game,player},index)=>
-      <button key={player.playerId} aria-label={`Forecast for ${player.player}: ${game.alerts.map(k=>weatherLabels[k]).join(', ')}`}
-        onClick={()=>open(`Weather Impact/${game.id}`)}><small>{player.position} · {proTeam(player)}</small><b>{player.player}</b>
-        <WeatherSymbols kinds={game.alerts}/>{index===0&&!game.alerts.includes('snow')&&<span aria-label="Snow animation demo, not a forecast"><WeatherSymbols kinds={['snow']}/><small>Snow preview</small></span>}</button>)}</div>:<p className="shiva-note" role="status">{weatherStatus}</p>}
-      <button className="push-more" onClick={()=>open('Weather Impact')}>See more <span aria-hidden="true">›</span></button></>}
-    {tab==='Dynasties'&&<><ol className="push-dynasties">{previewRuns.map((r,i)=><li key={r.manager+r.start}><span>{i+1}</span><b>{r.manager}</b><small>{r.start}–{r.end}</small></li>)}</ol><button className="push-more" onClick={()=>open('Shiva Dynasties')}>See more <span aria-hidden="true">›</span></button></>}
-    {tab==='Start/Sit'&&<><button className="push-assist" onClick={()=>open('Shiva Assist')}><b>{roster[0]?.team || 'Your lineup'}</b>{moves[0]?.to ? <><span className="push-swap"><strong>START {moves[0].to.player}</strong><span>↔</span><strong>SIT {moves[0].from?.player || 'Open slot'}</strong></span><span>Projected gain: +{((moves[0].toPoints ?? 0)-(moves[0].fromPoints ?? 0)).toFixed(1)} points at {moves[0].slot}.</span></> : <span>{!current || failed ? 'Checking kickoff times and projections…' : 'No higher-projected eligible lineup change found.'}</span>}</button><button className="push-more" onClick={()=>open('Shiva Assist')}>See more <span aria-hidden="true">›</span></button></>}
-  </section>
+    && row.from?.playerId !== row.to.playerId && row.toPoints != null && row.toPoints > (row.fromPoints ?? 0))
+    .sort((a, b) => ((b.toPoints ?? 0) - (b.fromPoints ?? 0)) - ((a.toPoints ?? 0) - (a.fromPoints ?? 0))) : []
+  if (!showAll) {
+    const best = moves[0]
+    const target = tab === 'Weather Impact' ? 'Weather Impact' : tab === 'Dynasties' ? 'Shiva Dynasties' : 'Shiva Assist'
+    const link = tab === 'Weather Impact' ? 'All forecasts & lineup options' : tab === 'Dynasties' ? 'All dynasties' : 'Review lineup in Shiva Assist'
+    return <section className="shiva-surface push-card push-preview si-playoffs" aria-label="Playoff Push">
+      <header>
+        <h2 className="push-wordmark">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M8 3h16v5h6v4c0 5-4 8-9 8l-3 4v3h7v3H7v-3h7v-3l-3-4C6 20 2 17 2 12V8h6zm0 8H5v1c0 3 2 5 5 5zm16 0-2 6c3 0 5-2 5-5v-1z"/></svg>
+          <span>PLAYOFF PUSH</span>
+        </h2>
+        {week && <small>Week {week}</small>}
+      </header>
+      <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t =>
+        <button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
+      {tab === 'Weather Impact' && <>
+        {ordered.slice(0,3).map(({game,player}) =>
+          <ForecastRow key={player.playerId} game={game} player={player} provider={league?.league.provider}
+            onSelect={()=>open(`Weather Impact/${game.id}`)}/>)}
+        {!ordered.length && <p className="shiva-note" role="status">{weatherStatus}</p>}
+        {failed && current && <p className="shiva-note">Refresh failed. Last forecast shown.</p>}
+      </>}
+      {tab === 'Dynasties' && <ol className="si-runs">{previewRuns.map((r,i) =>
+        <li key={r.manager+r.start}><span>{i+1}</span><div><b>{r.manager}</b><small>{r.start}–{r.end}</small></div>
+          <strong>{r.trophies.length} {r.trophies.length===1?'title':'titles'}</strong></li>)}</ol>}
+      {tab === 'Start/Sit' && <>
+        {best?.to ? <div className="si-move">
+          <b>{best.slot} · +{((best.toPoints ?? 0) - (best.fromPoints ?? 0)).toFixed(1)} projected points</b>
+          {[best.to, best.from].map((p,i) => p && <div key={p.playerId} className="si-swap">
+            <FootballPortrait name={p.player} id={p.playerId} team={proTeam(p)} pos={p.position || p.slot} provider={league?.league.provider}/>
+            <span><small>{i ? 'Sit' : 'Start'} · {proTeam(p)}</small><b>{p.player}</b></span>
+            <strong>{(i ? best.fromPoints : best.toPoints)?.toFixed(1)}</strong>
+          </div>)}
+          {compareMove(best.slot, best.from, best.to)}
+        </div> : <p className="shiva-note" role="status">
+          {!current || !roster.length ? weatherStatus : failed || !analysis ? 'Lineup projections unavailable.' :
+            analysis.missing ? 'Some projections are missing. Review your lineup before kickoff.' : 'No higher-projected bench swap found.'}
+        </p>}
+        {!best?.from && <button className="si-compare" onClick={() => open('Start / Sit')}>Compare two players</button>}
+      </>}
+      <button className="push-more" onClick={()=>open(target)}>{link} <span aria-hidden="true">›</span></button>
+    </section>
+  }
   if (!league || !inSeason) return <p className="shiva-note">{weatherStatus}</p>
   const used = new Set(moves.map(row => row.to?.playerId))
   const rostered = new Set(league.roster.map(row => row.playerId))
@@ -189,41 +261,36 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     </div>
   }
 
-  return <section className="shiva-surface push-card" aria-label="Playoff Push">
+  return <section className="shiva-surface push-card si-weather" aria-label="Playoff Push">
 
     <section aria-labelledby="push-weather-heading">
       <h3 id="push-weather-heading">Players affected</h3>
-      {affected.length > 0 && <ul className="push-players">{affected.map(({ game, player }) =>
-        <li key={player.playerId} className="iq-weather-player"><FootballPortrait name={player.player} id={player.playerId} team={proTeam(player)} pos={player.position||player.slot} provider={league.league.provider}/><div className="weather-name"><b>{player.player}</b><small>{[player.position || player.slot, proTeam(player), player.slot !== player.position && player.position ? player.slot : null].filter(Boolean).join(' · ')}</small><small>{game.name}</small><small className="conditions">{kickoffConditions(game)}</small></div>
-          <button className="shiva-link push-weather-link" aria-label={`Forecast for ${player.player}: ${game.alerts.map(kind => weatherLabels[kind]).join(", ")}`}
-            aria-controls={`forecast-${game.id}`} onClick={() => {
-              setSelectedGame(game.id)
-              const details = document.getElementById(`forecast-${game.id}`)
-              if (details instanceof HTMLDetailsElement) {
-                const group = details.closest('details.weather-games')
-                if (group instanceof HTMLDetailsElement) group.open = true
-                details.open = true
-              }
-              details?.scrollIntoView({ block: 'nearest' })
-            }}><WeatherSymbols kinds={game.alerts} /></button></li>)}</ul>}
-      {!current && <p className="shiva-note" role="status">{failed ? 'Weather is temporarily unavailable.' : 'Checking stadium forecasts…'}</p>}
-      {current && !affected.length && <p className="shiva-note">
-        {unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'}
-      </p>}
+      {ordered.map(({ game, player }) =>
+        <ForecastRow key={player.playerId} detail game={game} player={player} provider={league.league.provider}
+          onSelect={() => {
+            setSelectedGame(game.id)
+            const details = document.getElementById(`forecast-${game.id}`)
+            const group = details?.closest('details.weather-games')
+            if (group instanceof HTMLDetailsElement) group.open = true
+            if (details instanceof HTMLDetailsElement) details.open = true
+            details?.scrollIntoView({ block: 'center' })
+          }}/>)}
+      {!ordered.length && <p className="shiva-note" role="status">{weatherStatus}</p>}
       {failed && current && <p className="shiva-note">Refresh failed. Showing the last weather check.</p>}
       {current && <p className="shiva-note">Checked {new Date(current.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
       <details className="weather-games" open={!!selectedGame}><summary>Game forecasts</summary>
       {games.map(game => game.hours.length
         ? <GameForecast game={game} expanded={selectedGame === game.id} key={game.id} />
-        : <p className="shiva-note" key={game.id}>{game.name} · {game.venue} · {{
-          indoor: 'Indoors', pending: 'Forecast pending', final: 'Final', unavailable: 'Forecast unavailable',
-        }[game.status as 'indoor' | 'pending' | 'final' | 'unavailable']}</p>)}
+        : <p className="shiva-note" id={`forecast-${game.id}`} key={game.id}>{game.name} · {game.venue} · {{
+          forecast: 'Hourly details pending', indoor: 'Indoors', pending: 'Forecast pending', final: 'Final', unavailable: 'Forecast unavailable',
+        }[game.status ]}</p>)}
       </details>
     </section>
     <section aria-labelledby="push-lineup-heading">
       <h3 id="push-lineup-heading">Lineup options</h3>
+      {current && !analysis && <p className="shiva-note">Lineup recommendations unavailable.</p>}
       {analysis && !moves.length && !pickups.length && <p className="shiva-note">
-        {league.playerPoolAvailable ? 'No projected upgrade found among eligible players.' : 'No projected bench upgrade found. Free agent availability is unverified.'}
+        {analysis.missing ? 'Some projections are missing. Review your lineup before kickoff.' : league.playerPoolAvailable ? 'No projected upgrade found among eligible players.' : 'No projected bench upgrade found. Free agent availability is unverified.'}
       </p>}
       {!current && <p className="shiva-note">{failed ? 'Kickoff times unavailable. Check back before making changes.' : 'Checking kickoff times…'}</p>}
       {moves.length > 0 && <ul className="push-moves">{moves.map((row, index) =>

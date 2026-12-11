@@ -25,6 +25,7 @@ test('two real roster choices expose projection, opponent context and a scoped f
  await page.goto('/');await page.locator('.og-shortcuts').getByRole('button',{name:/Start \/ Sit/}).click()
  const panel=page.getByRole('region',{name:'Start or sit comparison'})
  await expect(panel.getByRole('heading',{name:'Start Runner One'})).toBeVisible()
+ await panel.locator('summary').click()
  await expect(panel.getByText(/47.0 full-PPR points/).first()).toBeVisible()
  await panel.getByRole('button',{name:'Ask Shiva',exact:true}).click()
  await expect(panel.getByText('Evidence received')).toBeVisible()

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useShivaHistory } from '../lib/use-shiva-history'
 import ShivaMark from './ShivaMark'
 import LeagueHistory from './LeagueHistory'
@@ -18,43 +18,56 @@ import {
 import type { SavedLeague } from '../lib/types'
 
 type Pick = { round: number; pick: number; team: number; name: string; pos: string }
-const tabs = ['By Year', 'Championships', 'Record Book', 'Sako: Worst of the Worst', 'Shiva Dynasties'] as const
+const sections = {
+  'By Year': 'By year',
+  Championships: 'Titles',
+  'Record Book': 'Records',
+  'Sako: Worst of the Worst': 'Sako',
+  'Shiva Dynasties': 'Dynasties',
+}
+const tabs = Object.keys(sections) as (keyof typeof sections)[]
 type Tab = (typeof tabs)[number]
 const number = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+const shortLeague = (id: string) => id === '1465338' ? 'Shiva 1' : leagueNames[id]
+
+type Choice = { value: string; label: string }
+
 function Filter({
   name,
   value,
   onChange,
-  children,
+  options,
 }: {
   name: string
   value: string
   onChange: (s: string) => void
-  children: ReactNode
+  options: Choice[]
 }) {
+  // Let the selected manager / team wrap without sacrificing the native phone picker.
   return (
     <label className="hist-filter">
       <span>{name}</span>
-      <select aria-label={name} value={value} onChange={(e) => onChange(e.target.value)}>
-        {children}
+      <b aria-hidden="true">{options.find((option) => option.value === value)?.label ?? value}</b>
+      <select aria-label={name} value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
     </label>
   )
 }
+
 function Trophies({ wins }: { wins: TeamSeason[] }) {
   return (
     <div className="hist-trophies">
       {wins.map((r) => (
         <div
+          role="img"
           className="hist-prize"
           key={r.year + r.league}
           aria-label={`${r.year} ${leagueNames[r.league]} champion`}
         >
-          <div>
-            <ShivaMark className="hist-trophy-mark" />
-            <b>{r.year}</b>
-          </div>
-          <small>{r.league === '1465338' ? 'Shiva 1' : leagueNames[r.league]}</small>
+          <ShivaMark className="hist-trophy-mark" />
+          <b>{r.year}</b>
+          <small>{shortLeague(r.league)}</small>
         </div>
       ))}
     </div>
@@ -64,13 +77,9 @@ function RunCard({ run, index }: { run: Run; index: number }) {
   return (
     <article className="hist-card hist-run">
       <header>
-        <div className="hist-rank">{String(index + 1).padStart(2, '0')}</div>
-        <div>
-          <h3>{run.manager}</h3>
-          <span className="hist-years">
-            {run.start}–{run.end}
-          </span>
-        </div>
+        <div className="hist-rank">{index + 1}</div>
+        <h3>{run.manager}</h3>
+        <span className="hist-years">{run.start}–{run.end}</span>
       </header>
       <Trophies wins={run.trophies} />
       <dl className="hist-numbers">
@@ -83,13 +92,13 @@ function RunCard({ run, index }: { run: Run; index: number }) {
           <dd>{run.finals}</dd>
         </div>
         <div>
-          <dt>Season record</dt>
+          <dt>Record</dt>
           <dd>{record(run)}</dd>
         </div>
       </dl>
-      <p>{runSummary(run)}</p>
       <details>
         <summary>Season breakdown</summary>
+        <p>{runSummary(run)}</p>
         {run.selected.map((r) => (
           <div className="hist-line" key={r.year}>
             <b>{r.year}</b>
@@ -143,12 +152,12 @@ function SeasonDraft({ season, team }: { season: Season; team: string }) {
       </summary>
       {picks ? (
         <div className="hist-scroll">
-          <table>
+          <table aria-label="Draft selections">
             <thead>
               <tr>
-                <th>Rd / pick</th>
-                <th>Selection</th>
-                {team === 'all' && <th>Manager</th>}
+                <th scope="col">Rd / pick</th>
+                <th scope="col">Selection</th>
+                {team === 'all' && <th scope="col">Manager</th>}
               </tr>
             </thead>
             <tbody>
@@ -170,7 +179,7 @@ function SeasonDraft({ season, team }: { season: Season; team: string }) {
       ) : result?.url === url ? (
         <button onClick={() => setAttempt((v) => v + 1)}>Retry draft board</button>
       ) : (
-        <p>Loading draft picks…</p>
+        <p role="status">Loading draft picks…</p>
       )}
     </details>
   )
@@ -192,19 +201,17 @@ function SeasonPage({ league, seasons }: { league: string; seasons: Season[] }) 
             setYear(v)
             setTeam('all')
           }}
-        >
-          {available.map((s) => (
-            <option key={s.year}>{s.year}</option>
-          ))}
-        </Filter>
-        <Filter name="Team" value={team} onChange={setTeam}>
-          <option value="all">All teams</option>
-          {rows.map((r) => (
-            <option value={r.id} key={r.id}>
-              {r.manager} · {r.team}
-            </option>
-          ))}
-        </Filter>
+          options={available.map(({ year }) => ({ value: String(year), label: String(year) }))}
+        />
+        <Filter
+          name="Team"
+          value={team}
+          onChange={setTeam}
+          options={[
+            { value: 'all', label: 'All teams' },
+            ...rows.map((r) => ({ value: String(r.id), label: `${r.manager} · ${r.team}` })),
+          ]}
+        />
       </div>
       <h2>
         {leagueNames[league]} · {s.year}
@@ -214,7 +221,8 @@ function SeasonPage({ league, seasons }: { league: string; seasons: Season[] }) 
         {s.playoffTeams} playoff spots
       </p>
       {selected ? (
-        <article className="hist-card">
+        <article className="hist-card hist-team">
+          <button className="hist-back" onClick={() => setTeam('all')}>‹ All teams</button>
           <h3>{selected.team}</h3>
           <p>
             {selected.manager}
@@ -242,23 +250,25 @@ function SeasonPage({ league, seasons }: { league: string; seasons: Season[] }) 
           )}
         </article>
       ) : (
-        <div className="hist-scroll">
-          <table>
+        <div className="hist-scroll hist-standings">
+          <table aria-label={`${s.year} standings`}>
             <thead>
               <tr>
-                <th>#</th>
-                <th>Manager / team</th>
-                <th>W–L</th>
-                <th>PF</th>
+                <th scope="col">#</th>
+                <th scope="col">Manager / team</th>
+                <th scope="col">W–L</th>
+                <th scope="col"><abbr title="Points for">PF</abbr></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={r.id}>
                   <td>{s.complete ? r.finish : i + 1}</td>
-                  <th>
-                    <button onClick={() => setTeam(String(r.id))}>{r.manager}</button>
-                    <small>{r.team}</small>
+                  <th scope="row">
+                    <button onClick={() => setTeam(String(r.id))} aria-label={r.manager}>
+                      {r.manager}
+                      <small>{r.team}</small>
+                    </button>
                   </th>
                   <td>{record(r)}</td>
                   <td>{number(r.pf)}</td>
@@ -278,118 +288,149 @@ function SeasonPage({ league, seasons }: { league: string; seasons: Season[] }) 
     </>
   )
 }
-function RankedSeasons({ rows, metric }: { rows: TeamSeason[]; metric: 'Points' | 'Wins' | 'Losses' }) {
-  const key = (r: TeamSeason) => (metric === 'Points' ? r.pf : metric === 'Wins' ? r.w : `${r.l}/${r.w}`)
-  const cutoff = rows[9] && key(rows[9])
-  const top = rows.filter((r, i) => i < 10 || key(r) === cutoff)
-  return (
-    <div className="hist-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Manager / season</th>
-            <th>Record</th>
-            <th>{metric}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {top.map((r) => (
-            <tr key={r.year + r.league + r.id}>
-              <td>{rows.findIndex((x) => key(x) === key(r)) + 1}</td>
-              <th>
-                {r.manager}
-                <small>
-                  {r.year} · {leagueNames[r.league]}
-                </small>
-              </th>
-              <td>{record(r)}</td>
-              <td>
-                <b>{number(metric === 'Points' ? r.pf : metric === 'Wins' ? r.w : r.l)}</b>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
+type RankedRow = {
+  id: string
+  manager: string
+  years: string
+  league: string
+  result: string
+  total: number
 }
+
 function RecordBook({ scope, seasons }: { scope: string; seasons: Season[] }) {
   const [view, setView] = useState('Scoring seasons')
-  const rows = scoped(scope, seasons).sort((a, b) =>
-    view === 'Scoring seasons' ? b.pf - a.pf : b.w - a.w || a.year - b.year,
-  )
-  const four = fourYearWins(scope, seasons)
+  const scoring = view === 'Scoring seasons'
+  const stretches = view === 'Four-year win leaders'
+  const rows: RankedRow[] = stretches
+    ? fourYearWins(scope, seasons).map((r) => ({
+        id: `${r.manager}-${r.start}-${r.league}`,
+        manager: r.manager,
+        years: `${r.start}–${r.end}`,
+        league: r.league,
+        result: record(r),
+        total: r.w,
+      }))
+    : scoped(scope, seasons)
+        .sort((a, b) => scoring ? b.pf - a.pf : b.w - a.w || a.year - b.year)
+        .map((r) => ({
+          id: `${r.year}-${r.league}-${r.id}`,
+          manager: r.manager,
+          years: String(r.year),
+          league: r.league,
+          result: record(r),
+          total: scoring ? r.pf : r.w,
+        }))
+  const top = rows.filter((r, i) => i < 10 || r.total === rows[9]?.total)
+  const title = scoring
+    ? 'Top 10 scoring seasons'
+    : stretches ? 'Best four-year stretches' : 'Top 10 seasons by wins'
   return (
     <>
-      <Filter name="Leaderboard" value={view} onChange={setView}>
-        {['Scoring seasons', 'Winning seasons', 'Four-year win leaders'].map((s) => (
-          <option key={s}>{s}</option>
-        ))}
-      </Filter>
-      <h2>
-        {view === 'Scoring seasons'
-          ? 'Top 10 scoring seasons'
-          : view === 'Winning seasons'
-            ? 'Top 10 seasons by wins'
-            : 'Best four-year stretches'}
-      </h2>
+      <Filter
+        name="Leaderboard"
+        value={view}
+        onChange={setView}
+        options={['Scoring seasons', 'Winning seasons', 'Four-year win leaders'].map((label) => ({
+          label, value: label,
+        }))}
+      />
+      <h2>{title}</h2>
       <p className="hist-meta">Completed regular seasons · Equal totals share rank.</p>
-      {view === 'Four-year win leaders' ? (
-        <div className="hist-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Manager / seasons</th>
-                <th>Record</th>
-                <th>Wins</th>
+      <div className="hist-scroll hist-records">
+        <table aria-label={title}>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Manager</th>
+              <th scope="col">Record</th>
+              <th scope="col">{scoring ? 'Points' : 'Wins'}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {top.map((r) => (
+              <tr key={r.id}>
+                <td>{top.findIndex((x) => x.total === r.total) + 1}</td>
+                <th scope="row">
+                  {r.manager}
+                  <small>{r.years} · {shortLeague(r.league)}</small>
+                </th>
+                <td>{r.result}</td>
+                <td><b>{number(r.total)}</b></td>
               </tr>
-            </thead>
-            <tbody>
-              {four.map((r) => (
-                <tr key={r.manager + r.start + r.league}>
-                  <td>{four.findIndex((x) => x.w === r.w) + 1}</td>
-                  <th>
-                    {r.manager}
-                    <small>
-                      {r.start}–{r.end} · {leagueNames[r.league]}
-                    </small>
-                  </th>
-                  <td>{record(r)}</td>
-                  <td>
-                    <b>{r.w}</b>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <RankedSeasons rows={rows} metric={view === 'Scoring seasons' ? 'Points' : 'Wins'} />
-      )}
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   )
 }
+
 function Sacco({ scope, seasons }: { scope: string; seasons: Season[] }) {
   const games = (r: TeamSeason) => r.w + r.l + r.t
   const ppg = (r: TeamSeason) => r.pf / games(r)
   // One win over a 14-game season is equivalent to 100 points.
-  const score = (r: TeamSeason) => ppg(r) + 100 * (r.w + r.t / 2) / games(r)
-  const compare = (a: TeamSeason, b: TeamSeason) => score(a) - score(b) || ppg(a) - ppg(b) || a.year - b.year || a.league.localeCompare(b.league) || a.id - b.id
-  const completed = scoped(scope, seasons).filter(r => games(r) > 0 && Number.isFinite(r.pf)).sort(compare)
+  const score = (r: TeamSeason) => ppg(r) + (100 * (r.w + r.t / 2)) / games(r)
+  const completed = scoped(scope, seasons)
+    .filter((r) => games(r) > 0 && Number.isFinite(r.pf))
+    .sort((a, b) =>
+      score(a) - score(b) || ppg(a) - ppg(b) || a.year - b.year ||
+      a.league.localeCompare(b.league) || a.id - b.id
+    )
+  const top = completed.slice(0, 10)
+  const years = completed.map((r) => r.year)
   return (
     <>
       <h2>Sako: Worst of the Worst</h2>
       <p className="sako-tag">It sucks to suck, and these teams sucked the most</p>
-      <p className="hist-meta">{completed.length ? `Top ${Math.min(10,completed.length)} of ${completed.length} · ${Math.min(...completed.map(r => r.year))}–${Math.max(...completed.map(r => r.year))}` : 'No completed seasons'}</p>
-      <details className="hist-method"><summary>How teams rank</summary><p>Lowest points per game plus 100 times winning percentage (as a fraction) ranks worst. Over 14 games, one extra win offsets 100 points for. This lets substantially weaker scoring outweigh a better record and adjusts for season length. Only completed regular seasons count; ties count as half a win.</p></details>
-      <div className="hist-scroll season-ranks"><table><thead><tr><th>#</th><th>Manager</th><th>Record</th><th>PF</th><th>PPG</th></tr></thead><tbody>
-      {completed.slice(0, 10).map((r, i) => <tr key={r.league + '-' + r.year + '-' + r.id}><td>{i + 1}</td><th scope="row"><details><summary>{r.manager}<small>{r.year} · {r.league === '1465338' ? 'Shiva 1' : leagueNames[r.league]}</small></summary><small>{r.team}</small></details></th><td>{record(r)}</td><td>{number(r.pf)}</td><td>{number(ppg(r))}</td></tr>)}
-      </tbody></table></div>
+      <p className="hist-meta">
+        {top.length
+          ? `Top ${top.length} of ${completed.length} · ${Math.min(...years)}–${Math.max(...years)}`
+          : 'No completed seasons'}
+      </p>
+      <details className="hist-method">
+        <summary>How teams rank</summary>
+        <p>
+          Add points per game to winning percentage on a 0–100 scale. The lowest score ranks worst.
+          Over 14 games, one extra win offsets 100 points for. Only completed regular seasons count.
+          A tie counts as half a win.
+        </p>
+      </details>
+      <div className="hist-scroll season-ranks">
+        <table aria-label="Sako rankings">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Manager</th>
+              <th scope="col">Record</th>
+              <th scope="col"><abbr title="Points for">PF</abbr></th>
+              <th scope="col"><abbr title="Points per game">PPG</abbr></th>
+            </tr>
+          </thead>
+          <tbody>
+            {top.map((r, i) => (
+              <tr key={`${r.league}-${r.year}-${r.id}`}>
+                <td>{i + 1}</td>
+                <th scope="row">
+                  <details>
+                    <summary>
+                      {r.manager}
+                      <small>{r.year} · {shortLeague(r.league)}</small>
+                    </summary>
+                    <small>{r.team}</small>
+                  </details>
+                </th>
+                <td>{record(r)}</td>
+                <td>{number(r.pf)}</td>
+                <td>{number(ppg(r))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   )
 }
+
 export default function ShivaHistory({
   saved,
   initialDynasties = false,
@@ -402,11 +443,24 @@ export default function ShivaHistory({
   const seasons = useShivaHistory()
   const [tab, setTab] = useState<Tab>(initialDynasties ? 'Shiva Dynasties' : 'By Year')
   const isOther = Boolean(saved && (saved.provider !== 'espn' || !leagueNames[saved.league_id]))
-  const [byLeague, setByLeague] = useState(isOther ? 'saved:'+saved?.id : saved?.league_id || '1465338')
+  const [byLeague, setByLeague] = useState(isOther ? 'saved:' + saved?.id : saved?.league_id || '1465338')
   const [scope, setScope] = useState('both')
   const league = tab === 'By Year' ? byLeague : scope
+  const savedLeagues = connected.filter((row) => row.provider !== 'espn' || !leagueNames[row.league_id])
+  if (saved && isOther && !savedLeagues.some((row) => row.id === saved.id)) savedLeagues.push(saved)
+  const leagues = [
+    ...(tab === 'By Year'
+      ? savedLeagues.map((row) => ({
+          value: 'saved:' + row.id,
+          label: row.nickname || row.league_name || row.league_data?.league.name || row.league_id,
+        }))
+      : [{ value: 'both', label: 'Both leagues' }]),
+    ...Object.entries(leagueNames).map(([value, label]) => ({ value, label })),
+  ]
   const runs = useMemo(() => dynastyRuns(scope, seasons), [scope, seasons])
-  const wins = scoped(scope, seasons).filter((r) => r.finish === 1)
+  const completed = scoped(scope, seasons)
+  const years = completed.map((r) => r.year)
+  const wins = completed.filter((r) => r.finish === 1)
   const champs = [...new Set(wins.map((r) => r.manager))]
     .map((manager) => ({
       manager,
@@ -416,35 +470,32 @@ export default function ShivaHistory({
     }))
     .sort((a, b) => b.titles.length - a.titles.length || a.manager.localeCompare(b.manager))
   return (
-    <section className="hist-shell">
+    <section className="hist-shell si-archive">
       <nav className="hist-tabs" aria-label="History sections">
-        {tabs.map((t,index) => (
+        {tabs.map((t) => (
           <button
-            aria-label={t} aria-pressed={tab === t}
+            aria-label={t}
+            aria-pressed={tab === t}
             key={t}
             onClick={() => {
               setTab(t)
               if (t === 'Shiva Dynasties' || t === 'Sako: Worst of the Worst') setScope('both')
             }}
           >
-            {['By year', 'Titles', 'Records', 'Sako', 'Dynasties'][index]}
+            {sections[t]}
           </button>
         ))}
       </nav>
       <div className="hist-content">
-        <Filter name="League" value={league} onChange={tab === 'By Year' ? setByLeague : setScope}>
-          {tab !== 'By Year' && <option value="both">Both leagues</option>}
-          {tab === 'By Year' && connected.filter(row => row.provider !== 'espn' || !leagueNames[row.league_id]).map(row =>
-            <option key={row.id} value={'saved:'+row.id}>{row.nickname || row.league_name || row.league_data?.league.name || row.league_id}</option>)}
-          {Object.entries(leagueNames).map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </Filter>
+        <Filter
+          name="League"
+          value={league}
+          onChange={tab === 'By Year' ? setByLeague : setScope}
+          options={leagues}
+        />
         {tab === 'By Year' &&
           (league.startsWith('saved:') ? (
-            <LeagueHistory key={league} saved={connected.find(row => 'saved:'+row.id === league) ?? saved} />
+            <LeagueHistory key={league} saved={savedLeagues.find((row) => 'saved:' + row.id === league) ?? saved} />
           ) : (
             <SeasonPage key={league} league={league} seasons={seasons} />
           ))}
@@ -455,17 +506,15 @@ export default function ShivaHistory({
               {wins.length} titles · {champs.length} champions
             </p>
             {champs.map((c) => (
-              <article className="hist-card" key={c.manager}>
+              <article className="hist-card hist-champion" key={c.manager}>
                 <header>
                   <div className="hist-rank">
                     {champs.findIndex((x) => x.titles.length === c.titles.length) + 1}
                   </div>
-                  <div>
-                    <h3>{c.manager}</h3>
-                    <p className="hist-meta">
-                      {c.titles.length} {c.titles.length === 1 ? 'championship' : 'championships'}
-                    </p>
-                  </div>
+                  <h3>{c.manager}</h3>
+                  <span className="hist-count">
+                    {c.titles.length} {c.titles.length === 1 ? 'title' : 'titles'}
+                  </span>
                 </header>
                 <Trophies wins={c.titles} />
               </article>
@@ -478,9 +527,9 @@ export default function ShivaHistory({
           <>
             <h2>Shiva Dynasty Runs</h2>
             <p className="hist-meta">
-              Top 10 · {scope === 'both' ? 'Shiva Kamini & Shiva 2.0' : leagueNames[scope]} ·{' '}
-              {Math.min(...scoped(scope, seasons).map((r) => r.year))}–
-              {Math.max(...scoped(scope, seasons).map((r) => r.year))}
+              {runs.length
+                ? `Top ${runs.length} · ${scope === 'both' ? 'Shiva 1 & Shiva 2.0' : leagueNames[scope]} · ${Math.min(...years)}–${Math.max(...years)}`
+                : 'No qualifying runs'}
             </p>
             <details className="hist-method">
               <summary>How the runs rank</summary>

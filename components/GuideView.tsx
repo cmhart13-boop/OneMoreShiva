@@ -13,7 +13,8 @@ import {
   strategyRounds,
   strategyRules,
 } from '../lib/guide'
-import { PlayerAvatar, PlayerDetailOverlay, playerHeadshotUrl, type PlayerDetailData } from './PlayerMedia'
+import FootballPortrait from './FootballPortrait'
+import { PlayerDetailOverlay, type PlayerDetailData } from './PlayerMedia'
 import type { Player } from '../lib/types'
 
 type Hub = typeof guideHubs[number]['id']
@@ -45,13 +46,6 @@ function FullGuideLink({ page, label = 'Full Draft Guide PDF' }: { page?: number
   return <a className="guide-pdf-pill" href={`${JOEL_GUIDE_LINK}${page ? `#page=${page}` : ''}`} target="_blank" rel="noreferrer">{label} ↗</a>
 }
 
-function HubPills({ active, onSelect }: { active: Hub | null; onSelect: (hub: Hub) => void }) {
-  return <div className="guide-topic-pills" aria-label="2026 Draft Guide topics">
-    {guideHubs.map((item) => <button key={item.id} type="button" className={active === item.id ? 'active' : ''} onClick={() => onSelect(item.id)}>{item.title}</button>)}
-    <FullGuideLink />
-  </div>
-}
-
 export default function GuideView() {
   const [hub, setHub] = useState<Hub | null>(null)
   const [position, setPosition] = useState<PositionId>('QB')
@@ -60,14 +54,25 @@ export default function GuideView() {
   const [expandedChart, setExpandedChart] = useState<ChartId | null>(null)
 
   useEffect(() => {
-    fetch('/api/rankings').then((response) => response.json()).then((data) => setPlayers(data.players || [])).catch(() => setPlayers([]))
-  }, [])
+    if (hub !== 'players' || players.length) return
+    const controller = new AbortController()
+    fetch('/api/rankings', { signal: controller.signal }).then(response => response.json())
+      .then(data => { if (!controller.signal.aborted) setPlayers(data.players || []) })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [hub, players.length])
+
+  useEffect(() => { window.scrollTo(0, 0) }, [hub])
+  useEffect(() => {
+    if (!expandedChart) return
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setExpandedChart(null) }
+    window.addEventListener('keydown', close)
+    return () => window.removeEventListener('keydown', close)
+  }, [expandedChart])
 
   const selectedPosition = useMemo(() => positionViews.find((item) => item.id === position) || positionViews[0], [position])
   const findPlayer = (name: string) => players.find((item) => item.name.toLowerCase() === name.toLowerCase())
   const openPlayer = (player?: Player) => player && setSelectedPlayer({ ...player, id: player.espnId || player.id })
-  const heroAllen = findPlayer('Josh Allen')
-  const heroGibbs = findPlayer('Jahmyr Gibbs')
   const expanded = expandedChart ? chartViews.find((item) => item.id === expandedChart) : null
 
   const chartGallery = (ids?: readonly string[]) => {
@@ -87,22 +92,26 @@ export default function GuideView() {
     </div>
   }
 
-  if (!hub) return <>
+  if (!hub) return <div className="si-guide">
     <section className="draft-guide-hero">
-      <div className="draft-guide-hero-copy"><span>2026</span><h1>Shiva’s Draft Guide</h1><p>SHIVA SOURCE INTELLIGENCE · FULL PPR</p></div>
-      <div className="draft-guide-players" aria-hidden="true">
-        <img src={playerHeadshotUrl(heroAllen?.espnId || heroAllen?.id || '3918298', true)} alt="" />
-        <img src={playerHeadshotUrl(heroGibbs?.espnId || heroGibbs?.id || '4429795', true)} alt="" />
-      </div>
+      <div className="draft-guide-hero-copy"><span>2026 · FULL PPR</span><h1>Shiva’s Draft Guide</h1><FullGuideLink /></div>
+      <img className="si-guide-helmet" src="/helmet-gold-3d.webp" alt="" />
     </section>
-    <HubPills active={null} onSelect={setHub} />
-    <div className="guide-hub-grid">{guideHubs.map((item) => <button key={item.id} type="button" className="guide-hub-card" onClick={() => setHub(item.id)}><h2>{item.title}</h2><p>{shivaCopy(item.desc)}</p><span>Open →</span></button>)}</div>
-  </>
+    <div className="guide-topic-pills" aria-label="Guide contents">
+      {guideHubs.map((item, index) => <button key={item.id} type="button" aria-label={item.title} onClick={() => setHub(item.id)}>
+        <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+        <span><b>{item.title}</b><small>{shivaCopy(item.desc)}</small></span>
+        <span aria-hidden="true">›</span>
+      </button>)}
+    </div>
+  </div>
 
-  return <>
-    <div className="guide-sticky-nav">
-      <button className="back-link" onClick={() => setHub(null)}>← Guide contents</button>
-      <HubPills active={hub} onSelect={setHub} />
+  return <div className="si-guide">
+    <div className="si-guide-nav">
+      <button className="shiva-link" onClick={() => setHub(null)}>← Contents</button>
+      <select aria-label="Draft Guide topic" value={hub} onChange={event => setHub(event.target.value as Hub)}>
+        {guideHubs.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+      </select>
     </div>
 
     {hub === 'big-board' && <>
@@ -126,7 +135,7 @@ export default function GuideView() {
 
     {hub === 'positions' && <>
       <div className="section-kicker">POSITION DATA</div><h1>Position Data</h1>
-      <div className="guide-chart-pills position-data-tabs">{positionViews.map((item) => <button type="button" key={item.id} className={position === item.id ? 'active' : ''} onClick={() => setPosition(item.id)}>{item.title}</button>)}</div>
+      <div className="guide-chart-pills position-data-tabs">{positionViews.map((item) => <button type="button" key={item.id} className={position === item.id ? 'active' : ''} onClick={() => setPosition(item.id)} aria-pressed={position === item.id}>{item.id === 'K' ? 'K' : item.title}</button>)}</div>
       {selectedPosition.chartIds.length > 0 ? chartGallery(selectedPosition.chartIds) : <p className="lede">Open the full source table for the original position rankings and color treatment.</p>}
       <div className="guide-pdf-actions">{selectedPosition.pages.map((page, index) => <FullGuideLink key={`${selectedPosition.id}-${page}`} page={page} label={index === 0 ? `Open ${selectedPosition.title} Rankings` : `Open ${selectedPosition.title} PPG Data`} />)}</div>
     </>}
@@ -138,7 +147,7 @@ export default function GuideView() {
     </>}
 
     {hub === 'favorite-stats' && <>
-      <div className="section-kicker">SOURCE NUGGETS</div><h1>20 Favorite Stats</h1>
+      <h1>20 Favorite Stats</h1>
       <div className="favorite-stat-list">{favoriteStats.map(([rank, title, body], index) => <article key={rank}><div><span>{index + 1}</span><small>Shiva #{rank}</small></div><section><h2>{title}</h2><p>{shivaCopy(body)}</p></section></article>)}</div>
       <div className="guide-pdf-actions"><FullGuideLink page={19} label="Open Stats 50–26" /><FullGuideLink page={20} label="Open Stats 25–1" /></div>
     </>}
@@ -158,12 +167,22 @@ export default function GuideView() {
 
     {hub === 'players' && <>
       <div className="section-kicker">PLAYER SHORTCUTS</div><h1>Player Cards</h1><p className="lede">Quick access to players repeatedly referenced throughout the guide.</p>
-      <div className="player-card-grid">{featuredPlayers.map((name) => { const player = findPlayer(name); return <button type="button" className="player-card clickable-player" key={name} onClick={() => openPlayer(player)}><div className="player-inline"><PlayerAvatar playerId={player?.espnId || player?.id} name={name} /><span className="board-position">{player?.pos || '—'}</span></div><h2>{name}</h2><p>{player ? `${player.team} · Overall ${player.rank < 10000 ? `#${player.rank}` : '—'} · ADP ${player.adp?.toFixed(1) ?? '—'}` : 'Guide research target'}</p></button> })}</div>
+      <div className="si-guide-players">{featuredPlayers.map(name => {
+        const player = findPlayer(name)
+        return <button key={name} type="button" disabled={!player} onClick={() => openPlayer(player)}>
+          <FootballPortrait id={player?.espnId || player?.id} name={name} team={player?.team} pos={player?.pos} />
+          <span><b>{name}</b><small>{player
+            ? [player.pos, player.team, player.rank > 0 && player.rank < 10000 && `#${player.rank} overall`, player.adp != null && `ADP ${player.adp.toFixed(1)}`].filter(Boolean).join(' · ')
+            : 'Profile unavailable'}</small></span>
+          {player && <span aria-hidden="true">›</span>}
+        </button>
+      })}</div>
     </>}
 
+    <footer><FullGuideLink /></footer>
     {expanded && chartAssets[expanded.id as ChartId]?.src && <div className="guide-chart-lightbox" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setExpandedChart(null) }}>
       <section role="dialog" aria-modal="true" aria-label={`${expanded.title} expanded`}>
-        <button type="button" className="guide-chart-close" aria-label="Close expanded chart" onClick={() => setExpandedChart(null)}>×</button>
+        <button type="button" autoFocus className="guide-chart-close" aria-label="Close expanded chart" onClick={() => setExpandedChart(null)}>×</button>
         <h2>{expanded.title}</h2>
         <img src={chartAssets[expanded.id as ChartId].src} alt={chartAssets[expanded.id as ChartId].alt} />
         <p>{shivaCopy(expanded.body)}</p>
@@ -171,5 +190,5 @@ export default function GuideView() {
     </div>}
 
     {selectedPlayer && <PlayerDetailOverlay player={selectedPlayer} onClose={() => setSelectedPlayer(null)} />}
-  </>
+  </div>
 }

@@ -1,10 +1,10 @@
 import FootballPortrait from './FootballPortrait'
-import { compareStarterSlots, slotLabel } from '../lib/starter-order'
+import { compareStarterSlots } from '../lib/starter-order'
 import { useRef, useState } from 'react'
 import type { LeagueRosterRow, LeagueState } from '../lib/types'
 import { espnTeam } from '../lib/espnPlayers'
 import { nflAbbreviation } from '../lib/game-weather'
-import { currentMatchups, formatPoints as points, matchupSides } from './MatchupScore'
+import { currentMatchups, formatPoints as points, matchupSides, winProbability, lineupPosition, offensiveDrive, liveProjection } from './MatchupScore'
 import type { RosterGame } from './TeamRoster'
 
 const reserve = new Set(['BE', 'BN', 'BENCH', 'IR', 'RES', 'TAXI'])
@@ -25,19 +25,13 @@ function PlayerCell({ row, game, open, provider, ranks }: {
   const position = (row.position || row.slot).toUpperCase().replace('D/ST','DST')
   const rank = opponent ? ranks?.[nflAbbreviation(opponent.abbreviation)+'/'+position] : undefined
   const difficulty = !rank ? 'unknown' : rank <= 10 ? 'tough' : rank >= 20 ? 'favorable' : 'neutral'
-  const possession = live && !!team && ['QB', 'RB', 'WR', 'TE', 'K'].includes(position) && !['OUT','IR','INACTIVE','SUSPENSION','SUSPENDED','DOUBTFUL'].includes(row.injuryStatus.toUpperCase()) && nflAbbreviation(game?.possession ?? '') === team
-  const marker = possession ? game.redZone ? 'red-zone' : 'possession' : undefined
+  const marker = offensiveDrive(row, game, team)
   const pending = game?.date && !started && Number.isFinite(Date.parse(game.date))
     ? new Intl.DateTimeFormat('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(game.date))
     : undefined
   const matchup = opponent ? `${myTeam?.homeAway === 'away' ? '@' : 'vs '}${opponent.abbreviation}` : team
   const gameScore = started && myTeam?.score && opponent?.score ? `${myTeam.score}–${opponent.score}` : ''
-  const remaining = live && game.period != null && game.period >= 1 && game.period <= 4
-    && game.clockSeconds != null && Number.isFinite(game.clockSeconds)
-    ? ((4 - game.period) * 900 + Math.max(0, Math.min(900, game.clockSeconds))) / 3600 : null
-  // ESPN supplies the team's live projection but only pregame projections for individual players.
-  const estimate = remaining != null && row.scoredPoints != null && row.projectedPoints != null
-    ? row.scoredPoints + row.projectedPoints * remaining : null
+  const estimate = liveProjection(row, game)
   const projection = points(estimate ?? row.projectedPoints)
   const projectionLabel = estimate == null ? 'Projected fantasy points' : 'Estimated live fantasy projection'
 
@@ -47,7 +41,7 @@ function PlayerCell({ row, game, open, provider, ranks }: {
         <FootballPortrait name={row.player} team={team} id={row.playerId} pos={row.position||row.slot} provider={provider}/>
         <b>{row.player}</b>
       </span>
-      <small className="matchup-opponent"><span data-difficulty={difficulty} title={rank ? 'ESPN fantasy points allowed rank vs '+position+': '+rank : undefined}>{matchup}{rank ? ' ('+rank+')' : ''}</span></small>
+      <small className="matchup-opponent">{opponent && team && <>{team} </>}<span data-difficulty={difficulty} title={rank ? 'ESPN fantasy points allowed rank vs '+position+': '+rank : undefined}>{matchup}{rank ? ' ('+rank+')' : ''}</span></small>
       <small className="matchup-game-state">{[gameScore, started ? game?.status : pending].filter(Boolean).join(' · ') || (game ? '' : 'Schedule unavailable')}</small>
       {marker && <small className="iq-sr">{marker === 'red-zone' ? 'Red zone' : 'On offense'}</small>}
     </span>
@@ -56,7 +50,7 @@ function PlayerCell({ row, game, open, provider, ranks }: {
         {started ? points(row.scoredPoints) : '—'}
       </strong>
       {projection !== '—' && <small aria-label={projectionLabel} title={projectionLabel}>
-        {projection}{estimate != null ? ' Live PRJ' : ' PRJ'}
+        {projection} PRJ
       </small>}
     </span>
   </button>
@@ -82,8 +76,7 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
   const gameByTeam = new Map(games.flatMap(game => (game.teams ?? []).map(team => [nflAbbreviation(team.abbreviation), game] as const)))
   const playerGame = (row?: LeagueRosterRow) => row && gameByTeam.get(nflAbbreviation(row.proTeam || espnTeam(row.proTeamId)))
   const [left, right] = sides
-  const chance = left.projection == null || right.projection == null ? null
-    : Math.round(100 / (1 + Math.exp(-(left.projection - right.projection) / 18)))
+  const chance = winProbability(left.projection, right.projection)
   const probabilityLabel = chance === null ? 'Win probability unavailable' : `Estimated win probability. ${left.name} ${chance}%. ${right.name} ${100 - chance}%.`
   return <div className="shiva-matchup-detail matchup-live" onTouchStart={event => {
     const touch = event.touches[0]
@@ -114,14 +107,14 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
             <div className="matchup-team-totals"><strong>{points(side.score)}</strong>
               <small>{points(side.projection)} PRJ</small></div>
             <b>{side.name}</b>
-            <small>{[team?.owners.join(', '), record].filter(Boolean).join(' · ')}</small>
+            <small>{[team?.owners?.join(', '), record].filter(Boolean).join(' · ')}</small>
           </div>
         })}
       </div>
       <div className="matchup-win" aria-label={probabilityLabel}>
         <div>
           {chance !== null && <strong className={chance >= 50 ? 'favored' : 'underdog'}>{chance}%</strong>}
-          <span title="Estimate based on ESPN team projections, not an ESPN win probability">Win Prob</span>
+          <span title="Estimate based on team projections">{chance == null ? 'Win probability unavailable' : 'Est. Win Probability'}</span>
           {chance !== null && <strong className={chance <= 50 ? 'favored' : 'underdog'}>{100 - chance}%</strong>}
         </div>
         {chance !== null && <div className="matchup-win-track" aria-hidden="true">
@@ -146,11 +139,11 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
         return Array.from({ length: Math.max(first.length, second.length, assigned) }, (_, index) =>
           <div className="shiva-match-row matchup-live-row" key={`${slot}-${index}`}>
             <PlayerCell ranks={league.opponentRanks} provider={league.league.provider} row={first[index]} game={playerGame(first[index])} open={onPlayerOpen} />
-            <span className="matchup-position">{slotLabel(slot)}</span>
+            <span className="matchup-position">{lineupPosition(slot)}</span>
             <PlayerCell ranks={league.opponentRanks} provider={league.league.provider} row={second[index]} game={playerGame(second[index])} open={onPlayerOpen} />
           </div>)
       })}
     </section>
-    <details className="matchup-key"><summary>Matchup indicators</summary><p><span data-difficulty="tough">Red opponent: 1–10</span> · <span data-difficulty="neutral">Neutral: 11–19</span> · <span data-difficulty="favorable">Green opponent: 20–32</span>. ESPN fantasy points allowed by position; no rank means unavailable.</p><p>Gold: team has possession. Red row: team is in the red zone. Live player projections and win probability are estimates.</p></details>
+    <details className="matchup-key"><summary>Matchup indicators</summary><p><span data-difficulty="tough">Red 1–10</span> · <span data-difficulty="neutral">Neutral 11–19</span> · <span data-difficulty="favorable">Green 20–32</span>. ESPN ranks defenses by fantasy points allowed at that position.</p><p>Gold means the team has the ball. Red means it reached the red zone. In-game player projections use the points scored plus the share of projected points left on the game clock. Win probability is an estimate based on team projections.</p></details>
   </div>
 }

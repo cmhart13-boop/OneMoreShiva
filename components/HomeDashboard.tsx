@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { PlayerAvatar } from './PlayerMedia'
+import FootballPortrait from './FootballPortrait'
 import { activateLeague } from '../lib/league-client'
 import type { HomePeriod } from '../lib/matchup-week'
 import { orderHomeLeagues } from '../lib/home-league-order'
@@ -83,13 +83,13 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
     return () => controller.abort()
   }, [league?.league.id])
 
-  return <section className="shiva-dashboard og-snapshots" aria-label="League dashboard">
-    <div className="shiva-dashboard-grid og-snapshot-page">
+  return <section className="shiva-dashboard" aria-label="League dashboard">
+    <div className="shiva-dashboard-grid og-snapshot-page si-dashboard">
       <TeamCarousel period={period} leagues={carouselLeagues} selected={selected} open={open} select={row => {
         if (row.league_data) activateLeague(row.league_data, row.team_id, row.id)
       }} />
-      {leaders}
       <PlayoffPush key={selected?.id} league={league} teamId={team?.id} open={open} />
+      {leaders}
       {children}
       <details className="shiva-home-insights">
         <summary>Player insights</summary>
@@ -97,13 +97,15 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
           <WeeklyRankings players={players} week={playerWeek ?? week} league={league} error={playerError} onAll={() => open('Players')} />
           <article className="shiva-surface og-snapshot-card og-key-players">
             <header><h2>Key Players</h2><button className="shiva-link" onClick={() => open(league ? 'Start / Sit' : 'Players')}>{league ? 'Start / Sit ›' : 'Players ›'}</button></header>
-            {keyPlayers.length > 0 ? <div className="og-key-list">{keyPlayers.map(player => {
+            {keyPlayers.length > 0 ? <div className="og-key-list si-key-list">{keyPlayers.map(player => {
               const context = [player.row.position || player.ranked?.pos || player.row.slot, player.row.proTeam || player.ranked?.team,
                 player.opponent && `${player.opponentPrefix} ${player.opponent}`,
                 player.defenseRank && `${player.defenseLabel} #${player.defenseRank}`,
                 player.projection > 0 && `${player.projection.toFixed(1)} Proj.`].filter(Boolean).join(' · ')
               return <div className={player.state} data-recommendation={player.state} data-defense-rank={player.defenseRank || ''} key={player.row.playerId}>
-                <PlayerAvatar playerId={player.ranked?.espnId || player.row.playerId} name={player.row.player} />
+                <FootballPortrait id={player.ranked?.espnId || player.row.playerId} name={player.row.player}
+                  team={player.row.proTeam || player.ranked?.team} pos={player.row.position || player.ranked?.pos}
+                  provider={player.ranked?.espnId ? 'espn' : league?.league.provider} />
                 <span><b>{player.row.player}</b><small>{context}</small></span>
                 <em className={player.state}>{player.state.toUpperCase()}</em>
               </div>

@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { NewsArticle } from '../lib/types'
 
+import { FantasyStories } from './HomeFantasyNews'
 import GameBoard, { type ScoreGame } from './GameBoard'
 
 export default function ScoresView() {
@@ -53,44 +54,19 @@ export default function ScoresView() {
     loadScores()
     loadNews()
     document.addEventListener('visibilitychange', loadScores)
+    document.addEventListener('visibilitychange', loadNews)
     const newsTimer = window.setInterval(loadNews, 300000)
     return () => {
       controller.abort()
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', loadScores)
+      document.removeEventListener('visibilitychange', loadNews)
       window.clearInterval(newsTimer)
     }
   }, [])
 
-  const latestArticles = useMemo(() => news.slice(0, 4), [news])
-
-  return <>
-    <h1>Scores &amp; News</h1>
-
+  return <div className="si-scores">
     <GameBoard games={games} received={received} error={scoreStatus} />
-
-    <div className="section-heading shiva-blast-heading"><h2>Latest ESPN</h2></div>
-    {latestArticles.length > 0 ? (
-      <div className="blast-list">
-        {latestArticles.map((article) => (
-          <a
-            className={"blast-card"+(article===latestArticles[0]&&article.image?" iq-lead-story":"")}
-            href={article.url || '#'}
-            target={article.url ? '_blank' : undefined}
-            rel="noreferrer"
-            key={`${article.published || ''}-${article.headline}`}
-          >
-            {article.image
-              ? <img src={article.image} alt="" />
-              : <div className="blast-fallback" aria-hidden="true" />}
-            <div className="blast-copy">
-              <b>{article.headline}</b>
-              <p>{article.description}</p>
-              <span>{article.url ? 'Open story →' : 'ESPN story'}</span>
-            </div>
-          </a>
-        ))}
-      </div>
-    ) : <div className="panel loading-panel">{newsStatus}</div>}
-  </>
+    <FantasyStories articles={news} expanded status={newsStatus} />
+  </div>
 }

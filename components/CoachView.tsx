@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { PlayerAvatar, PlayerDetailOverlay, type PlayerDetailData } from './PlayerMedia'
 import type { Evidence, LeagueState, NewsArticle, Player, SavedLeague } from '../lib/types'
 import { orderHomeLeagues } from '../lib/home-league-order'
+import { availablePool } from '../lib/lineup-context'
 import { sortStandings } from '../lib/standings'
 import type { LiveLeagues } from '../lib/live-leagues'
 import { analyzeDraft } from '../lib/draft-grade'
@@ -12,7 +13,7 @@ import { ACTIVE_LEAGUE_KEY, ACTIVE_SAVED_LEAGUE_KEY, ACTIVE_TEAM_KEY, activateLe
 import { useMatchupWeek } from '../lib/use-matchup-week'
 import { homeScoringWeek, matchupPeriodForWeek, type HomePeriod } from '../lib/matchup-week'
 import MatchupDetail from './MatchupDetail'
-import FootballPortrait, { clubStyle, clubLogo } from './FootballPortrait'
+import FootballPortrait, { clubStyle } from './FootballPortrait'
 import StartSit from './StartSit'
 import TeamRoster, { type RosterGame } from './TeamRoster'
 
@@ -43,7 +44,8 @@ function num(value: number | null | undefined, digits = 1, suffix = '') {
 
 export default function CoachView({ showTabs = true, activeTab, onTabChange, account, currentPlayers, playerError, playerWeek, openScreen, openingTeamLeague, teamHeader, homeMatchup, playerScope = 'waivers' }: CoachViewProps) {
   const [internalTab, setInternalTab] = useState<CoachTab>(activeTab || 'Overview')
-  const tab = activeTab ?? internalTab
+  const selectedTab = activeTab ?? internalTab
+  const tab = selectedTab === 'Waivers' ? 'Players' : selectedTab
   const setTab = (next: CoachTab) => {
     setInternalTab(next)
     onTabChange?.(next)
@@ -67,18 +69,19 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
   const teamLeague = connectedLeagues.find(row => row.id === (browsedTeam?.leagueId ?? openingTeamLeague))
     ?? connectedLeagues.find(row => row.league_data?.teams.some(team => String(team.id) === String(row.team_id)))
     ?? connectedLeagues[0]
-  const liveLeague = teamView ? teamLeague?.league_data ?? null : activeLeague
+  const currentSaved = account?.leagues.find(row=>row.id===account.activeId)
+  const liveLeague = teamView ? teamLeague?.league_data ?? null : managed ? currentSaved?.league_data ?? null : activeLeague
   const requestedWeek = tab === 'Matchup' && homeMatchup ? homeScoringWeek(liveLeague, homeMatchup) : undefined
   const needsSnapshot = liveLeague && requestedWeek && (requestedWeek !== liveLeague.league.scoringPeriod
     || matchupPeriodForWeek(liveLeague, requestedWeek) !== liveLeague.league.matchupPeriod)
   const snapshot = useMatchupWeek(needsSnapshot ? teamLeague?.id : undefined, requestedWeek)
   const league = needsSnapshot ? snapshot?.data ?? null : liveLeague
   const activeSavedId = teamView ? teamLeague?.id ?? ''
-    : globalSavedId || savedLeagues.find(row => row.league_data?.league.id === league?.league.id)?.id || ''
+    : currentSaved?.id || globalSavedId || savedLeagues.find(row => row.league_data?.league.id === league?.league.id)?.id || ''
   const preferredTeamId = browsedTeam?.leagueId === teamLeague?.id ? browsedTeam?.teamId ?? teamLeague?.team_id : teamLeague?.team_id
   const teamId = teamView
     ? league?.teams.find(team => String(team.id) === String(preferredTeamId))?.id ?? league?.teams[0]?.id ?? null
-    : activeTeamId
+    : managed ? currentSaved?.team_id ?? league?.teams[0]?.id ?? null : activeTeamId
   const [connectStatus, setConnectStatus] = useState('')
   const [watchPlayer, setWatchPlayer] = useState('')
   const [watchedPlayers, setWatchedPlayers] = useState<string[]>([])
@@ -166,7 +169,7 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
       finally { fetching = false }
     }
     void refresh()
-    const timer = tab === 'Matchup' ? window.setInterval(refresh, 15_000) : undefined
+    const timer = tab === 'Matchup' || tab === 'Lineup' ? window.setInterval(refresh, 15_000) : undefined
     document.addEventListener('visibilitychange', refresh)
     return () => {
       controller.abort()
@@ -181,25 +184,40 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
   const standings = useMemo(() => sortStandings(league?.teams || []), [league])
   const activeSaved = savedLeagues.find(item => item.id === activeSavedId)
   const eligibleSlots = useMemo(() => Array.from(new Set((league?.league.rosterSlots || starters.map((row) => row.slot)).filter((slot) => !['BE','BN','IR'].includes(slot)))), [league, starters])
+  const pool = useMemo(() => availablePool(league,players), [league,players])
+  const availability = useMemo(() => new Map(pool.map(p=>[String(p.playerId),p])),[pool])
+  const playerDirectory = useMemo(() => {
+    if (playerScope === 'all' || !league) return players
+    const ranked = new Map(players.map(p => [String(p.espnId || p.id),p]))
+    return pool.map((agent):Player => {
+      const id=String(agent.playerId)
+      const data=ranked.get(id)
+      return {
+        id, espnId:id, name:agent.player, team:PRO_TEAM[agent.proTeamId || 0] || '', pos:agent.position || '',
+        posRank:null, bye:null, adp:null, consensusAdp:null, rank:0, ...data,
+        projectedPoints:agent.projectedPoints ?? data?.projectedPoints,
+        injuryStatus:agent.injuryStatus || data?.injuryStatus,
+        percentOwned:agent.percentOwned ?? data?.percentOwned,
+        percentStarted:agent.percentStarted ?? data?.percentStarted,
+      }
+    }).sort((a,b) => (b.projectedPoints ?? -1) - (a.projectedPoints ?? -1)
+      || (a.rank || Infinity) - (b.rank || Infinity) || (b.percentOwned || 0) - (a.percentOwned || 0))
+  }, [league,players,pool,playerScope])
   const playerRows = useMemo(() => {
     const owners = new Map(league?.teams.map(team => [String(team.id), team.owners]))
     const managers = new Map(league?.roster.map(row => [
-      league.league.provider === 'espn' ? row.playerId : row.player.toLowerCase(),
+      league.league.provider === 'espn' ? String(row.playerId) : row.player.toLowerCase(),
       owners.get(String(row.teamId)),
     ]))
-    const waiverIds = new Set(league?.freeAgents?.filter(agent => !agent.status || ['FREEAGENT','FREE_AGENT','WAIVERS'].includes(agent.status)).map(agent => String(agent.playerId)))
-    const sleeper = new Set(league?.sleeperAvailableKeys ?? [])
     const term = playerSearch.trim().toLowerCase()
-    return players.filter(player => {
+    return playerDirectory.filter(player => {
       const matchPosition = playerFilter === 'ALL' || (playerFilter === 'FLEX'
         ? ['RB','WR','TE'].includes(player.pos) : player.pos === playerFilter)
-      const playerKey = league?.league.provider === 'espn' ? player.espnId || player.id : player.name.toLowerCase()
-      if (playerScope === 'waivers' && (!league || managers.has(playerKey) || !(league.league.provider === 'sleeper' ?
-        sleeper.has(player.pos === 'DST' ? 'DST:' + player.team : player.espnId || player.id) : waiverIds.has(String(player.espnId || player.id))))) return false
+      const playerKey = league?.league.provider === 'espn' ? String(player.espnId || player.id) : player.name.toLowerCase()
       return matchPosition && (!term || player.name.toLowerCase().includes(term))
         && (!playerTeam || player.team === playerTeam) && (!playerManager || managers.get(playerKey)?.includes(playerManager))
     }).slice(0, 150)
-  }, [league, players, playerFilter, playerSearch, playerTeam, playerManager, playerScope])
+  }, [league, playerDirectory, playerFilter, playerSearch, playerTeam, playerManager])
   const draftAnalysis = useMemo(() => league ? analyzeDraft(league, players, teamId) : null, [league, players, teamId])
 
   useEffect(() => {
@@ -252,6 +270,7 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
     if (!saved?.league_data) return
     if (teamView) {
       setBrowsedTeam({ leagueId: id })
+      activateLeague(saved.league_data, saved.team_id, saved.id)
       return
     }
     setActiveSavedId(id)
@@ -277,12 +296,6 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
       }
     }
   }
-
-  const waiverRows = useMemo(() => {
-    if (!league) return []
-    const byName = new Map(players.map((player) => [player.name.toLowerCase(), player]))
-    return league.freeAgents.map((agent) => ({ agent, player: byName.get(agent.player.toLowerCase()) })).sort((a, b) => (b.agent.projectedPoints ?? b.player?.projectedPoints ?? -1) - (a.agent.projectedPoints ?? a.player?.projectedPoints ?? -1) || (b.agent.percentOwned ?? 0) - (a.agent.percentOwned ?? 0)).slice(0, 40)
-  }, [league, players])
 
   const lineupWarnings = useMemo(() => {
     if (!roster.length) return []
@@ -326,25 +339,26 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
         {league.teams.map(team => <option value={String(team.id)} key={team.id}>{team.name}</option>)}
       </select>
     </label> : 'My Team', teamHeader)}
-    {league && !teamView && tab !== 'Lineup'  && <div
-      className={`panel league-context${(tab === 'Matchup' || teamView) ? ' matchup-controls' : ''}`}
+    {league && tab !== 'Lineup' && (!teamView || connectedLeagues.length > 1) && <div
+      className={'league-context si-context' + (teamView ? ' si-one' : '')}
       aria-label="Active league and team">
-      <label>League
+      <label className="si-choice"><small>League</small>
+        <b>{activeSaved?.nickname || activeSaved?.league_name || league.league.name}</b>
         <select aria-label="Active league" value={activeSavedId} onChange={event => switchLeague(event.target.value)}>
           {!activeSavedId && <option value="">{league.league.name}</option>}
-          {(teamView ? connectedLeagues : savedLeagues).map(item => <option key={item.id} value={item.id}>
+          {(teamView ? connectedLeagues : savedLeagues).map(item => <option disabled={!item.league_data} key={item.id} value={item.id}>
             {item.nickname || item.league_name || item.league_data?.league.name || `League ${item.league_id}`}
           </option>)}
         </select>
       </label>
-      <label>Team
+      {!teamView && <label className="si-choice"><small>Team</small>
+        <b>{league.teams.find(t => String(t.id)===String(teamId))?.name || 'Choose team'}</b>
         <select aria-label="Active team" value={teamId ?? ''} onChange={event => switchTeam(event.target.value)}>
           {teamId == null && <option value="" disabled>Choose a team</option>}
           {league.teams.map(team => <option value={String(team.id)} key={team.id}>{team.name}</option>)}
         </select>
-      </label>
+      </label>}
     </div>}
-
     {tab === 'Overview' && <div className="coach-hero overview-connect-card">
       <h2>{league ? league.league.name : 'Connect a League'}</h2>
       {league && lineupWarnings.some(item => item.danger) && <p>Thursday FLEX issue found</p>}
@@ -377,11 +391,9 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
     </section> : <div className="empty-state"><p>Add an ESPN or Sleeper league to view its standings and rosters.</p>
       <button type="button" className="primary-button" onClick={openAddLeague}>Add League</button></div>)}
 
-    {tab === 'Draft Grade' && <>{!league || !draftAnalysis?.selected ? <div className="empty-state"><p>Add a league first. Shiva grades the real roster for every team in that league.</p><button type="button" className="primary-button" onClick={openAddLeague}>Add League</button></div> : <div className="draft-analyzer" aria-label="Draft Analyzer"><div className="draft-analyzer-hero"><span>SHIVA DRAFT IQ</span><h2>Draft Analyzer</h2><p>Live roster strength, depth and positional balance for {draftAnalysis.selected.teamName}.</p></div><section className="draft-grade-card"><small>DRAFT GRADE</small><strong>{draftAnalysis.selected.grade}</strong><b>{draftAnalysis.selected.score}/100</b><p>#{draftAnalysis.selected.overallRank} of {draftAnalysis.teams.length} teams</p></section><section className="draft-grade-summary"><div><span>Starter Strength</span><b>{draftAnalysis.selected.starterRank} of {draftAnalysis.teams.length}</b></div><div><span>Bench Strength</span><b>{draftAnalysis.selected.benchRank} of {draftAnalysis.teams.length}</b></div><div><span>Projected Pts/Week</span><b>{draftAnalysis.selected.projected.toFixed(1)}</b></div><div><span>League Average</span><b>{draftAnalysis.leagueAverage.toFixed(1)}</b></div></section><section className="draft-position-section"><h3>POSITION GRADES</h3><div className="draft-position-grades">{draftAnalysis.selected.positionGrades.map(item => <div key={item.position}><span>{item.position}</span><b>{item.grade}</b></div>)}</div></section><section className="draft-league-table"><h3>LEAGUE DRAFT GRADES</h3>{draftAnalysis.teams.map(team => <button type="button" className={String(team.teamId) === String(teamId) ? 'active' : ''} key={team.teamId} onClick={() => switchTeam(String(team.teamId))}><span>{team.overallRank}</span><b>{team.teamName}</b><em>{team.projected.toFixed(1)} Proj.</em><strong>{team.grade}</strong></button>)}</section><section className="draft-team-notes"><h3>YOUR TEAM NOTES</h3>{draftAnalysis.selected.notes.map(note => <p key={note}>{note}</p>)}</section></div>}</>}
+    {tab === 'Draft Grade' && <>{!league || !draftAnalysis?.selected ? <div className="empty-state"><p>Add a league first. Shiva grades the real roster for every team in that league.</p><button type="button" className="primary-button" onClick={openAddLeague}>Add League</button></div> : <div className="draft-analyzer" aria-label="Draft Analyzer"><div className="draft-analyzer-hero"><h2>Draft Analyzer</h2><p>Current roster • Week {league.league.scoringPeriod}</p></div><section className="draft-grade-card"><small>DRAFT GRADE</small><strong>{draftAnalysis.selected.grade}</strong><b>{draftAnalysis.selected.score}/100</b><p>#{draftAnalysis.selected.overallRank} of {draftAnalysis.teams.length} teams</p></section><section className="draft-grade-summary"><div><span>Starter Strength</span><b>{draftAnalysis.selected.starterRank} of {draftAnalysis.teams.length}</b></div><div><span>Bench Strength</span><b>{draftAnalysis.selected.benchRank} of {draftAnalysis.teams.length}</b></div><div><span>Projected Pts/Week</span><b>{draftAnalysis.selected.projected.toFixed(1)}</b></div><div><span>League Average</span><b>{draftAnalysis.leagueAverage.toFixed(1)}</b></div></section><section className="draft-position-section"><h3>POSITION GRADES</h3><div className="draft-position-grades">{draftAnalysis.selected.positionGrades.map(item => <div key={item.position}><span>{item.position}</span><b>{item.grade}</b></div>)}</div></section><section className="draft-league-table"><h3>LEAGUE DRAFT GRADES</h3>{draftAnalysis.teams.map(team => <button type="button" className={String(team.teamId) === String(teamId) ? 'active' : ''} key={team.teamId} onClick={() => switchTeam(String(team.teamId))}><span>{team.overallRank}</span><b>{team.teamName}</b><em>{team.projected.toFixed(1)} Proj.</em><strong>{team.grade}</strong></button>)}</section><section className="draft-team-notes"><h3>YOUR TEAM NOTES</h3>{draftAnalysis.selected.notes.map(note => <p key={note}>{note}</p>)}</section></div>}</>}
 
-    {tab === 'Start / Sit' && (league ? <StartSit provider={league.league.provider} key={JSON.stringify([league.league.id, teamId, league.league.season, league.league.scoringPeriod])} roster={roster} players={playerWeek===league.league.scoringPeriod?players:[]} slots={eligibleSlots} season={league.league.season} week={league.league.scoringPeriod ?? 0} scope={league.league.name}/> : <p className="empty-state">Connect a league to compare your roster.</p>)}
-
-    {tab === 'Waivers' && <><div className="section-heading"><div><h2>Waiver Wire</h2></div>{league?.playerPoolAvailable === false && <small>Showing last available player pool</small>}</div>{!league ? <div className="empty-state">Connect ESPN to rank your league’s actual free-agent pool.</div> : <div className="player-pool">{waiverRows.map(({ agent, player }, index) => <button type="button" className="pool-row waiver-photo-row clickable-player" key={agent.playerId || agent.player} onClick={() => openRanked(agent.player, { id:agent.playerId, espnId:agent.playerId, team:PRO_TEAM[agent.proTeamId || 0] || player?.team || '', injuryStatus:agent.injuryStatus, percentOwned:agent.percentOwned, percentStarted:agent.percentStarted, rank:player?.rank, posRank:player?.posRank, pos:player?.pos })}><div className="pool-rank">{index + 1}</div><PlayerAvatar playerId={agent.playerId} name={agent.player} /><span className={`pos-chip pos-${player?.pos || 'NA'}`}>{player?.pos || '—'}</span><div className="pool-name"><b>{agent.player}</b><small>{player ? `${player.team} · Shiva ${player.rank < 10000 ? `#${player.rank}` : '—'}` : 'ESPN free agent'}{agent.injuryStatus ? ` · ${agent.injuryStatus}` : ''}</small></div><div className="owned"><b>{num(agent.percentOwned,0,'%')}</b><span>Owned</span></div></button>)}</div>}</>}
+    {tab === 'Start / Sit' && (league ? <StartSit provider={league.league.provider} key={JSON.stringify([league.league.id, teamId, league.league.season, league.league.scoringPeriod])} roster={roster} players={playerWeek===league.league.scoringPeriod?players:[]} slots={eligibleSlots} season={league.league.season} week={league.league.scoringPeriod ?? 0} scope={[league.league.name, league.teams.find(t=>String(t.id)===String(teamId))?.name].filter(Boolean).join(' · ')}/> : <p className="empty-state">Connect a league to compare your roster.</p>)}
 
     {tab === 'Matchup' && needsSnapshot && !league && <p className="shiva-note">{snapshot?.error || 'Loading weekly matchup…'}</p>}
     {tab === 'Matchup' && (!needsSnapshot || league) && <MatchupDetail key={`${league?.league.id}:${league?.league.season}:${league?.league.matchupPeriod ?? league?.league.scoringPeriod}:${teamId}`} league={league} teamId={teamId} games={scoreboardError ? games.map(game => ({ ...game, possession: null, redZone: false })) : games} onPlayerOpen={openRosterPlayer} />}
@@ -389,21 +401,22 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
     {tab === 'Matchup' && (scoreboardError || snapshot?.error) && league && <p className="shiva-note" role="status">Live feed temporarily unavailable. Showing the last received scores.</p>}
 
     {tab === 'Lineup' && (league ? <TeamRoster league={league} roster={roster} teamId={teamId}
-      savedLeagues={savedLeagues} activeSavedId={activeSavedId} games={games} proTeams={PRO_TEAM}
+      savedLeagues={savedLeagues} activeSavedId={activeSavedId} games={scoreboardError ? games.map(game => ({ ...game, possession: null, redZone: false })) : games} proTeams={PRO_TEAM}
       onLeagueChange={switchLeague} onTeamChange={switchTeam} onPlayerOpen={openRosterPlayer} showSelectors={!teamView}
       onOpen={openScreen} />
       : <div className="empty-state"><p>Add a league to see its roster.</p>
         <button type="button" className="primary-button" onClick={openAddLeague}>Add League</button></div>)}
 
-    {tab === 'Player Watch' && <><div className="section-kicker">CURRENT ESPN CONTEXT</div><h2 className="screen-subtitle">Player Watch</h2><p className="lede">Live article mentions for injury, role and team context. This is current news, not a fabricated injury database.</p>{watchedPlayers.length ? <div className="watched-player-pills">{watchedPlayers.map((name) => <button type="button" key={name} className={watchPlayer === name ? 'active' : ''} onClick={() => { setWatchPlayer(name); setWatchNews([]) }}>{name}</button>)}</div> : <div className="empty-state watch-empty">Flag a player from Players to add him to Player Watch.</div>}<div className="watch-controls"><button type="button" className="player-inline clickable-name" onClick={() => watchCurrent && openRanked(watchCurrent.name)}><PlayerAvatar playerId={watchCurrent?.espnId || watchCurrent?.id} name={watchPlayer || 'Player'} /></button><select value={watchPlayer} onChange={(event) => { setWatchPlayer(event.target.value); setWatchNews([]) }}>{players.slice(0, 400).map((player) => <option key={player.id}>{player.name}</option>)}</select><button className="primary-button" onClick={loadWatch}>Check ESPN</button></div>{watchNews.length ? <div className="watch-list">{watchNews.map((article) => <a className="watch-card" href={article.url || '#'} target="_blank" rel="noreferrer" key={article.headline}><span>ESPN</span><b>{article.headline}</b><p>{article.description}</p><em>Open story →</em></a>)}</div> : <div className="empty-state">Choose a player and check the current ESPN feed.</div>}</>}
+    {tab === 'Player Watch' && <><h2 className="si-subhead">Watchlist</h2>{watchedPlayers.length ? <div className="watched-player-pills">{watchedPlayers.map((name) => <button type="button" key={name} className={watchPlayer === name ? 'active' : ''} onClick={() => { setWatchPlayer(name); setWatchNews([]) }}>{name}</button>)}</div> : <div className="empty-state watch-empty">Flag a player from Players to add him to Player Watch.</div>}<div className="watch-controls"><button type="button" className="player-inline clickable-name" onClick={() => watchCurrent && openRanked(watchCurrent.name)}><PlayerAvatar playerId={watchCurrent?.espnId || watchCurrent?.id} name={watchPlayer || 'Player'} /></button><select value={watchPlayer} onChange={(event) => { setWatchPlayer(event.target.value); setWatchNews([]) }}>{players.slice(0, 400).map((player) => <option key={player.id}>{player.name}</option>)}</select><button className="primary-button" onClick={loadWatch}>Check ESPN</button></div>{watchNews.length ? <div className="watch-list">{watchNews.map((article) => <a className="watch-card" href={article.url || '#'} target="_blank" rel="noreferrer" key={article.headline}><span>ESPN</span><b>{article.headline}</b><p>{article.description}</p><em>Open story →</em></a>)}</div> : <div className="empty-state">Choose a player and check the current ESPN feed.</div>}</>}
 
     {tab === 'Ask Shiva' && <><div className="coach-hero"><span>SHIVA INTELLIGENCE</span><h2>Ask Shiva</h2><p>Ask a roster, draft, lineup, waiver or player-comparison question. Connected league context is included automatically.</p></div><textarea className="ask-box" value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Example: Should I start Zay Flowers or DeVonta Smith this week?" rows={5} /><button className="primary-button" onClick={askShiva}>Ask Shiva</button>{askStatus && <p className="status-copy">{askStatus}</p>}{answer && <div className="answer-card">{answer}</div>}</>}
 
-    {tab === 'Players' && <><div className="section-heading players-heading"><div><small className="iq-overline">PLAYER SCOUTING</small><h2>{playerScope === 'waivers' ? 'Waiver Wire' : 'All Players'}</h2>{playerWeek ? <small>ESPN · Week {playerWeek}</small> : null}</div><button type="button" className="live-dot player-watch-link" onClick={() => setTab('Player Watch')}>Player Watch{watchedPlayers.length ? ` (${watchedPlayers.length})` : ''}</button></div><div className="iq-pool-tabs" role="group" aria-label="Player availability"><button aria-pressed={playerScope === 'waivers'} onClick={() => openScreen?.('Players')}>Waiver Wire</button><button aria-pressed={playerScope === 'all'} onClick={() => openScreen?.('All Players')}>All Players</button></div>{playerScope === 'waivers' && <p className="iq-pool-caption">{!league ? 'Connect a league to see available players.' : league.playerPoolAvailable === false ? 'Last available player pool · ' + league.league.name : 'Available in ' + league.league.name}</p>}<div className="players-search-controls"><label className="shiva-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search NFL players" placeholder="Search players" value={playerSearch} onChange={event => setPlayerSearch(event.target.value)} /></label>
-      <div className="trade-filters"><select aria-label="Filter players by NFL team" value={playerTeam} onChange={event => setPlayerTeam(event.target.value)}><option value="">All NFL teams</option>{[...new Set(players.map(player => player.team).filter(Boolean))].sort().map(team => <option key={team}>{team}</option>)}</select>
+    {tab === 'Players' && <><div className="players-heading"><div><h2 className="si-sr">{playerScope === 'waivers' ? 'Waiver Wire' : 'All Players'}</h2>{playerWeek ? <small>ESPN · Week {playerWeek}</small> : null}</div><button type="button" className="player-watch-link" onClick={() => setTab('Player Watch')}>Player Watch{watchedPlayers.length ? ` (${watchedPlayers.length})` : ''}</button></div><div className="iq-pool-tabs" role="group" aria-label="Player availability"><button aria-pressed={playerScope === 'waivers'} onClick={() => openScreen?.('Players')}>Waiver Wire</button><button aria-pressed={playerScope === 'all'} onClick={() => openScreen?.('All Players')}>All Players</button></div>{playerScope === 'waivers' && <p className="iq-pool-caption">{!league ? 'Connect a league to see available players.' : league.playerPoolAvailable === false ? 'Availability is unavailable. Refresh your league to check for pickups.' : 'Available in ' + league.league.name}</p>}<div className="players-search-controls"><label className="shiva-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search NFL players" placeholder="Search players" value={playerSearch} onChange={event => setPlayerSearch(event.target.value)} /></label>
+      <div className="trade-filters"><select aria-label="Filter players by NFL team" value={playerTeam} onChange={event => setPlayerTeam(event.target.value)}><option value="">All NFL teams</option>{[...new Set(playerDirectory.map(player => player.team).filter(Boolean))].sort().map(team => <option key={team}>{team}</option>)}</select>
       {playerScope === 'all' && league?.teams.some(team => team.owners.length) && <select aria-label="Filter players by manager" value={playerManager} onChange={event => setPlayerManager(event.target.value)}><option value="">All managers</option>{[...new Set(league.teams.flatMap(team => team.owners))].sort().map(manager => <option key={manager}>{manager}</option>)}</select>}</div>
-      {playerError && <p className="shiva-note" role="status">{playerError}</p>}</div><div className="filter-pills players-filter-pills">{['ALL','QB','RB','WR','TE','FLEX','K','DST'].map((filter) => <button key={filter} className={playerFilter === filter ? 'active' : ''} onClick={() => setPlayerFilter(filter)}>{filter}</button>)}</div><div className="players-live-list">{!playerRows.length && !playerError && (playerScope === 'all' || league) && <p className="shiva-note">{players.length ? 'No matching players.' : 'Loading current ESPN players…'}</p>}{playerRows.map((player, index) => <div role="button" tabIndex={0} className="players-live-row clickable-player" style={clubStyle(player.team)} key={player.id} onClick={() => openRanked(player.name)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') openRanked(player.name) }}><span className="players-live-rank">{`#${player.rank || index + 1}`}</span><FootballPortrait id={player.espnId||player.id} name={player.name} team={player.team} pos={player.pos}/><div className="players-live-copy"><b>{player.name}</b><small>{player.pos} · {player.team || '—'}{player.injuryStatus ? ` · ${player.injuryStatus}` : ''}</small></div>{player.team && <img className="team-logo" src={clubLogo(player.team)} alt={`${player.team} logo`} loading="lazy" />}<div className="players-live-proj"><b>{num(player.projectedPoints)}</b><span>Proj.</span></div><button type="button" className={`player-watch-flag${watchedPlayers.includes(player.name) ? ' active' : ''}`} aria-label={`${watchedPlayers.includes(player.name) ? 'Remove' : 'Add'} ${player.name} ${watchedPlayers.includes(player.name) ? 'from' : 'to'} Player Watch`} aria-pressed={watchedPlayers.includes(player.name)} onClick={(event) => { event.stopPropagation(); toggleWatchedPlayer(player.name) }}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3.25m0 .75h7.2l-1.35 2.35L12.2 8.7H5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>)}</div></>}
+      {playerError && <p className="shiva-note" role="status">{playerError}</p>}</div><div className="filter-pills players-filter-pills">{['ALL','QB','RB','WR','TE','FLEX','K','DST'].map((filter) => <button key={filter} className={playerFilter === filter ? 'active' : ''} onClick={() => setPlayerFilter(filter)}>{filter}</button>)}</div><div className="players-live-list">{!playerRows.length && !playerError && (playerScope === 'all' || league) && <p className="shiva-note">{playerScope==='waivers' && !pool.length ? 'No confirmed pickups available.' : players.length ? 'No matching players.' : 'Loading current players…'}</p>}{playerRows.map((player, index) => <div role="button" tabIndex={0} className="players-live-row clickable-player" style={clubStyle(player.team)} key={player.id} onClick={() => openRanked(player.name, player)} onKeyDown={(event) => { if (event.currentTarget !== event.target) return; if (event.key === 'Enter' || event.key === ' ') openRanked(player.name, player) }}><span className="players-live-rank">{`#${player.rank || index + 1}`}</span><FootballPortrait id={player.espnId||player.id} name={player.name} team={player.team} pos={player.pos}/><div className="players-live-copy"><b>{player.name}</b><small>{player.pos} · {player.team || '—'}{player.injuryStatus && player.injuryStatus !== 'ACTIVE' ? ` · ${player.injuryStatus}` : ''}{playerScope==='waivers' && availability.get(String(player.espnId||player.id))?.status === 'WAIVERS' ? ' · Waivers' : ''}</small></div><div className="players-live-proj"><b>{num(player.projectedPoints)}</b><span>PRJ</span></div><button type="button" className={`player-watch-flag${watchedPlayers.includes(player.name) ? ' active' : ''}`} aria-label={`${watchedPlayers.includes(player.name) ? 'Remove' : 'Add'} ${player.name} ${watchedPlayers.includes(player.name) ? 'from' : 'to'} Player Watch`} aria-pressed={watchedPlayers.includes(player.name)} onClick={(event) => { event.stopPropagation(); toggleWatchedPlayer(player.name) }}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3.25m0 .75h7.2l-1.35 2.35L12.2 8.7H5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></button></div>)}</div></>}
 
+    {tab === 'Players' && playerRows.length > 0 && openScreen && <button className="shiva-link si-next-link" onClick={()=>openScreen('Shiva Assist')}>Check lineup options ›</button>}
     {connectStatus && tab !== 'Overview' && <p className="shiva-note" role="status">{connectStatus}</p>}
     {selectedPlayer && <PlayerDetailOverlay key={selectedPlayer.id} player={selectedPlayer} onClose={() => setSelectedPlayer(null)} season={league?.league.season} week={league?.league.scoringPeriod} opponentRanks={league?.opponentRanks} />}
   </>

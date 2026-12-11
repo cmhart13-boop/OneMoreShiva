@@ -86,7 +86,7 @@ test('My Team fits all nine starters above the fold and scrolls into the bench',
   await expect(bench.getByRole('button', {name:'View Old Quarterback'})).toBeVisible()
   await expect(page.getByRole('combobox', {name:'Active team'})).toHaveValue('1')
   const slots = starters.locator('.team-roster-slot')
-  await expect(slots).toHaveText(['QB','RB','RB','WR','WR','TE','FLEX','D','K'])
+  await expect(slots).toHaveText(['QB','RB','RB','WR','WR','TE','FLEX','D/ST','K'])
   await expect(bench.locator('.team-roster-slot')).toHaveText(['BE','BE','BE','BE','IR'])
 
   const geometry = await starters.locator('.team-roster-row').evaluateAll(rows => rows.map(row => {

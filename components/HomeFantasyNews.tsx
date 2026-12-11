@@ -41,13 +41,29 @@ export default function HomeFantasyNews(){
 
   if(!articles.length)return null
 
-  return <section className="og-fantasy-news" aria-label="ESPN fantasy football news">
-    <header><h2>Fantasy News</h2><span>ESPN</span></header>
-    <div className="og-fantasy-news-list">
-      {articles.map((article,index)=><a key={`${article.url}-${index}`} className={"og-fantasy-news-row"+(index===0&&article.image?" iq-lead-story":"")} href={article.url} target="_blank" rel="noreferrer" aria-label={`Read on ESPN: ${article.headline}`}>
-        <span className="og-fantasy-news-thumb">{article.image?<img src={article.image} alt="" loading="lazy"/>:<span aria-hidden="true">ESPN</span>}</span>
-        <span className="og-fantasy-news-copy"><b>{article.headline}</b><small>{timeLabel(article.published)}</small></span>
-      </a>)}
-    </div>
+  return <FantasyStories articles={articles} />
+}
+
+export function FantasyStories({articles, expanded = false, status}: {
+  articles: NewsArticle[]
+  expanded?: boolean
+  status?: string
+}) {
+  return <section className="og-fantasy-news si-news" aria-label="ESPN fantasy football news">
+    <header><h2>Fantasy News</h2></header>
+    {status && <p role="status">{status}</p>}
+    {articles.map((article, index) => {
+      const url = /^https?:\/\//i.test(article.url) ? article.url : ''
+      const Wrapper = url ? 'a' : 'article'
+      return <Wrapper key={article.url || article.headline} className="og-fantasy-news-row si-story"
+        data-lead={index === 0} {...(url ? {href: url, target: '_blank', rel: 'noopener noreferrer'} : {})}>
+        {article.image && <img src={article.image} alt="" loading="lazy" onError={event => {event.currentTarget.hidden = true}} />}
+        <span className="si-story-copy">
+          <b>{article.headline}</b>
+          {expanded && article.description && article.headline !== article.description && <span>{article.description}</span>}
+          <small>{timeLabel(article.published)}{url && <span aria-hidden="true"> ↗</span>}</small>
+        </span>
+      </Wrapper>
+    })}
   </section>
 }

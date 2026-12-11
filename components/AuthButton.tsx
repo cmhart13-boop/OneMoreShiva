@@ -1,6 +1,5 @@
 'use client'
 
-import ShivaMark from './ShivaMark'
 import ShivaLogo from './ShivaLogo'
 import Loading from '../app/loading'
 import AccountSettings, { type AccountUser as SessionUser } from './AccountSettings'
@@ -378,10 +377,12 @@ export default function AccountGate({ settingsPage = false, children }: { settin
 
     {showForm && typeof document !== 'undefined' ? createPortal(<div ref={overlay} tabIndex={-1} className={`account-overlay shiva-account-flow${!user || addRequested || needsLeague ? ' shiva-account-full' : ''}`} role="presentation" onKeyDown={event => { if (event.key === 'Escape' && !busy) closeAccount() }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) closeAccount() }}>
       <section className="account-modal" role="dialog" aria-modal="true" aria-label="Shiva account">
-        {!needsLeague && <button type="button" className="account-close" aria-label={!user ? "Back" : "Close"} disabled={busy} onClick={closeAccount}>×</button>}
+        {!needsLeague && <button type="button" className="account-close" aria-label={!user ? "Back" : "Close"} disabled={busy} onClick={closeAccount}>
+          {user ? '×' : <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 5-7 7 7 7" /></svg>}
+        </button>}
         <div className="account-brand">
-          {user ? <ShivaMark /> : <span className="shiva-auth-wordmark"><ShivaLogo wordmarkOnly /></span>}
-          <div><strong>{(addRequested || needsLeague) && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</strong></div>
+          <span className="shiva-auth-wordmark"><ShivaLogo wordmarkOnly /></span>
+          <h2>{(addRequested || needsLeague) && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</h2>
         </div>
 
         {checkingSession ? <p role="status">Checking your account…</p> : addRequested && sessionCheckFailed ? <>
@@ -440,6 +441,7 @@ export default function AccountGate({ settingsPage = false, children }: { settin
             {mode === 'signup' ? <div className="account-name-grid"><label>First name<input type="text" autoComplete="given-name" required value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Last name<input type="text" autoComplete="family-name" required value={lastName} onChange={(event) => setLastName(event.target.value)} /></label></div> : null}
             <label>Email<input name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label>
             <label>Password<input key={mode} name="password" type="password" minLength={mode === 'signup' ? 8 : undefined} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required /></label>
+            {mode === 'signup' && <small>Use at least eight characters.</small>}
             {mode === 'signin' && <a className="settings-link" href="/reset-password">Forgot password?</a>}
             {error && <p className="account-error" role="status">{error}</p>}
             <button type="submit" className="account-submit" disabled={busy}>{busy ? 'Working…' : mode === 'signin' ? 'Sign In' : 'Create Account'}</button>

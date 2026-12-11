@@ -31,7 +31,8 @@ export function useLiveLeagues(initialLeagues?: SavedLeague[]) {
         ?? rows.find(row => row.provider === selection?.league.league.provider
           && row.league_id === selection.league.league.id && row.season === selection.league.league.season)
         ?? openingLeague(rows)
-      setLeagues(rows)
+      setLeagues(rows.map(row => row.id===selected?.id && selection?.savedId===row.id && selection.teamId!=null && row.league_data?.teams.some(t=>String(t.id)===String(selection.teamId))
+        ? { ...row, team_id:selection.teamId, team_name:row.league_data.teams.find(t=>String(t.id)===String(selection.teamId))?.name ?? row.team_name } : row))
       setActiveId(selected?.id ?? '')
       if (!rows.length || rows.some(row => row.league_data)) setReady(true)
       if (selected?.league_data) {
@@ -121,7 +122,7 @@ export function useLiveLeagues(initialLeagues?: SavedLeague[]) {
       setLeagues(rows => {
         const context = readActiveLeague()
         return rows.map(row => row.id === id && context
-          ? { ...row, league_data: context.league } : row)
+          ? { ...row, league_data: context.league, team_id:context.teamId, team_name:context.league.teams.find(t=>String(t.id)===String(context.teamId))?.name ?? row.team_name } : row)
       })
     }
     // AccountGate already authenticated and fetched the saved snapshots. Avoid a second empty-list boot.

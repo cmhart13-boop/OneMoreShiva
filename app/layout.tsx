@@ -34,6 +34,13 @@ import './team-roster.css'
 import './history-records.css'
 import './preferences.css'
 import './football-ui.css'
+import './shell-next.css'
+import './account-next.css'
+import './home-next.css'
+import './tools-next.css'
+import './lineup-next.css'
+import './archive-next.css'
+import './playoff-next.css'
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
@@ -135,6 +142,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <meta name="theme-color" content="#0f1011" />
         <script dangerouslySetInnerHTML={{ __html: `
           try {
+            if (localStorage.getItem('shiva-density') === 'comfortable') document.documentElement.dataset.density = 'comfortable';
             if (localStorage.getItem('shiva-theme') === 'light') {
               document.documentElement.dataset.theme = 'light';
               document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.content = '#f5f7fa');

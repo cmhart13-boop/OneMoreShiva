@@ -304,7 +304,6 @@ html[data-theme=light] .shiva-app .shiva-page { --action:#174c9b; }
 .shiva-app .standings-panel .shiva-standings-header .shiva-note { margin:0; }
 .shiva-app .standings-panel .shiva-standings-header button { font-size:13px; min-height:40px; color:var(--action); }
 .shiva-app .weather-view .shiva-league-strip { padding:4px 0 10px; border:0; border-bottom:1px solid var(--rule); border-radius:0; background:none; margin:0 0 10px; }
-.shiva-app .weather-view .shiva-league-strip label { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
 .shiva-app .weather-view .push-players .iq-weather-player {
   grid-template-columns:46px minmax(0,1fr) auto; gap:10px; padding:10px 0; border-bottom:1px solid var(--rule);
 }

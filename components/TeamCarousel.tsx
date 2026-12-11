@@ -5,7 +5,15 @@ import { openAddLeague } from '../lib/league-client'
 import { homeScoringWeek, matchupPeriodForWeek, type HomePeriod } from '../lib/matchup-week'
 import { useMatchupWeek } from '../lib/use-matchup-week'
 import type { SavedLeague } from '../lib/types'
-import { currentMatchup, formatPoints } from './MatchupScore'
+import { currentMatchup, formatPoints, winProbability } from './MatchupScore'
+
+function TeamEmblem({ logo, name }: { logo?: string | null; name: string }) {
+  const [failedLogo, setFailedLogo] = useState('')
+  return <span className="shiva-home-team-emblem" aria-hidden="true">
+    {logo && failedLogo !== logo ? <img src={logo} alt="" referrerPolicy="no-referrer" onError={() => setFailedLogo(logo)} />
+      : name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('')}
+  </span>
+}
 
 function MatchupCard({ selected, open, current = false, period }: {
   selected?: SavedLeague
@@ -20,52 +28,44 @@ function MatchupCard({ selected, open, current = false, period }: {
   const league = otherSleeperWeek ? snapshot?.data : saved
   const team = league?.teams.find(row => String(row.id) === String(selected?.team_id)) ?? league?.teams[0]
   const sides = league && team ? currentMatchup(league, team.id, matchupPeriodForWeek(league, week)) : null
-  const first = sides?.[0]?.projection
-  const second = sides?.[1]?.projection
-  const probability = typeof first === 'number' && Number.isFinite(first) && typeof second === 'number' && Number.isFinite(second)
-    ? Math.round(100 / (1 + Math.exp(-(first - second) / 18))) : null
+  const probability = winProbability(sides?.[0]?.projection, sides?.[1]?.projection)
 
-  return <article className={`shiva-surface og-snapshot-card shiva-team-carousel${current ? ' og-my-matchup' : ''}`}
+  return <article className={`shiva-surface shiva-team-carousel si-match-card${current ? ' og-my-matchup' : ''}`}
     aria-label={current ? 'My Teams' : undefined} aria-hidden={!current || undefined} inert={!current || undefined}>
     {league ? <>
       <header className="shiva-home-league-heading">
-        <span className="shiva-home-league-emblem" aria-hidden="true">🏈</span>
         <h2>{league.league.name}</h2>
         <small>Week {week ?? '—'}</small>
       </header>
       {sides ? <div className="shiva-home-matchup">
-        <div className="shiva-home-score-grid">{sides.map(side => <div className="shiva-home-score" key={side.id}>
-          <span className="shiva-home-team-emblem" aria-hidden="true">
-            {side.logo ? <img src={side.logo} alt="" referrerPolicy="no-referrer" />
-              : side.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('')}
-          </span>
-          <div><strong>{formatPoints(side.score)}</strong><small>{formatPoints(side.projection)}</small></div>
-        </div>)}</div>
-        <div className="shiva-home-prob-grid" aria-label="Estimated win probability">
-          {sides.map((side, index) => {
-            const pct = probability === null ? null : index === 0 ? probability : 100 - probability
-            return <div key={side.id} className="shiva-home-prob">
-              <span>{pct === null ? '—' : `${pct}%`}</span>
-              <div className="shiva-home-prob-track">
-                <i style={{ width: pct === null ? '0%' : `${pct}%`, background: pct !== null && pct >= 50 ? '#42e72d' : '#f05b60' }} />
-              </div>
-            </div>
-          })}
-        </div>
-        <div className="shiva-home-team-grid">{sides.map(side => {
+        <div className="shiva-home-score-grid">{sides.map(side => {
           const info = league.teams.find(row => String(row.id) === String(side.id))
-          const record = info?.wins != null && info.losses != null ? `${info.wins}-${info.losses}` : null
-          return <div key={side.id}><b>{side.name}</b><small>{[info?.owners?.join(', '), record].filter(Boolean).join(' · ')}</small></div>
+          const record = info?.wins != null && info.losses != null ? `${info.wins}–${info.losses}` : null
+          return <div className="shiva-home-score" key={side.id}>
+            <TeamEmblem logo={side.logo} name={side.name} />
+            <div className="si-team-label"><b>{side.name}</b>
+              <small>{[info?.owners?.join(', '), record].filter(Boolean).join(' · ')}</small>
+            </div>
+            <div className="si-values">
+              <strong aria-label={`${formatPoints(side.score)} points`}>{formatPoints(side.score)}</strong>
+              <small>PRJ {formatPoints(side.projection)}</small>
+            </div>
+          </div>
         })}</div>
+        {probability != null ? <div className="si-chance" role="img"
+          aria-label={`Estimated win probability, ${sides[0].name} ${probability}%, ${sides[1].name} ${100 - probability}%`}>
+          <div className="si-chance-label"><b>You {probability}%</b><span>Est. win probability</span><b>Opp. {100 - probability}%</b></div>
+          <div className="shiva-home-prob-track" aria-hidden="true">
+            {[probability, 100 - probability].map((value, index) => <i key={index}
+              style={{ width: value + '%', background: value >= 50 ? '#42cd87' : '#f36a71' }} />)}
+          </div>
+        </div> : <small className="shiva-home-prob-note">Win probability unavailable</small>}
       </div> : <p className="shiva-note">{team && <b>{team.name} · </b>}No scheduled matchup for this period.</p>}
       <div className="shiva-match-actions">
         <button type="button" onClick={() => open('Lineup')}>My Team</button>
         <button type="button" onClick={() => open('Matchup')}>Matchup</button>
       </div>
-      <small className="shiva-home-prob-note">
-        {probability === null ? 'Win probability unavailable' : 'Win Prob'}
-        {selected?.syncError ? ' · Last saved data' : ''}
-      </small>
+      {selected?.syncError && <small className="shiva-home-prob-note" role="status">Showing last saved scores</small>}
     </> : selected ? <p className="shiva-note" role="status">{selected.syncError || snapshot?.error || 'Loading your saved matchup…'}</p> : <>
       <p className="shiva-note">Connect your league to see your matchup.</p>
       <button className="shiva-primary" type="button" onClick={openAddLeague}>Connect League</button>
@@ -111,7 +111,7 @@ export default function TeamCarousel({ leagues, selected, open, select, period }
   }
 
   const translation = slide ? `${-100 * slide.direction}%` : `${drag}px`
-  return <>
+  return <div className="si-match-deck">
     <div className="shiva-carousel-viewport" onTouchStart={event => {
       const touch = event.touches[0]
       gesture.current = !slide && leagues.length > 1 && event.touches.length === 1
@@ -149,7 +149,7 @@ export default function TeamCarousel({ leagues, selected, open, select, period }
         </div>}
       </div>
     </div>
-    {leagues.length > 0 && <nav className="shiva-league-pagination shiva-home-dots" aria-label="Team cards">
+    {leagues.length > 1 && <nav className="shiva-league-pagination shiva-home-dots" aria-label="Team cards">
       <div className="shiva-league-dots">{leagues.map((_, position) => {
         const offset = position - Math.floor((leagues.length - 1) / 2)
         const row = at(offset)
@@ -158,5 +158,5 @@ export default function TeamCarousel({ leagues, selected, open, select, period }
           aria-current={offset === 0 ? 'true' : undefined} onClick={() => move(offset)} />
       })}</div>
     </nav>}
-  </>
+  </div>
 }

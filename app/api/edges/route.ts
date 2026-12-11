@@ -26,11 +26,14 @@ async function buildRows(){
  const rankings=parseCsv(rankingsCsv).map((row,index)=>({name:row.player_name,key:normalizeName(row.player_name||''),team:row.team||'',pos:(row.position||'').toUpperCase(),rank:numberOrNull(row.overall_rank)??index+1,posRank:numberOrNull(row.position_rank),adp:numberOrNull(row.adp)})).filter((row)=>row.name&&['QB','RB','WR','TE'].includes(row.pos))
  const espnMap=espnPlayerMap(await getEspnFantasyPlayers(2026))
  const source=createReadStream(path.join(process.cwd(),'player_weekly_master_2014_2025.csv.gz'))
- const lines=createInterface({input:source.pipe(createGunzip()),crlfDelay:Infinity})
+ // Forward file errors to the async iterator so a missing archive cannot hang a request.
+ const decoded=createGunzip()
+ source.once('error',error=>decoded.destroy(error))
+ const lines=createInterface({input:source.pipe(decoded),crlfDelay:Infinity})
  let headers:string[]|null=null
  const byPlayer=new Map<string,Weekly[]>()
  for await(const line of lines){if(!headers){headers=parseLine(line).map((value)=>value.trim());continue}if(!line)continue;const row=rowFrom(headers,parseLine(line));const name=str(row,'player_display_name','player_name','player','name');const key=normalizeName(name);if(!key)continue;const season=Number(str(row,'season','year'));const week=Number(str(row,'week'));const pts=ppr(row);if(!Number.isFinite(season)||!Number.isFinite(week)||week<1||week>18||pts===null||!Number.isFinite(pts))continue;const list=byPlayer.get(key)||[];list.push({name,pos:str(row,'position','pos'),team:str(row,'recent_team','team','posteam'),season,week,pts});byPlayer.set(key,list)}
  return rankings.flatMap((ranked)=>{const games=byPlayer.get(ranked.key)||[];if(!games.length)return[];const latestSeason=Math.max(...games.map((game)=>game.season));const latest=games.filter((game)=>game.season===latestSeason);if(latest.length<4)return[];const values=latest.map((game)=>game.pts).sort((a,b)=>a-b);const ppg=values.reduce((sum,value)=>sum+value,0)/values.length;const espn=espnMap.get(`${ranked.key}|${ranked.team}`)||espnMap.get(ranked.key);return[{id:espn?.id||`${ranked.pos}-${ranked.rank}-${ranked.name}`.replace(/[^a-zA-Z0-9-]/g,'-'),espnId:espn?.id||'',name:ranked.name,team:ranked.team||espn?.team||latest.at(-1)?.team||'',pos:ranked.pos,rank:ranked.rank,posRank:ranked.posRank,adp:ranked.adp,percentOwned:espn?.percentOwned??null,season:latestSeason,ppg,floor:quantile(values,.25),ceiling:quantile(values,.90),rate15:values.filter((value)=>value>=15).length/values.length*100,boom25:values.filter((value)=>value>=25).length/values.length*100}]})
 }
 
-export async function GET(){try{if(!cached)cached=await buildRows();return NextResponse.json({players:cached})}catch(error){return NextResponse.json({players:[],error:error instanceof Error?error.message:'Edge rankings unavailable.'},{status:500})}}
+export async function GET(){try{if(!cached)cached=await buildRows();return NextResponse.json({players:cached})}catch(error){console.error('Edge rankings unavailable', error);return NextResponse.json({players:[],error:'Edge rankings unavailable.'},{status:503})}}
