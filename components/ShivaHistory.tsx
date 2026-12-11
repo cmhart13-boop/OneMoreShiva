@@ -425,6 +425,7 @@ export default function ShivaHistory({
     .sort((a, b) => b.titles.length - a.titles.length || a.manager.localeCompare(b.manager))
   return (
     <section className="hist-shell">
+      <button type="button" className="shiva-link" style={{display:"block",margin:"8px 12px",padding:"10px 0",fontWeight:700}} onClick={()=>{setScope("both");setTab("Sako: Worst of the Worst")}}>Sako: Worst of the Worst ›</button>
       <nav className="hist-tabs" ref={tabBar} aria-label="History sections">
         {tabs.map((t) => (
           <button
