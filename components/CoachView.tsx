@@ -84,6 +84,7 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
   const [watchedPlayers, setWatchedPlayers] = useState<string[]>([])
   const [watchNews, setWatchNews] = useState<NewsArticle[]>([])
   const [games, setGames] = useState<RosterGame[]>([])
+  const [scoreboardError, setScoreboardError] = useState(false)
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
   const [askStatus, setAskStatus] = useState('')
@@ -151,12 +152,18 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
     const controller = new AbortController()
     const query = scoringWeek ? `?week=${scoringWeek}&season=${scoringSeason}` : ''
     setGames([])
+    setScoreboardError(false)
+    let fetching = false
     const refresh = async () => {
-      if (document.hidden) return
+      if (document.hidden || fetching) return
+      fetching = true
       try {
-        const response = await fetch(`/api/scoreboard${query}`, { signal: controller.signal })
-        if (response.ok && !controller.signal.aborted) setGames((await response.json()).games || [])
-      } catch { /* Preserve the last successful scoreboard for this week. */ }
+        const response = await fetch(`/api/scoreboard${query}`, { signal: controller.signal, cache: 'no-store' })
+        if (!response.ok) throw new Error('Scoreboard unavailable')
+        const data = await response.json()
+        if (!controller.signal.aborted) { setGames(data.games || []); setScoreboardError(false) }
+      } catch { if (!controller.signal.aborted) setScoreboardError(true) }
+      finally { fetching = false }
     }
     void refresh()
     const timer = tab === 'Matchup' ? window.setInterval(refresh, 15_000) : undefined
@@ -378,7 +385,9 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
     {tab === 'Waivers' && <><div className="section-heading"><div><h2>Waiver Wire</h2></div>{league?.playerPoolAvailable === false && <small>Showing last available player pool</small>}</div>{!league ? <div className="empty-state">Connect ESPN to rank your league’s actual free-agent pool.</div> : <div className="player-pool">{waiverRows.map(({ agent, player }, index) => <button type="button" className="pool-row waiver-photo-row clickable-player" key={agent.playerId || agent.player} onClick={() => openRanked(agent.player, { id:agent.playerId, espnId:agent.playerId, team:PRO_TEAM[agent.proTeamId || 0] || player?.team || '', injuryStatus:agent.injuryStatus, percentOwned:agent.percentOwned, percentStarted:agent.percentStarted, rank:player?.rank, posRank:player?.posRank, pos:player?.pos })}><div className="pool-rank">{index + 1}</div><PlayerAvatar playerId={agent.playerId} name={agent.player} /><span className={`pos-chip pos-${player?.pos || 'NA'}`}>{player?.pos || '—'}</span><div className="pool-name"><b>{agent.player}</b><small>{player ? `${player.team} · Shiva ${player.rank < 10000 ? `#${player.rank}` : '—'}` : 'ESPN free agent'}{agent.injuryStatus ? ` · ${agent.injuryStatus}` : ''}</small></div><div className="owned"><b>{num(agent.percentOwned,0,'%')}</b><span>Owned</span></div></button>)}</div>}</>}
 
     {tab === 'Matchup' && needsSnapshot && !league && <p className="shiva-note">{snapshot?.error || 'Loading weekly matchup…'}</p>}
-    {tab === 'Matchup' && (!needsSnapshot || league) && <MatchupDetail key={`${league?.league.id}:${league?.league.season}:${league?.league.matchupPeriod ?? league?.league.scoringPeriod}:${teamId}`} league={league} teamId={teamId} games={games} onPlayerOpen={openRosterPlayer} />}
+    {tab === 'Matchup' && (!needsSnapshot || league) && <MatchupDetail key={`${league?.league.id}:${league?.league.season}:${league?.league.matchupPeriod ?? league?.league.scoringPeriod}:${teamId}`} league={league} teamId={teamId} games={scoreboardError ? games.map(game => ({ ...game, possession: null, redZone: false })) : games} onPlayerOpen={openRosterPlayer} />}
+
+    {tab === 'Matchup' && (scoreboardError || snapshot?.error) && league && <p className="shiva-note" role="status">Live feed temporarily unavailable. Showing the last received scores.</p>}
 
     {tab === 'Lineup' && (league ? <TeamRoster league={league} roster={roster} teamId={teamId}
       savedLeagues={savedLeagues} activeSavedId={activeSavedId} games={games} proTeams={PRO_TEAM}

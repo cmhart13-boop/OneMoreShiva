@@ -9,14 +9,31 @@ export function useMatchupWeek(savedId?: string, week?: number | null) {
   useEffect(() => {
     if (!key) return
     const controller = new AbortController()
-    fetch(key, { signal: controller.signal }).then(async response => {
-      if (!response.ok) throw new Error()
-      const { league } = await response.json()
-      if (!controller.signal.aborted) setResult({ key, data: league })
-    }).catch(() => {
-      if (!controller.signal.aborted) setResult({ key, error: 'The weekly matchup could not be loaded.' })
-    })
-    return () => controller.abort()
+    let fetching = false
+    const refresh = async () => {
+      if (fetching || document.hidden) return
+      fetching = true
+      try {
+        const response = await fetch(key, { signal: controller.signal, cache: 'no-store' })
+        if (!response.ok) throw new Error()
+        const { league } = await response.json()
+        if (!league) throw new Error()
+        if (!controller.signal.aborted) setResult({ key, data: league })
+      } catch {
+        if (!controller.signal.aborted) setResult(previous => ({
+          key, data: previous?.key === key ? previous.data : undefined,
+          error: 'The weekly matchup could not be refreshed.',
+        }))
+      } finally { fetching = false }
+    }
+    void refresh()
+    const timer = window.setInterval(refresh, 30_000)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [key])
   return key && result?.key === key ? result : undefined
 }

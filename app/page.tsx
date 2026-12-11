@@ -188,7 +188,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
   if (!revealed) return <Loading />
 
   return (
-    <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}${screen === 'Lineup' ? ' shiva-roster-screen' : ''}`}>
+    <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}${screen === 'Lineup' ? ' shiva-roster-screen' : ''}${screen === 'Matchup' ? ' shiva-matchup-screen' : ''}`}>
       <header className="shiva-header">
         <div className={`shiva-header-inner${screen === 'Home' ? ' shiva-home-header' : ''}`}>
           {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">

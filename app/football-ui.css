@@ -160,3 +160,50 @@ body .account-brand:has(.shiva-auth-wordmark) { flex-direction:column!important;
 .player-live-context b[data-difficulty=tough]{color:#ff888d}.player-live-context b[data-difficulty=favorable]{color:#6fe8a1}.player-live-context b[data-difficulty=neutral]{color:#e8ca86}
 .player-page .player-game-row{grid-template-columns:26px 52px minmax(0,1fr) 44px;gap:6px;padding:10px 7px;font-variant-numeric:tabular-nums}
 .player-page .player-game-row b{color:#fff}.player-page .player-game-row:nth-child(even){background:#ffffff04}
+
+/* Matchup screen: shared charcoal palette, compact top chrome, continuous lineup rows. */
+.shiva-app.shiva-matchup-screen > .shiva-header {padding-top:env(safe-area-inset-top,0px)!important;padding-bottom:0!important;box-shadow:none!important}
+.shiva-app.shiva-matchup-screen .shiva-header .shiva-header-inner {height:48px!important;min-height:48px!important}
+.shiva-app.shiva-matchup-screen .og-content.spec-content.shiva-content {padding:0 0 12px!important;animation:none!important}
+.shiva-app.shiva-matchup-screen .shiva-page {gap:0!important;margin:0!important}
+.shiva-app.shiva-matchup-screen .shiva-league-tabs {margin:0!important;padding:0 8px!important;gap:0!important;min-height:40px;border:0!important}
+.shiva-app.shiva-matchup-screen .shiva-league-tabs button {min-height:40px!important;border-radius:0!important}
+.shiva-app.shiva-matchup-screen .matchup-live {max-width:760px;width:100%;margin:0 auto!important;gap:4px!important;padding:0 10px 8px;color:var(--ink)}
+.shiva-app.shiva-matchup-screen .matchup-scoreboard {padding:7px 5px 4px!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.shiva-app.shiva-matchup-screen .matchup-scoreboard > header {justify-content:center;min-height:18px}
+.shiva-app.shiva-matchup-screen .matchup-scoreboard > header h2 {font-size:12px!important;color:var(--muted)!important;font-weight:650}
+.shiva-app.shiva-matchup-screen .matchup-teams {padding:6px 0 8px;gap:14px}
+.shiva-app.shiva-matchup-screen .matchup-team-avatar {width:36px;height:36px;background:var(--field);border:0}
+.shiva-app.shiva-matchup-screen .matchup-team-totals strong {color:var(--ink);font-size:clamp(26px,7vw,36px)}
+.shiva-app.shiva-matchup-screen .matchup-team-totals small,.shiva-app.shiva-matchup-screen .matchup-score-team > small {color:var(--muted);font-size:11px}
+.shiva-app.shiva-matchup-screen .matchup-score-team > b {font-size:13px;line-height:1.25}
+.shiva-app.shiva-matchup-screen .matchup-win span {color:var(--muted);font-size:11px}
+.shiva-app.shiva-matchup-screen .matchup-pagination {margin:0!important;min-height:14px;padding:1px 0!important}
+.shiva-app.shiva-matchup-screen .matchup-lineups {border-radius:12px;overflow:hidden;background:var(--surface)!important;border:0!important;box-shadow:none!important;padding:0!important}
+.shiva-app.shiva-matchup-screen .matchup-lineups > header {padding:9px 10px 7px;min-height:32px;background:var(--surface)}
+.shiva-app.shiva-matchup-screen .matchup-lineups > header h2 {font-size:13px!important;font-weight:700}
+.shiva-app.shiva-matchup-screen .matchup-lineups > header small {color:var(--muted);font-size:10px}
+.shiva-app.shiva-matchup-screen .matchup-live-row {display:grid!important;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)!important;gap:0!important;margin:0!important;min-height:60px;border:0!important;border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)!important;background:var(--surface)}
+.shiva-app.shiva-matchup-screen .matchup-live-row:nth-of-type(even) {background:color-mix(in srgb,var(--field) 47%,var(--surface))}
+.shiva-app.shiva-matchup-screen .matchup-position {background:transparent!important;border:0!important;color:var(--muted)!important;font-size:10px;font-weight:650;letter-spacing:-.025em}
+.shiva-app.shiva-matchup-screen .matchup-player-tile,.shiva-app.shiva-matchup-screen .matchup-vacancy {background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;min-height:60px;color:var(--ink)}
+.shiva-app.shiva-matchup-screen .matchup-player-tile {padding:7px 4px 7px 9px;gap:4px;min-width:0}
+.shiva-app.shiva-matchup-screen .matchup-player-tile:last-child {padding:7px 9px 7px 4px}
+.shiva-app.shiva-matchup-screen .matchup-player-name {gap:4px}
+.shiva-app.shiva-matchup-screen .matchup-player-name .iq-athlete {width:25px;height:28px;border-radius:5px;border:0!important;flex:none}
+.shiva-app.shiva-matchup-screen .matchup-player-name b {font-size:12px;line-height:1.2;overflow-wrap:anywhere;color:var(--ink);font-weight:650}
+.shiva-app.shiva-matchup-screen .matchup-player-info > small {font-size:10px;line-height:1.25;margin-top:2px;color:var(--muted)}
+.shiva-app.shiva-matchup-screen .matchup-game-state:empty {display:none}
+.shiva-app.shiva-matchup-screen .matchup-player-points strong {font-size:15px;color:var(--ink);font-weight:750}
+.shiva-app.shiva-matchup-screen .matchup-player-points small {font-size:9px;color:var(--muted)!important}
+.shiva-app.shiva-matchup-screen .matchup-live-row .matchup-player-tile[data-drive=possession] {--drive-color:#ffbf54;background:linear-gradient(#ffbf541c,#ffbf541c),var(--surface)!important}
+.shiva-app.shiva-matchup-screen .matchup-live-row .matchup-player-tile[data-drive=red-zone] {--drive-color:#ff6268;background:linear-gradient(#ff626823,#ff626823),var(--surface)!important}
+.shiva-app.shiva-matchup-screen .matchup-player-tile[data-drive]::before {width:4px;inset:6px auto 6px 0;border-radius:0 3px 3px 0;box-shadow:none}
+.shiva-app.shiva-matchup-screen .matchup-player-tile:last-child[data-drive]::before {inset:6px 0 6px auto;border-radius:3px 0 0 3px}
+.shiva-app.shiva-matchup-screen .matchup-key {color:var(--muted);font-size:11px;line-height:1.5;padding:8px 5px}
+.shiva-app.shiva-matchup-screen .matchup-key p {margin:5px 0}
+.shiva-app.shiva-matchup-screen .matchup-key [data-difficulty=tough] {color:#ff888d}
+.shiva-app.shiva-matchup-screen .matchup-key [data-difficulty=favorable] {color:#6fe8a1}
+html[data-theme=light] .shiva-app.shiva-matchup-screen .matchup-key [data-difficulty=tough] {color:#a70f1a}
+html[data-theme=light] .shiva-app.shiva-matchup-screen .matchup-key [data-difficulty=favorable] {color:#006330}
+@media(max-width:375px){.shiva-app.shiva-matchup-screen .matchup-player-name .iq-athlete{width:20px;height:24px}.shiva-app.shiva-matchup-screen .matchup-player-name b{font-size:11px}.shiva-app.shiva-matchup-screen .matchup-player-points strong{font-size:13px}.shiva-app.shiva-matchup-screen .matchup-live{padding-inline:5px}}

@@ -38,7 +38,7 @@ test('uses the current ESPN scoring-period lineup when the team roster shows dif
 test('updates actual points and possession while the matchup stays open', async ({ page }) => {
   await page.clock.install()
   const league: LeagueState = {
-    opponentRanks: espnOpponentRanks({1:{ratingsByOpponent:{1:{rank:7}}},3:{ratingsByOpponent:{8:{rank:27}}}}),
+    opponentRanks: espnOpponentRanks({1:{ratingsByOpponent:{1:{rank:7}}},3:{ratingsByOpponent:{8:{rank:20}}}}),
     league: { id: '123', season: 2026, name: 'Sunday League', provider: 'espn', scoringPeriod: 13,
       matchupPeriod: 13, rosterSlots: ['QB', 'WR'], scoringSettings: {} },
     teams: [1, 2, 3, 4].map(id => ({ id, name: `Team ${id}`, owners: [], wins: 7, losses: 5 })),
@@ -98,6 +98,13 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(score).toContainText('Win Prob')
   await expect(score.getByText('Live',{exact:true})).toHaveCount(0)
   await expect(score).toHaveCSS('background-image','none')
+  await expect(page.locator('.shiva-matchup-screen .shiva-header-inner')).toHaveCSS('height','48px')
+  const headerBounds = (await page.locator('.shiva-matchup-screen .shiva-header').boundingBox())!
+  const scoreBounds = (await score.boundingBox())!
+  expect(scoreBounds.y - headerBounds.y - headerBounds.height).toBeLessThan(60)
+  await expect(rows.locator('.matchup-position').first()).toHaveCSS('background-color','rgba(0, 0, 0, 0)')
+  await expect(rows.locator('[data-drive="red-zone"]')).not.toHaveCSS('background-image','none')
+  await expect(rows.locator('[data-difficulty=favorable]')).toContainText('(20)')
   await expect(rows.locator('[data-difficulty=tough]')).toHaveCSS('color','rgb(255, 136, 141)')
   await expect(rows.locator('[data-difficulty=favorable]')).toHaveCSS('color','rgb(111, 232, 161)')
   const stripe = (drive:string) => rows.locator('[data-drive="'+drive+'"]').evaluate(el=>getComputedStyle(el,'::before').backgroundColor)
