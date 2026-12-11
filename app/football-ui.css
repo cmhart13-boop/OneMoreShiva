@@ -22,7 +22,7 @@ html[data-theme=light] .shiva-app { --iq-blue:#174c9b; --iq-teal:#006453; --iq-v
 .shiva-app .shiva-top-performers .shiva-performer-cards > li { display:grid;grid-template-rows:auto 1fr auto; justify-items:center; align-items:start; text-align:center; padding:8px 3px; overflow:hidden; background:linear-gradient(180deg,color-mix(in srgb,var(--iq-blue) 12%,var(--surface)),var(--surface));border:1px solid var(--line); }
 .shiva-app .shiva-performer-cards .shiva-leader-name { justify-items:center; text-align:center; width:100%; }
 .shiva-app .shiva-performer-cards li :is(b,small,strong,img,.player-silhouette) { margin-inline:auto; text-align:center; }
-.shiva-app .shiva-top-performers .shiva-performer-cards strong { display:block; color:var(--ink) !important; font-weight:800; font-size:1.03rem; }
+.shiva-app .shiva-top-performers .shiva-performer-cards strong { display:block; color:var(--iq-amber) !important; font-weight:800; font-size:1.03rem; }
 .shiva-app .shiva-top-performers li strong span { color:var(--iq-blue); }
 .shiva-app .shiva-top-performers .iq-trend span { display:block; line-height:1.25; font-size:.72rem; }
 .shiva-app .shiva-top-performers .shiva-leader-caption { font-size:.8rem; color:var(--muted); }
