@@ -16,7 +16,7 @@ type Mode = 'signin' | 'signup'
 const REMEMBERED_EMAIL_KEY = 'shiva-remembered-email'
 const SIGNOUT_EVENT = 'shiva-signed-out-at'
 
-export default function AccountGate({ settingsPage = false, children }: { settingsPage?: boolean; children?: ReactNode }) {
+export default function AccountGate({ settingsPage = false, children }: { settingsPage?: boolean; children?: ReactNode | ((leagues: SavedLeague[], launching: boolean) => ReactNode) }) {
   const [user, setUser] = useState<SessionUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [launching, setLaunching] = useState(!settingsPage)
@@ -47,6 +47,8 @@ export default function AccountGate({ settingsPage = false, children }: { settin
   const welcome = !showSplash && !user && !open
   const needsLeague = !!user && leagueListReady && leagues.length === 0
   const showForm = !showSplash && (open || needsLeague)
+  // Mount the authenticated dashboard under its own splash gate as soon as its saved leagues arrive.
+  const canPreloadHome = !settingsPage && !loading && !!user && leagueListReady && !needsLeague && typeof children === 'function'
   const sequence = useRef(0)
 
   useEffect(() => {
@@ -108,7 +110,18 @@ export default function AccountGate({ settingsPage = false, children }: { settin
     function onStorage(event: StorageEvent) {
       if (event.key === SIGNOUT_EVENT) { clearActiveLeague(); window.location.replace('/') }
     }
-    function onPageShow(event: PageTransitionEvent) { if (event.persisted) window.location.reload() }
+    function onPageShow(event: PageTransitionEvent) {
+      // Back/forward cache restores the mounted dashboard; don't force another splash and reload.
+      if (event.persisted) {
+        void getSession().then(async response => {
+          if (response.status === 401 || (response.ok && !(await response.json()).user)) {
+            clearActiveLeague(); window.location.replace('/')
+          } else if (response.ok) {
+            window.dispatchEvent(new Event('shiva:refresh-leagues'))
+          }
+        }).catch(() => {})
+      }
+    }
     window.addEventListener('storage', onStorage)
     window.addEventListener('pageshow', onPageShow)
     window.addEventListener('shiva:auth-changed', sync)
@@ -343,14 +356,14 @@ export default function AccountGate({ settingsPage = false, children }: { settin
     setOpen(true)
   }
 
-  if (showSplash) return <Loading />
+  if (showSplash && !canPreloadHome) return <Loading />
   if (error && !showForm && (!user || !leagueListReady)) return <main className="preferences-page">
     <p role="alert">{error}</p><button className="settings-primary" onClick={() => window.location.reload()}>Try again</button>
   </main>
 
   return <>
     {user && leagueListReady && !needsLeague && (settingsPage ? <AccountSettings user={user} busy={busy} leagues={leagues} error={!open ? error : ''}
-      openAccount={openAccount} signOut={signOut} saved={setUser} /> : children)}
+      openAccount={openAccount} signOut={signOut} saved={setUser} /> : typeof children === 'function' ? children(leagues, launching) : children)}
     {welcome && typeof document !== 'undefined' ? createPortal(
       <div ref={overlay} tabIndex={-1} className="shiva-welcome" role="dialog" aria-modal="true" aria-label="Welcome to Shiva">
         <div className="shiva-welcome-brand">

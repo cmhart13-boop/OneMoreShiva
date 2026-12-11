@@ -22,7 +22,7 @@ export function homeWeekAt(now: number, calendar?: Calendar) {
 
 export function useHomeWeek() {
   const [calendar, setCalendar] = useState<Calendar>()
-  const [now, setNow] = useState<number>()
+  const [now, setNow] = useState<number>(() => Date.now())
   useEffect(() => {
     const controller = new AbortController()
     try {

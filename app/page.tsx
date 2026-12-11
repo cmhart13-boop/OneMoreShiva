@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import ShivaMark from '../components/ShivaMark'
 import ShivaLogo from '../components/ShivaLogo'
 import AccountGate from '../components/AuthButton'
+import Loading from './loading'
 import CoachView, { type CoachTab } from '../components/CoachView'
 import GuideView from '../components/GuideView'
 import HomeDashboard from '../components/HomeDashboard'
@@ -93,10 +94,10 @@ function LeaguePicker({ account }: { account: LiveLeagues }) {
 }
 
 export default function HomePage() {
-  return <AccountGate><ShivaApp /></AccountGate>
+  return <AccountGate>{(leagues, launching) => <ShivaApp initialLeagues={leagues} launching={launching} />}</AccountGate>
 }
 
-function ShivaApp() {
+function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]; launching: boolean }) {
   const [screen, setScreen] = useState('Home')
   useEffect(()=>{
     if (window.location.hash==='#dynasties') setScreen('Shiva Dynasties')
@@ -108,17 +109,27 @@ function ShivaApp() {
   const [teamVisit, setTeamVisit] = useState(0)
   const [playerSection, setPlayerSection] = useState<CoachTab>('Players')
 
-  const account = useLiveLeagues()
+  const account = useLiveLeagues(initialLeagues)
+  const [revealed, setRevealed] = useState(false)
+  const [playerWaitExpired, setPlayerWaitExpired] = useState(false)
   const active = account.leagues.find(row => row.id === account.activeId) ?? account.leagues[0]
   const league = active?.league_data ?? null
   const period = useHomeWeek()
   const expandedTab = leaderTabs.find(tab => tab === screen)
   const showingLeaders = screen === 'Home' || !!expandedTab
   const homeWeek = homeScoringWeek(league, period)
-  const livePlayers = useLivePlayers(league?.league.season, league?.league.scoringPeriod)
+  const livePlayers = useLivePlayers(league?.league.season, league?.league.scoringPeriod, !!league)
   const separateWeek = homeWeek != null && homeWeek !== (league?.league.scoringPeriod ?? livePlayers.playerWeek)
   const weeklyPlayers = useLivePlayers(league?.league.season ?? period.season, homeWeek, showingLeaders && separateWeek)
   const scores = separateWeek ? weeklyPlayers : livePlayers
+  useEffect(() => {
+    if (!account.ready || revealed) return
+    const timer = window.setTimeout(() => setPlayerWaitExpired(true), 1800)
+    return () => window.clearTimeout(timer)
+  }, [account.ready, revealed])
+  useEffect(() => {
+    if (!launching && account.ready && (scores.playerReady || playerWaitExpired)) setRevealed(true)
+  }, [launching, account.ready, scores.playerReady, playerWaitExpired])
   const rankedPlayers = !homeWeek || scores.playerWeek === homeWeek ? scores.players : []
   const hasPoints = rankedPlayers.some(player => (player.scoredPoints ?? 0) > 0)
   const scoredWeek = homeWeek ?? scores.playerWeek
@@ -173,6 +184,8 @@ function ShivaApp() {
   const inTeam = screen === 'Lineup' || screen === 'Matchup'
   const inPlayers = ['Players', 'Player Watch', 'All Players'].includes(screen)
   const navTarget = inLeague || inHistory ? 'League' : inTeam ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
+
+  if (!revealed) return <Loading />
 
   return (
     <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}${screen === 'Lineup' ? ' shiva-roster-screen' : ''}`}>

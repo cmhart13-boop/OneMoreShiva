@@ -7,6 +7,8 @@ export function useLivePlayers(season?: number, week?: number | null, enabled = 
   const [players, setPlayers] = useState<Player[]>([])
   const [playerError, setPlayerError] = useState('')
   const [playerWeek, setPlayerWeek] = useState<number | null>(null)
+  const [settledQuery, setSettledQuery] = useState<string | null>(null)
+  const requestKey = `${season ?? ''}:${week ?? ''}`
 
   useEffect(() => {
     let stopped = false
@@ -33,9 +35,13 @@ export function useLivePlayers(season?: number, week?: number | null, enabled = 
           setPlayers(data.players || [])
           setPlayerWeek(data.week ?? null)
           setPlayerError('')
+          setSettledQuery(requestKey)
         }
       } catch {
-        if (!stopped) setPlayerError('ESPN player data could not refresh.')
+        if (!stopped) {
+          setPlayerError('ESPN player data could not refresh.')
+          setSettledQuery(requestKey)
+        }
       } finally {
         current = undefined
       }
@@ -53,5 +59,5 @@ export function useLivePlayers(season?: number, week?: number | null, enabled = 
     }
   }, [season, week, enabled])
 
-  return { players, playerError, playerWeek }
+  return { players, playerError, playerWeek, playerReady: !enabled || settledQuery === requestKey }
 }

@@ -66,7 +66,7 @@ function MatchupCard({ selected, open, current = false, period }: {
         {probability === null ? 'Win probability unavailable' : 'Win Prob'}
         {selected?.syncError ? ' · Last saved data' : ''}
       </small>
-    </> : saved ? <p className="shiva-note">{snapshot?.error || 'Loading weekly matchup…'}</p> : <>
+    </> : selected ? <p className="shiva-note" role="status">{selected.syncError || snapshot?.error || 'Loading your saved matchup…'}</p> : <>
       <p className="shiva-note">Connect your league to see your matchup.</p>
       <button className="shiva-primary" type="button" onClick={openAddLeague}>Connect League</button>
     </>}
