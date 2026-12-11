@@ -211,7 +211,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
             <section className="shiva-tools" aria-label="Shiva tools">
               <h2>Fantasy Tools</h2>
               <nav className="og-shortcuts" aria-label="Shiva features">
-                {tools.map(item => <button data-feature={item.target} key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b>{item.target==='Start / Sit'&&<small>Compare two starters →</small>}</button>)}
+                {tools.map(item => <button aria-label={item.label} aria-describedby={item.target==='Start / Sit' ? 'compare-starters' : undefined} data-feature={item.target} key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b>{item.target==='Start / Sit'&&<small id="compare-starters">Compare two starters →</small>}</button>)}
               </nav>
             </section>
           </HomeDashboard>

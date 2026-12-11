@@ -165,7 +165,7 @@ export default function TeamRoster({
         <strong aria-label="Team score">{formatPoints(score?.score)}</strong>
       </div>
       <div className="team-roster-context">
-        {showSelectors && <div className="team-roster-select team-roster-league-select">
+        {(showSelectors || leagues.length > 1) && <div className="team-roster-select team-roster-league-select">
           <select aria-label="Active league" value={selectedLeague?.id || ''} onChange={event => onLeagueChange(event.target.value)}>
             {!selectedLeague && <option value="" disabled>{league.league.name}</option>}
             {leagues.map(item => <option key={item.id} value={item.id}>

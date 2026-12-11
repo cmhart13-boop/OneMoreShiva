@@ -46,7 +46,7 @@ test('Home preview opens both leagues and History filters records, trophies and 
   await expect(page.locator('.hist-scroll tbody tr').first()).toContainText('1,979.4')
   await page.getByLabel('Leaderboard').selectOption('Four-year win leaders')
   await expect(page.locator('.hist-scroll tbody tr').first()).toContainText('45–11')
-  await page.getByRole('button', { name: 'Sako: Worst of the Worst' }).click()
+  await page.getByRole('navigation', {name:'History sections'}).getByRole('button', { name: 'Sako: Worst of the Worst', exact:true }).click()
   await page.getByLabel('League', { exact: true }).selectOption('1506903')
   const worst = page.locator('.hist-scroll tbody tr')
   await expect(worst).toHaveCount(10)

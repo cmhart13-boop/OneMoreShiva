@@ -77,20 +77,44 @@ test('Home shows each affected player and only actionable lineup moves', async (
     }
   }
   await page.emulateMedia({ reducedMotion: 'no-preference' })
-  for (const [kind, axis] of [['rain', 'y'], ['wind', 'x'], ['snow', 'y']] as const) {
-    const travel = await quarterback.locator(`.wx-${kind} svg > g`).evaluate(node => {
-      const animation = node.getAnimations()[0]
-      animation.pause()
-      animation.currentTime = Number(animation.effect!.getTiming().duration) / 2
-      const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform)
-      animation.play()
-      return { x: matrix.e, y: matrix.f }
-    })
-    expect(travel[axis]).toBeGreaterThan(0)
-    expect(travel[axis === 'x' ? 'y' : 'x']).toBe(0)
-  }
+  const rain = quarterback.locator('.wx-rain .wx-falling')
+  const travel = await rain.evaluate(node => {
+    const animation = node.getAnimations()[0]
+    animation.pause()
+    animation.currentTime = Number(animation.effect!.getTiming().duration) / 2
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform)
+    animation.play()
+    return { x: matrix.e, y: matrix.f }
+  })
+  expect(travel.y).toBeGreaterThan(0)
+  expect(travel.x).toBe(0)
+  // Wind moves a highlight across the path. Frost grows down over the snowflake.
+  const wind = quarterback.locator('.wx-wind linearGradient')
+  const frost = quarterback.locator('.wx-snow clipPath rect')
+  await expect(wind.locator('animateTransform')).toHaveCount(1)
+  await expect(frost.locator('animate')).toHaveCount(1)
+  const shift = await wind.evaluate((gradient: SVGLinearGradientElement) => {
+    const svg = gradient.ownerSVGElement!
+    svg.pauseAnimations()
+    svg.setCurrentTime(1.5)
+    const { e, f } = gradient.gradientTransform.animVal.getItem(0).matrix
+    svg.unpauseAnimations()
+    return { x:e, y:f }
+  })
+  expect(shift.x).toBeGreaterThan(0)
+  expect(shift.y).toBe(0)
+  const depth = await frost.evaluate((rect: SVGRectElement) => {
+    const svg = rect.ownerSVGElement!
+    svg.pauseAnimations()
+    svg.setCurrentTime(2.5)
+    const height = rect.height.animVal.value
+    svg.unpauseAnimations()
+    return height
+  })
+  expect(depth).toBeGreaterThan(0)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(quarterback.locator('.wx-blowing')).toHaveCSS('animation-name', 'none')
+  await expect(wind.locator('animateTransform')).toHaveCount(0)
+  await expect(frost.locator('animate')).toHaveCount(0)
   await expect(quarterback.locator('.wx-rain .wx-falling')).toHaveCSS('animation-name', 'none')
   await push.screenshot({ path: testInfo.outputPath('weather-alerts.png') })
   await push.getByRole('button', { name: /Forecast for Starting Quarterback/ }).click()
