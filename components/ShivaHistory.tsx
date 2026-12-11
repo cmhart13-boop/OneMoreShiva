@@ -381,6 +381,7 @@ function Sacco({ scope, seasons }: { scope: string; seasons: Season[] }) {
   return (
     <>
       <h2>Sako: Worst of the Worst</h2>
+      <p className="hist-meta" style={{ fontSize: 15, fontWeight: 600, fontStyle: 'italic', margin: '8px 0 16px' }}>It sucks to suck, and these teams sucked the most</p>
       <p className="hist-meta">Top 10 · {completed.length} completed team-seasons · {Math.min(...completed.map(r => r.year))}–{Math.max(...completed.map(r => r.year))}</p>
       <details className="hist-method"><summary>How teams rank</summary><p>Lowest points per game plus 100 times winning percentage (as a fraction) ranks worst. Over 14 games, one extra win offsets 100 points for. This lets substantially weaker scoring outweigh a better record and adjusts for season length. Only completed regular seasons count; ties count as half a win.</p></details>
       <div className="hist-scroll"><table><thead><tr><th>#</th><th>Manager / team</th><th>Record</th><th>PF</th><th>PPG</th></tr></thead><tbody>
