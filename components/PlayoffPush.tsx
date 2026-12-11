@@ -11,7 +11,7 @@ import { analyzeLineup, eligible } from '../lib/lineup-assist'
 import type { LeagueRosterRow, LeagueState } from '../lib/types'
 
 type Slate = { games: GameWeather[]; byeTeams: string[]; week: number; season: number; checkedAt: string }
-const previewTabs=['Weather Impact','Shiva Assist','Dynasty Runs'] as const
+const previewTabs=['Weather Impact','Start/Sit','Dynasties'] as const
 function timeAt(time: string, timeZone?: string) {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short' })
     .format(new Date(time))
@@ -111,18 +111,6 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
   const weatherStatus=!inSeason ? 'Roster weather is available for connected teams in Weeks 13–17.'
     : !current ? (failed?'Weather is temporarily unavailable.':'Checking stadium forecasts…')
     : unresolved || !games.length ? 'Some stadium forecasts are pending.' : 'No weather alerts for this roster.'
-  if (!showAll) return <section className="shiva-surface push-card push-preview" aria-label="Playoff Push">
-    <header><h2 className="push-wordmark"><svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><path d="M5 7h7v8H5M5 22h7v8H5M12 11h7v15h-7M19 18h10" stroke="currentColor" strokeWidth="2.4"/><circle cx="29" cy="18" r="3" fill="currentColor"/></svg><span>Playoff <em>Push</em></span></h2>{week&&<small>Week {week}</small>}</header>
-    <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}><svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t==='Weather Impact'?<path d="M4 14a4 4 0 013-7 5 5 0 019 1 3.5 3.5 0 010 7H5m3 3-1 2m6-2-1 2m6-2-1 2"/>:t==='Shiva Assist'?<><circle cx="5" cy="18" r="2"/><path d="M5 16v-4a3 3 0 013-3h8m-3-3 4 3-4 3m4 3 4 4m0-4-4 4"/></>:<path d="M8 4h8v4c0 4-2 6-4 6s-4-2-4-6Zm0 2H4v2c0 3 2 4 5 4m7-6h4v2c0 3-2 4-5 4m-3 2v4m-4 2h8"/>}</svg>{t}</button>)}</nav>
-    {tab==='Weather Impact'&&<>{ordered.length?<div className="push-weather-grid">{ordered.slice(0,3).map(({game,player})=>
-      <button key={player.playerId} aria-label={`Forecast for ${player.player}: ${game.alerts.map(k=>weatherLabels[k]).join(', ')}`}
-        onClick={()=>open(`Weather Impact/${game.id}`)}><small>{player.position} · {proTeam(player)}</small><b>{player.player}</b>
-        <WeatherSymbols kinds={game.alerts}/></button>)}</div>:<p className="shiva-note" role="status">{weatherStatus}</p>}
-      <button className="push-more" onClick={()=>open('Weather Impact')}>See more <span aria-hidden="true">›</span></button></>}
-    {tab==='Dynasty Runs'&&<><ol className="push-dynasties">{previewRuns.map((r,i)=><li key={r.manager+r.start}><span>{i+1}</span><b>{r.manager}</b><small>{r.start}–{r.end}</small></li>)}</ol><button className="push-more" onClick={()=>open('Shiva Dynasties')}>See more <span aria-hidden="true">›</span></button></>}
-    {tab==='Shiva Assist'&&<><button className="push-assist" onClick={()=>open('Shiva Assist')}><b>Maximize Lineup</b><span>Review your starters, bench and projected gains.</span></button><button className="push-more" onClick={()=>open('Shiva Assist')}>See more <span aria-hidden="true">›</span></button></>}
-  </section>
-  if (!league || !inSeason) return <p className="shiva-note">{weatherStatus}</p>
   const now = Date.now()
   const canMove = (row: LeagueRosterRow) => {
     const team = proTeam(row)
@@ -137,9 +125,21 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
   )
   // The optimizer keeps locked starters in place. A zero-point bye or inactive starter
   // remains movable, but cannot displace a candidate with a higher projection.
-  const analysis = current && !failed && analyzeLineup(league.league.rosterSlots, roster, leaguePoints, canMove)
+  const analysis = league && current && !failed && analyzeLineup(league.league.rosterSlots, roster, leaguePoints, canMove)
   const moves = analysis ? analysis.rows.filter(row => row.to && canStart(row.to)
     && row.from?.playerId !== row.to.playerId && row.toPoints != null && row.toPoints > (row.fromPoints ?? 0)) : []
+  if (!showAll) return <section className="shiva-surface push-card push-preview" aria-label="Playoff Push">
+    <header><h2 className="push-wordmark"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M8 3h16v5h6v4c0 5-4 8-9 8l-3 4v3h7v3H7v-3h7v-3l-3-4C6 20 2 17 2 12V8h6zm0 8H5v1c0 3 2 5 5 5zm16 0-2 6c3 0 5-2 5-5v-1z"/></svg><span>PLAYOFF PUSH</span><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path d="M3 4h9v10H3m0 8h9v10H3m9-23h9v18h-9m9-9h12"/></svg></h2>{week&&<small>Week {week}</small>}</header>
+    <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}><svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t==='Weather Impact'?<path d="M4 14a4 4 0 013-7 5 5 0 019 1 3.5 3.5 0 010 7H5m3 3-1 2m6-2-1 2m6-2-1 2"/>:t==='Start/Sit'?<><circle cx="5" cy="18" r="2"/><path d="M5 16v-4a3 3 0 013-3h8m-3-3 4 3-4 3m4 3 4 4m0-4-4 4"/></>:<path d="M8 4h8v4c0 4-2 6-4 6s-4-2-4-6Zm0 2H4v2c0 3 2 4 5 4m7-6h4v2c0 3-2 4-5 4m-3 2v4m-4 2h8"/>}</svg>{t}</button>)}</nav>
+    {tab==='Weather Impact'&&<>{ordered.length?<div className="push-weather-grid">{ordered.slice(0,3).map(({game,player})=>
+      <button key={player.playerId} aria-label={`Forecast for ${player.player}: ${game.alerts.map(k=>weatherLabels[k]).join(', ')}`}
+        onClick={()=>open(`Weather Impact/${game.id}`)}><small>{player.position} · {proTeam(player)}</small><b>{player.player}</b>
+        <WeatherSymbols kinds={game.alerts}/></button>)}</div>:<p className="shiva-note" role="status">{weatherStatus}</p>}
+      <button className="push-more" onClick={()=>open('Weather Impact')}>See more <span aria-hidden="true">›</span></button></>}
+    {tab==='Dynasties'&&<><ol className="push-dynasties">{previewRuns.map((r,i)=><li key={r.manager+r.start}><span>{i+1}</span><b>{r.manager}</b><small>{r.start}–{r.end}</small></li>)}</ol><button className="push-more" onClick={()=>open('Shiva Dynasties')}>See more <span aria-hidden="true">›</span></button></>}
+    {tab==='Start/Sit'&&<><button className="push-assist" onClick={()=>open('Shiva Assist')}><b>{roster[0]?.team || 'Your lineup'}</b>{moves[0]?.to ? <><span className="push-swap"><strong>START {moves[0].to.player}</strong><span>↔</span><strong>SIT {moves[0].from?.player || 'Open slot'}</strong></span><span>Projected gain: +{((moves[0].toPoints ?? 0)-(moves[0].fromPoints ?? 0)).toFixed(1)} points at {moves[0].slot}.</span></> : <span>{!current || failed ? 'Checking kickoff times and projections…' : 'No higher-projected eligible lineup change found.'}</span>}</button><button className="push-more" onClick={()=>open('Shiva Assist')}>See more <span aria-hidden="true">›</span></button></>}
+  </section>
+  if (!league || !inSeason) return <p className="shiva-note">{weatherStatus}</p>
   const used = new Set(moves.map(row => row.to?.playerId))
   const rostered = new Set(league.roster.map(row => row.playerId))
   const freeAgents = league.playerPoolAvailable === true ? league.freeAgents.filter(agent =>
