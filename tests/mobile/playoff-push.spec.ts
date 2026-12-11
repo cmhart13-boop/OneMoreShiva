@@ -55,7 +55,7 @@ test('Home shows each affected player and only actionable lineup moves', async (
   await expect(wordmark).toBeVisible()
   const logoBox = (await wordmark.boundingBox())!
   const weekBox = (await push.getByText('Week 15', { exact: true }).boundingBox())!
-  expect(logoBox.x + logoBox.width).toBeLessThan(weekBox.x)
+  expect(weekBox.y + weekBox.height).toBeLessThanOrEqual(logoBox.y + 2)
   await expect(push.getByRole('button', { name: 'Weather Impact' })).toHaveAttribute('aria-pressed','true')
   await expect(push.getByRole('button', { name: /^Forecast for / })).toHaveCount(3)
   const quarterback = push.getByRole('button', { name: /Forecast for Starting Quarterback/ })
@@ -102,7 +102,7 @@ test('Home shows each affected player and only actionable lineup moves', async (
   await expect(push.getByRole('link', { name: 'Open lineup in ESPN ↗' })).toHaveAttribute('href', /teamId=1/)
   await expect(page.getByText('GB at DET · Ford Field · Indoors')).toBeVisible()
   await page.getByRole('button',{name:'Go back'}).click()
-  await push.getByRole('button',{name:'Shiva Assist',exact:true}).click()
+  await push.getByRole('button',{name:'Start/Sit',exact:true}).click()
   await push.getByRole('button',{name:'See more'}).click()
   await expect(page.getByRole('heading',{name:'Shiva Assist',exact:true})).toBeVisible()
 })
