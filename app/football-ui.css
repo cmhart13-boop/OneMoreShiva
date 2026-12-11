@@ -138,3 +138,9 @@ html[data-theme=light] .shiva-app .matchup-player-info [data-difficulty=favorabl
 /* iPhone (iOS 26) blurs whatever scrolls under the status bar. Pin the header with a solid
    background so iOS treats it as a fixed top bar and stops blurring the logo. */
 .shiva-app > .shiva-header{position:sticky!important;top:0!important;z-index:1500!important;background:#0f1011!important;box-shadow:-24px 0 0 #0f1011,24px 0 0 #0f1011!important;transform:none!important;filter:none!important}
+
+/* Authentication: the same white/blue wordmark as the splash, without the trophy. */
+body .shiva-welcome-brand h1.shiva-auth-wordmark { margin:0; line-height:1; }
+body :is(.shiva-welcome-brand,.account-brand) .shiva-auth-wordmark .shiva-wordmark { display:inline-block!important; position:static!important; font-family:"Inter Variable",Inter,system-ui,sans-serif!important; font-size:clamp(28px,8vw,46px)!important; font-weight:850!important; line-height:1!important; letter-spacing:.035em!important; color:#fff!important; white-space:nowrap!important; text-shadow:none!important; filter:none!important; margin:0!important; }
+body :is(.shiva-welcome-brand,.account-brand) .shiva-auth-wordmark .shiva-wordmark > span { display:inline!important; font:inherit!important; letter-spacing:inherit!important; color:#488CFF!important; margin:0!important; }
+body .account-brand:has(.shiva-auth-wordmark) { flex-direction:column!important; align-items:center!important; text-align:center!important; gap:12px!important; }

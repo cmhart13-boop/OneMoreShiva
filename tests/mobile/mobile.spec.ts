@@ -131,8 +131,17 @@ test('login form fits the viewport and returns to the splash', async ({page}) =>
   const trophyBox = (await trophy.boundingBox())!
   expect(titleBox.y + titleBox.height).toBeLessThan(trophyBox.y)
   expect(Math.abs(titleBox.x + titleBox.width / 2 - trophyBox.x - trophyBox.width / 2)).toBeLessThan(1)
+  const welcome = page.getByRole('dialog',{name:'Welcome to Shiva'})
+  const welcomeLogo = welcome.locator('.shiva-wordmark')
+  await expect(welcomeLogo).toBeVisible()
+  await expect(welcomeLogo).toHaveText('SHIVA IQ')
+  await expect(welcomeLogo).toHaveCSS('color','rgb(255, 255, 255)')
+  await expect(welcomeLogo.getByText('IQ',{exact:true})).toHaveCSS('color','rgb(72, 140, 255)')
+  await expect(welcome.locator('.shiva-mark')).toHaveCount(0)
   await page.getByRole('button',{name:'Log In'}).click()
   const dialog = page.getByRole('dialog',{name:'Shiva account'})
+  await expect(dialog.locator('.shiva-wordmark')).toHaveText('SHIVA IQ')
+  await expect(dialog.locator('.shiva-wordmark > span')).toHaveCSS('color','rgb(72, 140, 255)')
   await expect(dialog.getByLabel('Password')).toBeVisible()
   const bounds = (await dialog.boundingBox())!
   expect(bounds.x).toBeGreaterThanOrEqual(0)

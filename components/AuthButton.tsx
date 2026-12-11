@@ -1,6 +1,7 @@
 'use client'
 
 import ShivaMark from './ShivaMark'
+import ShivaLogo from './ShivaLogo'
 import Loading from '../app/loading'
 import AccountSettings, { type AccountUser as SessionUser } from './AccountSettings'
 import { getSession } from '../lib/client-session'
@@ -353,8 +354,7 @@ export default function AccountGate({ settingsPage = false, children }: { settin
     {welcome && typeof document !== 'undefined' ? createPortal(
       <div ref={overlay} tabIndex={-1} className="shiva-welcome" role="dialog" aria-modal="true" aria-label="Welcome to Shiva">
         <div className="shiva-welcome-brand">
-          <ShivaMark />
-          <h1>Shiva <span>Fantasy IQ</span></h1>
+          <h1 className="shiva-auth-wordmark"><ShivaLogo wordmarkOnly /></h1>
           <p>All your fantasy teams, one home.</p>
         </div>
         <div className="shiva-welcome-actions">
@@ -367,7 +367,7 @@ export default function AccountGate({ settingsPage = false, children }: { settin
       <section className="account-modal" role="dialog" aria-modal="true" aria-label="Shiva account">
         {!needsLeague && <button type="button" className="account-close" aria-label={!user ? "Back" : "Close"} disabled={busy} onClick={closeAccount}>×</button>}
         <div className="account-brand">
-          <ShivaMark />
+          {user ? <ShivaMark /> : <span className="shiva-auth-wordmark"><ShivaLogo wordmarkOnly /></span>}
           <div><strong>{(addRequested || needsLeague) && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</strong></div>
         </div>
 
