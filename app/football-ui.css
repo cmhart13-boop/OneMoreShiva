@@ -127,3 +127,10 @@ html[data-theme=light] .shiva-app .matchup-player-info [data-difficulty=favorabl
 .shiva-app .shiva-home-header .iq-header-type{font-size:26px!important;font-weight:850!important;line-height:1!important;filter:none!important;text-shadow:none!important;transform:none!important;opacity:1!important}
 .shiva-app .shiva-home-header .shiva-mark{width:24px!important;height:32px!important;filter:none!important;transform:none!important}
 .shiva-app:has(.shiva-home-header) .og-content.spec-content.shiva-content{padding-top:4px!important}
+
+/* Header logo: horizontal lockup (sharp trophy cutout + SHIVA IQ), and no hairline under the header */
+.shiva-app .shiva-home-header .shiva-brand .shiva-lockup{display:flex;align-items:center;gap:10px}
+.shiva-app .shiva-home-header .shiva-brand .shiva-lockup-trophy{display:block;height:40px!important;width:auto!important;max-width:none!important;object-fit:contain;filter:none!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.shiva-app .shiva-home-header .shiva-lockup .iq-header-type{font-size:30px!important;line-height:1!important;letter-spacing:-.045em!important}
+.shiva-app .shiva-header,.shiva-app .shiva-header .shiva-header-inner{border-bottom:0!important;box-shadow:none!important}
+.shiva-app .shiva-header::after,.shiva-app .shiva-header::before{display:none!important;content:none!important}
