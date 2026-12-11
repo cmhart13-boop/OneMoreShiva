@@ -144,3 +144,19 @@ body .shiva-welcome-brand h1.shiva-auth-wordmark { margin:0; line-height:1; }
 body :is(.shiva-welcome-brand,.account-brand) .shiva-auth-wordmark .shiva-wordmark { display:inline-block!important; position:static!important; font-family:"Inter Variable",Inter,system-ui,sans-serif!important; font-size:clamp(28px,8vw,46px)!important; font-weight:850!important; line-height:1!important; letter-spacing:.035em!important; color:#fff!important; white-space:nowrap!important; text-shadow:none!important; filter:none!important; margin:0!important; }
 body :is(.shiva-welcome-brand,.account-brand) .shiva-auth-wordmark .shiva-wordmark > span { display:inline!important; font:inherit!important; letter-spacing:inherit!important; color:#488CFF!important; margin:0!important; }
 body .account-brand:has(.shiva-auth-wordmark) { flex-direction:column!important; align-items:center!important; text-align:center!important; gap:12px!important; }
+
+/* Player team marks sit behind the cutout, never on top of the player's face. */
+.shiva-app .iq-athlete .iq-athlete-club{z-index:0;inset:5% auto auto 4%!important;width:75%!important;height:85%!important;object-fit:contain!important;opacity:.66;filter:none!important}
+.shiva-app .iq-athlete .iq-cutout{z-index:1;left:50%!important;transform:translateX(-50%);width:116%!important;height:100%!important;object-fit:contain!important;object-position:center bottom!important;bottom:0!important}
+.shiva-app .shiva-performer-cards .iq-athlete .iq-athlete-club{inset:3% auto auto 6%!important;width:75%!important;height:85%!important;opacity:.75}
+.shiva-app .shiva-top-performers li[role=button]{cursor:pointer;touch-action:pan-y}
+.shiva-app .shiva-top-performers li[role=button]:focus-visible{outline:2px solid #488cff;outline-offset:2px}
+.player-page-hero{isolation:isolate}
+.player-page-hero .player-page-team-logo{position:absolute!important;z-index:1;right:3%;top:8%;width:55%!important;height:87%!important;object-fit:contain!important;opacity:.42;pointer-events:none;max-width:none!important;filter:none!important}
+.player-page-hero .player-page-defense-logo{opacity:1;right:0;top:12%;width:48%!important;height:78%!important}
+.player-page-hero .player-detail-photo{z-index:2;position:relative}
+.player-page-hero .player-page-copy{z-index:3}
+.player-live-context{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:8px 16px;color:#aeb5c0;font-size:12px}
+.player-live-context b[data-difficulty=tough]{color:#ff888d}.player-live-context b[data-difficulty=favorable]{color:#6fe8a1}.player-live-context b[data-difficulty=neutral]{color:#e8ca86}
+.player-page .player-game-row{grid-template-columns:26px 52px minmax(0,1fr) 44px;gap:6px;padding:10px 7px;font-variant-numeric:tabular-nums}
+.player-page .player-game-row b{color:#fff}.player-page .player-game-row:nth-child(even){background:#ffffff04}

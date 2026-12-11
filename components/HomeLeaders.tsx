@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { PlayerDetailOverlay, type PlayerDetailData } from './PlayerMedia'
 import { leaderTabs, scoringLeaders, waiverLeaders, type LeaderTab } from '../lib/home-leaders'
 import type { LeagueState, Player } from '../lib/types'
 import FootballPortrait, { clubStyle } from './FootballPortrait'
@@ -10,6 +11,11 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
   tab: LeaderTab; select: (tab: LeaderTab) => void; expanded?: boolean; open: (screen: string) => void
   players: Player[]; league?: LeagueState | null; week?: number | null; previous?: boolean; error: string
 }) {
+  const [selected, setSelected] = useState<PlayerDetailData | null>(null)
+  const selectPlayer = (row: typeof visible[number]) => {
+    const live = players.find(p => String(p.espnId || p.id) === String(row.id))
+    setSelected({ ...live, id: row.id, espnId: row.id, name: row.name, team: row.team, pos: row.position || live?.pos || '' })
+  }
   const touch = useRef<{ x: number; y: number } | null>(null)
   const performers = tab === 'Top Performers'
   const rows = useMemo(() => performers ? scoringLeaders(players) : waiverLeaders(league, players), [performers, players, league])
@@ -18,7 +24,7 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
     : [league?.league.name, 'ESPN roster trends'].filter(Boolean).join(' · ')
   const empty = performers ? (error || (week ? 'No fantasy points reported for this week yet.' : 'Waiting for weekly fantasy scores.'))
     : !league ? 'Connect your league to see available pickups.' : 'No waiver pickups available.'
-  return <section className={`shiva-surface shiva-top-performers${expanded ? ' shiva-leaders-expanded' : ''}`} aria-label={tab}>
+  return <><section className={`shiva-surface shiva-top-performers${expanded ? ' shiva-leaders-expanded' : ''}`} aria-label={tab}>
     {expanded ? <h2>{tab}</h2> : <div className="shiva-leader-tabs" role="group" aria-label="Player rankings">
       {leaderTabs.map(item => <button key={item} type="button" aria-pressed={item === tab} onClick={() => select(item)}>{item}</button>)}
     </div>}
@@ -36,7 +42,7 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
       if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(end.clientY - start.y) * 1.35) select(leaderTabs[dx < 0 ? 1 : 0])
     }}>
       {visible.length ? <ol className={!expanded ? 'shiva-performer-cards' : undefined} aria-label={performers ? 'Fantasy points scored' : 'Available waiver pickups'}>
-        {visible.map((row, index) => <li key={row.id} style={clubStyle(row.team)}>
+        {visible.map((row, index) => <li key={row.id} style={clubStyle(row.team)} role="button" tabIndex={0} aria-label={`Open ${row.name} player page`} onClick={() => selectPlayer(row)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectPlayer(row) } }}>
           {expanded && <span className="shiva-leader-rank">{index + 1}</span>}
           <FootballPortrait id={row.id} name={row.name} team={row.team} pos={row.position}/>
           <div className="shiva-leader-name"><b>{row.name}</b><small>{[row.position, row.team].filter(Boolean).join(' · ')}</small></div>
@@ -50,5 +56,5 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
       <div className="shiva-leader-dots" aria-hidden="true">{leaderTabs.map(item => <i key={item} data-active={item === tab} />)}</div>
       <button type="button" className="shiva-link" aria-label={`See more ${tab.toLowerCase()}`} onClick={() => open(tab)}>See more</button>
     </footer>}
-  </section>
+  </section>{selected && <PlayerDetailOverlay key={selected.id} player={selected} onClose={() => setSelected(null)} season={league?.league.season} week={league?.league.scoringPeriod} opponentRanks={league?.opponentRanks} />}</>
 }

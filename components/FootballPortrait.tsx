@@ -3,7 +3,7 @@ import {useState,type CSSProperties} from 'react'
 import { TEAM_COLOR } from './PlayerMedia'
 
 export function clubLogo(team:string){
- const code=({WAS:'wsh',WSH:'wsh',LAR:'lar',JAC:'jax'} as Record<string,string>)[team]||team.toLowerCase()
+ const code=({WAS:'wsh',WSH:'wsh',LAR:'lar',JAC:'jax',JAX:'jax'} as Record<string,string>)[team]||team.toLowerCase()
  return /^[a-z]{2,3}$/.test(code)?'https://a.espncdn.com/i/teamlogos/nfl/500/'+code+'.png':''
 }
 export function clubStyle(team:string):CSSProperties{
@@ -15,7 +15,7 @@ export default function FootballPortrait({id,name,team='',pos='',provider='espn'
  const src=id&&/^\d+$/.test(id)&&!/DST|D\/ST|DEF/i.test(pos)?(provider==='espn'?'https://a.espncdn.com/i/headshots/nfl/players/full/':'https://sleepercdn.com/content/nfl/players/thumb/')+id+(provider==='espn'?'.png':'.jpg'):''
  const logo=clubLogo(team),photo=!!src&&src!==bad
  return <span className="iq-athlete" style={clubStyle(team)} aria-hidden="true">
- {photo?<img className="iq-cutout" src={src} alt="" loading="lazy" onError={()=>B(src)}/>:logo&&logo!==badLogo?<img className="iq-backup-logo" alt="" src={logo} onError={()=>L(logo)}/>:<img className="iq-backup-helmet" alt="" src="/helmet-gold-3d.webp"/>}
  {photo&&logo&&logo!==badLogo&&<img className="iq-athlete-club" alt="" src={logo} loading="lazy" onError={()=>L(logo)}/>}
+ {photo?<img className="iq-cutout" src={src} alt="" loading="lazy" onError={()=>B(src)}/>:logo&&logo!==badLogo?<img className="iq-backup-logo" alt="" src={logo} onError={()=>L(logo)}/>:<img className="iq-backup-helmet" alt="" src="/helmet-gold-3d.webp"/>}
  </span>
 }
