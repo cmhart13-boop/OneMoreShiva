@@ -97,7 +97,7 @@
 .shiva-app .push-preview .push-assist{display:grid;gap:.65rem;text-align:left;padding:1rem;background:#20252c;border-radius:12px;}
 .push-swap{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}.push-swap strong:first-child{color:#51e66c}.push-swap strong:last-child{color:#b5becb}
 .shiva-app .push-card .wx-symbol{border-radius:22%;background:linear-gradient(145deg,#51baff,#1755bc);box-shadow:inset 0 1px 3px #ffffff80,0 4px 12px #0005;overflow:hidden;}
-.shiva-app .push-card .wx-wind .wx-symbol{background:linear-gradient(145deg,#35d9bd,#087d79);color:#c0fff4;}
+.shiva-app .push-card .wx-wind .wx-symbol{background:linear-gradient(145deg,#36566b,#1e3448);}
 .shiva-app .push-card .wx-snow .wx-symbol{background:linear-gradient(145deg,#8bdcff,#267bc8);color:#e8f8ff;}
 .wx-lightning{animation:push-flash 4s infinite}.wx-frost{animation:push-freeze 5s infinite;transform-origin:top;}
 @keyframes push-flash{0%,55%,65%,100%{opacity:.15}58%,62%{opacity:1}}@keyframes push-freeze{0%,100%{opacity:.25;transform:scaleY(.2)}45%,80%{opacity:1;transform:scaleY(1)}}

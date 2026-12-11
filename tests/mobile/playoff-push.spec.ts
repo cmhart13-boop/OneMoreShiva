@@ -104,21 +104,20 @@ test('Home shows each affected player and only actionable lineup moves', async (
   })
   expect(travel.y).toBeGreaterThan(0)
   expect(travel.x).toBe(0)
-  // Wind moves a highlight across the path. Frost grows down over the snowflake.
-  const wind = quarterback.locator('.wx-wind linearGradient')
+  // The windsock sways around its fixed mast. Frost grows down over the snowflake.
+  const wind = quarterback.locator('.wx-windsock')
   const frost = quarterback.locator('.wx-snow clipPath rect')
   await expect(wind.locator('animateTransform')).toHaveCount(1)
   await expect(frost.locator('animate')).toHaveCount(1)
-  const shift = await wind.evaluate((gradient: SVGLinearGradientElement) => {
-    const svg = gradient.ownerSVGElement!
+  const angle = await wind.evaluate((sock: SVGGElement) => {
+    const svg = sock.ownerSVGElement!
     svg.pauseAnimations()
-    svg.setCurrentTime(1.5)
-    const { e, f } = gradient.gradientTransform.animVal.getItem(0).matrix
+    svg.setCurrentTime(1.92)
+    const rotation = sock.transform.animVal.getItem(0).angle
     svg.unpauseAnimations()
-    return { x:e, y:f }
+    return rotation
   })
-  expect(shift.x).toBeGreaterThan(0)
-  expect(shift.y).toBe(0)
+  expect(angle).toBeCloseTo(-5, 1)
   const depth = await frost.evaluate((rect: SVGRectElement) => {
     const svg = rect.ownerSVGElement!
     svg.pauseAnimations()

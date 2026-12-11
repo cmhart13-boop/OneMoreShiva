@@ -25,15 +25,19 @@ function Precipitation({ kind }: { kind: 'rain' | 'snow' }) {
 }
 
 function Wind({ motion }: { motion: boolean }) {
-  const id = useId()
-  const trails = "M7 15H29a5 5 0 1 0-5-5 M5 24H38a5 5 0 1 0-5-5 M9 33H27a5 5 0 1 1-5 5"
-  return <g fill="none" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-    <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1="-12" x2="0" y1="0" y2="0">
-      <stop stopColor="white" stopOpacity="0"/><stop offset=".5" stopColor="white"/><stop offset="1" stopColor="white" stopOpacity="0"/>
-      {motion && <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="62 0" dur="3s" repeatCount="indefinite"/>}
-    </linearGradient></defs>
-    <path d={trails} stroke="currentColor"/><path d={trails} stroke={`url(#${id})`}/>
-  </g>
+  return <>
+    <path d="M9 14v25" stroke="#c8d8e6" strokeWidth="2.5" strokeLinecap="round" />
+    <g className="wx-windsock">
+      {motion && <animateTransform attributeName="transform" type="rotate"
+        values="0 9 14;-5 9 14;2 9 14;0 9 14" keyTimes="0;.4;.7;1"
+        calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1"
+        dur="4.8s" repeatCount="indefinite" />}
+      <path d="m15.5 9-6.5 5 6 8" fill="none" stroke="#d6e4ee" strokeWidth="1.6" strokeLinejoin="round" />
+      <path fill="#fff2df" d="M15.5 8.5c10.9-1.7 17 6.7 26 7.3l-.8 7c-10.2-.3-16.7-5.3-25.8-.1Z" />
+      <path fill="#fa915d" d="M15.5 8.5c2.8-.4 5.2-.2 7.6.4l-1.3 11.5c-2.2.2-4.4 1-6.9 2.3Zm14.2 3.2c2.1 1 4.2 2 6.3 2.8l-.9 7.6c-2.2-.4-4.3-.9-6.4-1.3Z" />
+    </g>
+    <circle cx="9" cy="14" r="1.9" fill="#f4f9ff" />
+  </>
 }
 
 function Snow({ motion }: { motion: boolean }) {
