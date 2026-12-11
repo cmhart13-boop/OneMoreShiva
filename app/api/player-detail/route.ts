@@ -41,25 +41,35 @@ export async function GET(request:NextRequest) {
     const week=season===current.season ? current.week : requestedWeek ?? 18
     if(!Number.isInteger(season)||season<2000||season>current.season||!Number.isInteger(week)||week<1||week>18) return NextResponse.json({error:'NFL regular-season data is unavailable for this period.'},{status:400})
     const periods=Array.from({length:week},(_,i)=>i+1)
-    const filter={players:{limit:1,filterIds:{value:[Number(id)]},filterStatsForCurrentSeasonScoringPeriodId:{value:[0,...periods]}}}
-    const [response,boards]=await Promise.all([
-      fetch(root+'/'+season+'/segments/0/leaguedefaults/3?view=kona_player_info&scoringPeriodId='+week,{headers:{Accept:'application/json','x-fantasy-filter':JSON.stringify(filter)},cache:'no-store',signal:AbortSignal.timeout(10000)}),
+    async function fetchWeek(w:number) {
+      const filter={players:{limit:1200,sortPercOwned:{sortPriority:1,sortAsc:false},filterStatsForCurrentSeasonScoringPeriodId:{value:[0,w]}}}
+      const response=await fetch(root+'/'+season+'/segments/0/leaguedefaults/3?view=kona_player_info&scoringPeriodId='+w,{
+        headers:{Accept:'application/json','x-fantasy-filter':JSON.stringify(filter)},
+        next:{revalidate:w<week?3600:60},signal:AbortSignal.timeout(10000)
+      })
+      if(!response.ok)throw Error('ESPN fantasy Week '+w+' returned '+response.status)
+      const raw=await response.json()
+      const row=(raw.players||[]).find((r:any)=>String((r.playerPoolEntry?.player||r.player||r).id)===id)
+      if(!row)return null
+      const pool=row.playerPoolEntry || row
+      return {pool,player:pool.player || row}
+    }
+    const [weekly,boards]=await Promise.all([
+      Promise.all(periods.map(w=>fetchWeek(w))),
       Promise.all(periods.map(w=>fetchNflScoreboard(w,season,w<week?3600:120).catch(()=>null)))
     ])
-    if(!response.ok)throw Error('ESPN fantasy player feed returned '+response.status)
-    const raw=await response.json()
-    const row=(raw.players||[]).find((r:any)=>String((r.playerPoolEntry?.player||r.player||r).id)===id)
-    if(!row)throw Error('ESPN did not return this player.')
-    const pool=row.playerPoolEntry || row
-    const player=pool.player || row
+    const currentPlayer=weekly[week-1] || [...weekly].reverse().find(Boolean)
+    if(!currentPlayer)throw Error('ESPN did not return this player.')
+    const {pool,player}=currentPlayer
     const team=normalizeTeam(espnTeam(player.proTeamId))
     const pos=espnPosition(player.defaultPositionId)
     const rows:LivePlayerDetail['gameLog']=[]
     let livePoints:number|null=null
     let currentOpponent=''
     for(const w of periods){
-      const stat=espnWeeklyStat(player,season,w,0)
-      const weeklyTeam=normalizeTeam(espnTeam(stat?.proTeamId)||team)
+      const weekPlayer=weekly[w-1]?.player
+      const stat=espnWeeklyStat(weekPlayer,season,w,0)
+      const weeklyTeam=normalizeTeam(espnTeam(stat?.proTeamId)||espnTeam(weekPlayer?.proTeamId)||team)
       const board=boards[w-1]
       const game=match(board,weeklyTeam)
       const points=number(stat?.appliedTotal)
