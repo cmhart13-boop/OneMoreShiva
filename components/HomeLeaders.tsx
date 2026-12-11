@@ -42,7 +42,8 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
       if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(end.clientY - start.y) * 1.35) select(leaderTabs[dx < 0 ? 1 : 0])
     }}>
       {visible.length ? <ol className={!expanded ? 'shiva-performer-cards' : undefined} aria-label={performers ? 'Fantasy points scored' : 'Available waiver pickups'}>
-        {visible.map((row, index) => <li key={row.id} style={clubStyle(row.team)} role="button" tabIndex={0} aria-label={`Open ${row.name} player page`} onClick={() => selectPlayer(row)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectPlayer(row) } }}>
+        {visible.map((row, index) => <li key={row.id} style={clubStyle(row.team)}>
+          <button type="button" className="leader-open" aria-label={`Open ${row.name} player page`} onClick={() => selectPlayer(row)} />
           {expanded && <span className="shiva-leader-rank">{index + 1}</span>}
           <FootballPortrait id={row.id} name={row.name} team={row.team} pos={row.position}/>
           <div className="shiva-leader-name"><b>{row.name}</b><small>{[row.position, row.team].filter(Boolean).join(' · ')}</small></div>

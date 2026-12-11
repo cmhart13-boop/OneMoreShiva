@@ -207,3 +207,13 @@ body .account-brand:has(.shiva-auth-wordmark) { flex-direction:column!important;
 html[data-theme=light] .shiva-app.shiva-matchup-screen .matchup-key [data-difficulty=tough] {color:#a70f1a}
 html[data-theme=light] .shiva-app.shiva-matchup-screen .matchup-key [data-difficulty=favorable] {color:#006330}
 @media(max-width:375px){.shiva-app.shiva-matchup-screen .matchup-player-name .iq-athlete{width:20px;height:24px}.shiva-app.shiva-matchup-screen .matchup-player-name b{font-size:11px}.shiva-app.shiva-matchup-screen .matchup-player-points strong{font-size:13px}.shiva-app.shiva-matchup-screen .matchup-live{padding-inline:5px}}
+
+/* Keep list semantics and a full-card keyboard and touch target. */
+.shiva-top-performers li { position:relative; }
+.shiva-top-performers li > button.leader-open {
+  position:absolute; inset:0; width:100%; height:100%; z-index:2;
+  background:transparent; border:0; padding:0; cursor:pointer;
+}
+.shiva-top-performers .leader-open:focus-visible { outline:2px solid var(--iq-blue); outline-offset:-3px; }
+.shiva-app .push-card.push-preview > header { padding-top:24px; }
+.shiva-app .push-card.push-preview > header > small { position:absolute; top:4px; right:14px; line-height:16px; }

@@ -57,7 +57,7 @@ function MatchupCard({ selected, open, current = false, period }: {
           const record = info?.wins != null && info.losses != null ? `${info.wins}-${info.losses}` : null
           return <div key={side.id}><b>{side.name}</b><small>{[info?.owners?.join(', '), record].filter(Boolean).join(' · ')}</small></div>
         })}</div>
-      </div> : <p className="shiva-note">No scheduled matchup for this period.</p>}
+      </div> : <p className="shiva-note">{team && <b>{team.name} · </b>}No scheduled matchup for this period.</p>}
       <div className="shiva-match-actions">
         <button type="button" onClick={() => open('Lineup')}>My Team</button>
         <button type="button" onClick={() => open('Matchup')}>Matchup</button>
@@ -150,8 +150,9 @@ export default function TeamCarousel({ leagues, selected, open, select, period }
       </div>
     </div>
     {leagues.length > 0 && <nav className="shiva-league-pagination shiva-home-dots" aria-label="Team cards">
-      <div className="shiva-league-dots">{leagues.map((row, position) => {
-        const offset = position - index
+      <div className="shiva-league-dots">{leagues.map((_, position) => {
+        const offset = position - Math.floor((leagues.length - 1) / 2)
+        const row = at(offset)
         return <button type="button" key={row.id}
           aria-label={`Select ${row.league_data?.league.name || row.league_name || row.nickname || 'league'}`}
           aria-current={offset === 0 ? 'true' : undefined} onClick={() => move(offset)} />

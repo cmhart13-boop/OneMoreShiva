@@ -86,9 +86,9 @@ test('welcome, choose teams, swipe through leagues and restore sign-in on reopen
     expect(leagues.at(-1)?.team_id).toBe(team)
   }
   const welcome = page.getByRole('dialog', {name:'Welcome to Shiva'})
-  await expect(welcome.getByRole('heading', {name:/Shiva Fantasy IQ/i})).toBeVisible()
+  await expect(welcome.getByRole('heading', {name:/^Shiva IQ$/i})).toBeVisible()
   await expect(welcome.getByText('All your fantasy teams, one home.')).toBeVisible()
-  await expect(welcome.locator('svg image')).toHaveAttribute('href', '/shiva-trophy.png')
+  await expect(welcome.locator('.shiva-mark, img, svg')).toHaveCount(0)
   await welcome.getByRole('button', {name:'Sign Up', exact:true}).click()
   await expect(dialog.getByRole('button', {name:'Create Account', exact:true})).toBeVisible()
   await dialog.getByRole('button', {name:'Back', exact:true}).click()
@@ -155,7 +155,24 @@ test('welcome, choose teams, swipe through leagues and restore sign-in on reopen
 })
 
 test('signed-in import saves, activates real roster and switches to team view',async({page},testInfo)=>{
-  await page.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u',email:'u@test.dev'}})}));await page.route('**/api/leagues*',async route=>{if(route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_name:'Sleeper Test',league_data:sleeper},{id:'saved-2',provider:'sleeper',league_id:'sl-2',season:2026,team_id:'2',league_name:'Second League',league_data:sleeperTwo}]})});if(route.request().method()==='PATCH')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{}})});return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_data:sleeper}})})});await page.route('**/api/league-import',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(sleeper)}));await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[{id:'p2',name:'Test Runner',team:'DET',bye:null,pos:'RB',posRank:10,adp:20,consensusAdp:20,rank:20,projectedPoints:15,percentStarted:75},{id:'p3',name:'Test Receiver',team:'MIN',bye:null,pos:'WR',posRank:11,adp:22,consensusAdp:22,rank:22,projectedPoints:14,percentStarted:68}]})}));await page.goto('/');await expect(page.getByLabel('Active league',{exact:true})).toHaveValue('saved');await page.getByLabel('Active league',{exact:true}).selectOption('saved-2');await expect(page.locator('.og-my-matchup')).toContainText('Second Team');await page.getByLabel('Active league',{exact:true}).selectOption('saved');await openTeam(page);await expect(page.getByText('Test Quarterback',{exact:true})).toBeVisible();await expect(page.getByText('Test Runner',{exact:true})).toBeVisible();await page.screenshot({path:testInfo.outputPath('league-lineup.png'),fullPage:true})
+  await page.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u',email:'u@test.dev'}})}));await page.route('**/api/leagues*',async route=>{const query = new URL(route.request().url()).searchParams
+    if (query.has('week')) return route.fulfill({json:{league:query.get('id') === 'saved-2' ? sleeperTwo : sleeper}})
+    if(route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_name:'Sleeper Test',league_data:sleeper},{id:'saved-2',provider:'sleeper',league_id:'sl-2',season:2026,team_id:'2',league_name:'Second League',league_data:sleeperTwo}]})});if(route.request().method()==='PATCH')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{}})});return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_data:sleeper}})})});await page.route('**/api/league-import',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(sleeper)}));await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[{id:'p2',name:'Test Runner',team:'DET',bye:null,pos:'RB',posRank:10,adp:20,consensusAdp:20,rank:20,projectedPoints:15,percentStarted:75},{id:'p3',name:'Test Receiver',team:'MIN',bye:null,pos:'WR',posRank:11,adp:22,consensusAdp:22,rank:22,projectedPoints:14,percentStarted:68}]})}));await page.goto('/');
+  const first = page.getByRole('button',{name:'Select Sleeper Test'})
+  const second = page.getByRole('button',{name:'Select Second League'})
+  await expect(first).toHaveAttribute('aria-current','true')
+  await second.click()
+  await expect(second).toHaveAttribute('aria-current','true')
+  await expect(page.locator('.og-my-matchup')).toContainText('Second Team')
+  await first.click()
+  await expect(first).toHaveAttribute('aria-current','true')
+  await openTeam(page)
+  const active = page.getByLabel('Active league',{exact:true})
+  await expect(active).toHaveValue('saved')
+  await active.selectOption('saved-2')
+  await expect(page.getByLabel('Active team',{exact:true})).toHaveValue('2')
+  await active.selectOption('saved')
+  await expect(page.getByText('Test Quarterback',{exact:true})).toBeVisible();await expect(page.getByText('Test Runner',{exact:true})).toBeVisible();await page.screenshot({path:testInfo.outputPath('league-lineup.png'),fullPage:true})
 })
 
 test('My Leagues keeps team context, grades the live roster, and player pages remain navigable',async({page,baseURL})=>{
@@ -184,6 +201,9 @@ test('My Leagues keeps team context, grades the live roster, and player pages re
     {id:'p5',espnId:'p5',name:'Echo Back',team:'LV',pos:'RB',rank:75,posRank:31,adp:80,projectedPoints:10,percentStarted:42},
   ]})}))
   await page.route('**/api/scoreboard*',route=>route.fulfill({status:200,contentType:'application/json',body:'{"games":[]}'}))
+  await page.route('**/api/player-detail?*', route => route.fulfill({json:{
+    season:2026, week:3, gameLog:[{week:2,opponent:'CAR',points:18,statLine:'92 rush yds · 4 rec'}],
+  }}))
   await page.route('**/api/evidence*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({evidence:{name:'Alpha Runner',pos:'RB',team:'ATL',games:2,season:2025,ppg:16,floor:11,ceiling:24,rate15:50,boom25:0,bust10:0,recent:16,gameLog:[{season:2025,week:2,opponent:'CAR',points:18,statLine:'92 rush yds · 4 rec'}]}})}))
   await page.route('**/api/news*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({articles:[{headline:'Alpha Runner earns larger role',description:'Current team update.',published:'2026-09-08',url:'https://example.com/story',image:''}]})}))
   await page.goto('/',{waitUntil:'domcontentloaded'})
@@ -200,6 +220,8 @@ test('My Leagues keeps team context, grades the live roster, and player pages re
   await page.locator('.players-live-list').getByText('Alpha Runner',{exact:true}).click()
   const dialog=page.getByRole('dialog',{name:'Alpha Runner player page'})
   await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('tab',{name:'Game Log',exact:true})).toHaveAttribute('aria-selected','true')
+  await dialog.getByRole('tab',{name:'Overview',exact:true}).click()
   await expect(dialog.getByRole('heading',{name:'PLAYER OVERVIEW',exact:true})).toBeVisible()
   await dialog.getByRole('tab',{name:'Stats',exact:true}).click();await expect(dialog.getByText('PPR / Game',{exact:true})).toBeVisible()
   await dialog.getByRole('tab',{name:'Game Log',exact:true}).click();await expect(dialog.getByText('92 rush yds · 4 rec',{exact:true})).toBeVisible()
