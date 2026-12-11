@@ -25,19 +25,28 @@ function Precipitation({ kind }: { kind: 'rain' | 'snow' }) {
 }
 
 function Wind() {
-  const trails = "M5 14h23a5 5 0 1 0-5-5 M4 24h34a5 5 0 1 0-5-5 M7 34h20a5 5 0 1 1-5 5"
-  return <>
-    <path d={trails} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
-    <g className="wx-blowing" fill="white">
-      {[14, 24, 34].map(y => <ellipse key={y} cx={-y / 4} cy={y} rx="4" ry="1.1" />)}
-    </g>
-  </>
+  const id = useId()
+  const trails = "M7 15H29a5 5 0 1 0-5-5 M5 24H38a5 5 0 1 0-5-5 M9 33H27a5 5 0 1 1-5 5"
+  return <g fill="none" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+    <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1="-12" x2="0" y1="0" y2="0">
+      <stop stopColor="white" stopOpacity="0"/><stop offset=".5" stopColor="white"/><stop offset="1" stopColor="white" stopOpacity="0"/>
+      <animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="62 0" dur="3s" repeatCount="indefinite"/>
+    </linearGradient></defs>
+    <path d={trails} stroke="currentColor"/><path d={trails} stroke={`url(#${id})`}/>
+  </g>
 }
 
 function Snow() {
+  const id = useId()
   return <>
-    <Precipitation kind="snow" />
-    <path d="M10 46 18 39 25 44 34 37 45 48H3Z" fill="currentColor" />
+    <g stroke="white" fill="none" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+      {[0,60,120].map(a=><path key={a} transform={`rotate(${a} 24 26)`} d="M24 13v26m-5-21 5 5 5-5m-10 16 5-5 5 5"/>)}
+    </g>
+    <defs><clipPath id={id}><rect width="48" height="0"><animate attributeName="height" values="0;25;25;0" keyTimes="0;.65;.82;1" dur="5s" repeatCount="indefinite"/></rect></clipPath></defs>
+    <g clipPath={`url(#${id})`}>
+      <path fill="#e5f8ff" fillOpacity=".85" d="M0 0H48V24L44 13 41 17 38 5 34 9 30 4 26 12 22 4 18 10 14 5 10 17 7 7 3 24 0 19Z"/>
+      <path stroke="#fff" strokeWidth=".8" fill="none" d="M2 2l6 7m-3-4 5-1M46 2l-6 7m3-4-5-1M15 0l3 8M32 0l-3 7M1 9l5 5M47 9l-5 5"/>
+    </g>
   </>
 }
 
