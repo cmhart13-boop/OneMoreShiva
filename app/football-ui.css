@@ -130,7 +130,11 @@ html[data-theme=light] .shiva-app .matchup-player-info [data-difficulty=favorabl
 
 /* Header logo: horizontal lockup (sharp trophy cutout + SHIVA IQ), and no hairline under the header */
 .shiva-app .shiva-home-header .shiva-brand .shiva-lockup{display:flex;align-items:center;gap:10px}
-.shiva-app .shiva-home-header .shiva-brand .shiva-lockup-trophy{display:block;height:40px!important;width:auto!important;max-width:none!important;object-fit:contain;filter:none!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+.shiva-app .shiva-home-header .shiva-brand .shiva-lockup-trophy{display:block;height:46px!important;width:auto!important;max-width:none!important;object-fit:contain;filter:none!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
 .shiva-app .shiva-home-header .shiva-lockup .iq-header-type{font-size:30px!important;line-height:1!important;letter-spacing:-.045em!important}
 .shiva-app .shiva-header,.shiva-app .shiva-header .shiva-header-inner{border-bottom:0!important;box-shadow:none!important}
 .shiva-app .shiva-header::after,.shiva-app .shiva-header::before{display:none!important;content:none!important}
+
+/* iPhone (iOS 26) blurs whatever scrolls under the status bar. Pin the header with a solid
+   background so iOS treats it as a fixed top bar and stops blurring the logo. */
+.shiva-app > .shiva-header{position:sticky!important;top:0!important;z-index:1500!important;background:#0f1011!important;box-shadow:-24px 0 0 #0f1011,24px 0 0 #0f1011!important;transform:none!important;filter:none!important}

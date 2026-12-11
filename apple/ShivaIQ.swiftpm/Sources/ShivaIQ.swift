@@ -73,6 +73,8 @@ struct LeagueApp: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: "lineup")
         let view = WKWebView(frame: .zero, configuration: config)
         view.allowsBackForwardNavigationGestures = true
+        // iOS 26 blurs content under the status bar; keep the Shiva header sharp.
+        if #available(iOS 26.0, *) { view.scrollView.topEdgeEffect.isHidden = true }
         view.load(URLRequest(url: URL(string: "https://shiva-app-eight.vercel.app")!))
         return view
     }
