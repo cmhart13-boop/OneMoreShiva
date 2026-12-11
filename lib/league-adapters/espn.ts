@@ -94,7 +94,20 @@ export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeas
       }, {}) || {},
     },
     teams, roster, freeAgents, matchups,
+    opponentRanks: espnOpponentRanks(raw.positionAgainstOpponent?.positionalRatings),
   }
+}
+
+export function espnOpponentRanks(ratings: Record<string,{ratingsByOpponent?:Record<string,{rank?:number}>}> | undefined) {
+  const ranks: Record<string,number> = {}
+  for (const [position, group] of Object.entries(ratings ?? {})) {
+    for (const [team, value] of Object.entries(group?.ratingsByOpponent ?? {})) {
+      const rank = value?.rank
+      if (espnTeam(team) && espnPosition(position) && typeof rank === 'number' && Number.isInteger(rank) && rank >= 1 && rank <= 32)
+        ranks[espnTeam(team)+'/'+espnPosition(position)] = rank
+    }
+  }
+  return ranks
 }
 
 const BASE = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl'
@@ -126,7 +139,7 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
   if ((swid || espnS2) && !credentials) throw new Error('Enter both ESPN connection values and try again.')
   const cookie = cookieHeader(credentials?.swid, credentials?.espnS2)
   const leagueUrl = `${BASE}/seasons/${season}/segments/0/leagues/${encodeURIComponent(leagueId)}`
-  const views = ['mSettings', 'mTeam', 'mRoster', 'mStatus', 'mMatchup', 'mStandings'].map((view) => `view=${view}`).join('&')
+  const views = ['mSettings', 'mPositionalRatings', 'mTeam', 'mRoster', 'mStatus', 'mMatchup', 'mStandings'].map((view) => `view=${view}`).join('&')
   const league = await espnJson(`${leagueUrl}?${views}`, cookie)
   if (!Array.isArray(league?.teams) || !league.teams.length) throw new Error('No teams were returned. Check the league ID, season, and private-league credentials.')
 
@@ -172,7 +185,7 @@ export async function importEspnLeague(leagueId: string, season: number, swid?: 
 
 export async function getEspnMatchupWeek(leagueId: string, season: number, week: number, swid?: string, espnS2?: string) {
   const url = `${BASE}/seasons/${season}/segments/0/leagues/${encodeURIComponent(leagueId)}`
-  const raw = await espnJson(`${url}?view=mSettings&view=mTeam&view=mRoster&view=mBoxscore&view=mLiveScoring&view=mScoreboard&scoringPeriodId=${week}`, cookieHeader(swid, espnS2))
+  const raw = await espnJson(`${url}?view=mSettings&view=mPositionalRatings&view=mTeam&view=mRoster&view=mBoxscore&view=mLiveScoring&view=mScoreboard&scoringPeriodId=${week}`, cookieHeader(swid, espnS2))
   const periods = raw.settings?.scheduleSettings?.matchupPeriods ?? {}
   const period = Number(Object.keys(periods).find(id => periods[id]?.includes(week)) ?? week)
   const schedule = raw.schedule ?? []

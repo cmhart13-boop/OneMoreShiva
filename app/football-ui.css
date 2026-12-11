@@ -38,8 +38,7 @@ html[data-theme=light] .shiva-app { --iq-blue:#174c9b; --iq-teal:#006453; --iq-v
 .iq-pool-tabs button { padding:9px 14px; min-height:44px; font-weight:700; background:transparent; color:var(--muted); border:0; border-bottom:2px solid transparent; }
 .iq-pool-tabs button[aria-pressed=true] { color:var(--iq-blue); border-bottom-color:var(--iq-blue); }
 .iq-pool-caption { color:var(--muted); margin:.5rem 0; font-size:.85rem; }
-.shiva-app .team-roster-summary,.shiva-app .matchup-scoreboard { background:linear-gradient(120deg,color-mix(in srgb,var(--iq-blue) 16%,var(--surface)),var(--surface) 77%) !important; border-top:2px solid var(--iq-blue) !important; }
-.shiva-app .matchup-score-team:nth-child(2) .matchup-team-avatar { border-color:var(--iq-violet); }
+.shiva-app .team-roster-summary { background:linear-gradient(120deg,color-mix(in srgb,var(--iq-blue) 16%,var(--surface)),var(--surface) 77%) !important; border-top:2px solid var(--iq-blue) !important; }
 .shiva-app .team-roster-slot { background:transparent !important;color:var(--iq-blue) !important; }
 .shiva-app .team-roster-slot[data-position=RB] {color:var(--iq-teal) !important}
 .shiva-app .team-roster-slot[data-position=WR] {color:var(--iq-violet) !important}
@@ -96,11 +95,6 @@ html[data-theme=light] .shiva-app { --iq-blue:#174c9b; --iq-teal:#006453; --iq-v
 .shiva-app .team-roster-avatar{border-radius:6px;background:none;overflow:visible}.shiva-app .team-roster-avatar .iq-athlete{width:100%;height:100%}
 .shiva-app .players-heading{background:linear-gradient(95deg,#0b1d34 2%,#0a2759f0 43%,#10479545),url('/hero-approved-clean.webp') 82% 32%/cover;padding:13px 12px!important;border-radius:12px;border-bottom:3px solid #56a9ff}.shiva-app .players-heading h2,.shiva-app .players-heading small{color:#fff!important}.iq-overline{font-size:10px;letter-spacing:.1em;font-weight:800}
 .shiva-app .players-live-row{border-inline-start:3px solid var(--trim)!important}.shiva-app .players-live-row .iq-athlete{width:100%;max-width:48px;min-width:0;height:43px}
-.shiva-app .matchup-scoreboard{background:linear-gradient(118deg,#14294f,#111d35 50%,#33254f)!important}.shiva-app .matchup-teams{align-items:start;gap:8px}
-.shiva-app .iq-match-feature{grid-column:1/-1;grid-row:1;position:relative;height:clamp(70px,20vw,132px);overflow:hidden;border-radius:7px 7px 0 0;margin-bottom:5px}
-.shiva-app .iq-match-feature .iq-athlete{width:100%;height:100%;border-radius:0}.shiva-app .iq-match-feature .iq-cutout{width:100%!important;height:110%!important;object-fit:contain!important;object-position:center top!important}
-.shiva-app .iq-match-feature>span:last-child{position:absolute;inset:auto 0 0;padding:8px 4px 4px;color:white;font-size:.68rem;font-weight:760;text-align:center;background:linear-gradient(transparent,#071021db)}
-.shiva-app .matchup-score-team:has(.iq-match-feature) :is(.matchup-team-avatar,.matchup-team-totals){grid-row:2}
 .shiva-app .matchup-player-name .iq-athlete{width:29px;height:32px}.shiva-app .matchup-player-name b{overflow-wrap:normal;word-break:normal;min-width:0}
 .shiva-app .iq-score-line{background:linear-gradient(95deg,color-mix(in srgb,var(--club) 36%,var(--surface)),var(--surface) 85%);border-left-color:var(--trim)}.shiva-app .iq-score-line[data-ball=true]{border-left-color:var(--iq-teal);box-shadow:inset 0 0 0 1px var(--iq-teal)}
 .shiva-app .og-fantasy-news-row.iq-lead-story,.shiva-app .blast-card.iq-lead-story{display:grid!important;grid-template-columns:minmax(0,1fr)!important;position:relative;isolation:isolate;overflow:hidden;padding:0!important;border-radius:9px!important}
@@ -111,6 +105,20 @@ html[data-theme=light] .shiva-app { --iq-blue:#174c9b; --iq-teal:#006453; --iq-v
 .shiva-app .shiva-home .shiva-tools .og-shortcuts>button[data-feature="Start / Sit"]{position:relative;grid-column:1/-1;isolation:isolate;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;text-align:left!important;gap:4px!important;height:96px!important;min-height:96px!important;padding:12px 18px!important;overflow:hidden;border-bottom:3px solid #78d5ff!important;background:linear-gradient(92deg,#092741 4%,#103653d9 40%,#122c4940 76%),url('/hero-approved-clean.webp') center 26%/cover!important}
 .shiva-app .shiva-tools button[data-feature="Start / Sit"] svg{display:none}.shiva-app .shiva-home .shiva-tools .og-shortcuts>button[data-feature="Start / Sit"] b{white-space:nowrap;font-size:1.35rem!important;line-height:1.1!important;color:white!important}.shiva-app .shiva-tools button[data-feature="Start / Sit"] small{font-size:.8rem;font-weight:650;color:#aee8ff}
 
+.shiva-app .matchup-scoreboard{background:transparent!important;border:0!important;border-radius:0;box-shadow:none;padding:4px 5px 0}
+.shiva-app .matchup-team-avatar{border-radius:50%;width:38px;height:38px;background:var(--field);color:var(--ink)}
+.shiva-app .matchup-team-totals strong{font-size:clamp(24px,7vw,34px);letter-spacing:-.035em}
+.shiva-app .matchup-win{border:0;padding-top:0}
+.shiva-app .matchup-live-row .matchup-player-tile[data-drive]{--drive-color:#ffbf54;background:linear-gradient(#ffb23621,#ffb23621),var(--surface)}
+.shiva-app .matchup-live-row .matchup-player-tile[data-drive=red-zone]{--drive-color:#ff6268;background:linear-gradient(#ff474724,#ff474724),var(--surface)}
+.shiva-app .matchup-player-tile[data-drive]:before{inset:0 auto 0 0;width:5px;box-shadow:none;border-radius:0}
+.shiva-app .matchup-player-tile:last-child[data-drive]:before{inset-inline:auto 0}
+.shiva-app .matchup-player-info [data-difficulty]{font-weight:700;color:#b8bcc4}
+.shiva-app .matchup-player-info [data-difficulty=tough]{color:#ff888d}
+.shiva-app .matchup-player-info [data-difficulty=favorable]{color:#6fe8a1}
+html[data-theme=light] .shiva-app .matchup-player-info [data-difficulty]{color:#565d68}
+html[data-theme=light] .shiva-app .matchup-player-info [data-difficulty=tough]{color:#a70f1a}
+html[data-theme=light] .shiva-app .matchup-player-info [data-difficulty=favorable]{color:#006330}
 /* Home only: seamless compact header and crisp native wordmark. */
 .shiva-app .shiva-header:has(.shiva-home-header){border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--paper,#0f1011)!important;padding-bottom:0!important}
 .shiva-app .shiva-header:has(.shiva-home-header)::after,.shiva-app .shiva-header:has(.shiva-home-header)::before{display:none!important;content:none!important}

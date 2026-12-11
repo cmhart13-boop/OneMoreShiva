@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { normalizeEspnLeague } from '../../lib/league-adapters/espn'
+import { normalizeEspnLeague, espnOpponentRanks } from '../../lib/league-adapters/espn'
 import type { LeagueState } from '../../lib/types'
 
 test('normalizes current ESPN scoring without using season totals', () => {
@@ -38,6 +38,7 @@ test('uses the current ESPN scoring-period lineup when the team roster shows dif
 test('updates actual points and possession while the matchup stays open', async ({ page }) => {
   await page.clock.install()
   const league: LeagueState = {
+    opponentRanks: espnOpponentRanks({1:{ratingsByOpponent:{1:{rank:7}}},3:{ratingsByOpponent:{8:{rank:27}}}}),
     league: { id: '123', season: 2026, name: 'Sunday League', provider: 'espn', scoringPeriod: 13,
       matchupPeriod: 13, rosterSlots: ['QB', 'WR'], scoringSettings: {} },
     teams: [1, 2, 3, 4].map(id => ({ id, name: `Team ${id}`, owners: [], wins: 7, losses: 5 })),
@@ -95,12 +96,19 @@ test('updates actual points and possession while the matchup stays open', async 
     .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('20.25 Live PRJ')
   await expect(score).toContainText('19.96')
   await expect(score).toContainText('Win Prob')
+  await expect(score.getByText('Live',{exact:true})).toHaveCount(0)
+  await expect(score).toHaveCSS('background-image','none')
+  await expect(rows.locator('[data-difficulty=tough]')).toHaveCSS('color','rgb(255, 136, 141)')
+  await expect(rows.locator('[data-difficulty=favorable]')).toHaveCSS('color','rgb(111, 232, 161)')
+  const stripe = (drive:string) => rows.locator('[data-drive="'+drive+'"]').evaluate(el=>getComputedStyle(el,'::before').backgroundColor)
+  expect(await stripe('red-zone')).toBe('rgb(255, 98, 104)')
 
   updated = true
   league.roster[0].scoredPoints = 19.24
   league.matchups![0].homeScore = 19.24
   await page.clock.fastForward(31_000)
   await expect(rows.getByRole('button', { name: /Live WR/ })).toHaveAttribute('data-drive', 'possession')
+  expect(await stripe('possession')).toBe('rgb(255, 191, 84)')
   await expect(rows.getByRole('button', { name: /Live QB/ })).not.toHaveAttribute('data-drive', 'red-zone')
   await expect(rows.getByRole('button', { name: /Live QB/ })).toContainText('19.24')
   await expect(score).toContainText('19.24')

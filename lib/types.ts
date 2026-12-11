@@ -82,6 +82,7 @@ export type FreeAgent = {
   percentStarted: number | null
 }
 export type LeagueState = {
+  opponentRanks?: Record<string,number>
   syncedAt?: string
   playerPoolAvailable?: boolean
   sleeperAvailableKeys?: string[]
