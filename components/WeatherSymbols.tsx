@@ -37,7 +37,7 @@ export default function WeatherSymbols({ kinds }: { kinds: WeatherKind[] }) {
     {displayOrder.filter(kind => kinds.includes(kind)).map(kind =>
       <span className={`wx-condition wx-${kind}`} key={kind}>
         <svg viewBox="0 0 48 48" className="wx-symbol" aria-hidden="true" focusable="false">
-          {kind === 'rain' || kind === 'snow' ? <Precipitation kind={kind} />
+          {kind === 'rain' || kind === 'snow' ? <><Precipitation kind={kind} />{kind==='rain'?<><path className="wx-cloud" d="M10 23a7 7 0 0 1 5-12 10 10 0 0 1 19 3 6 6 0 0 1 0 12H13Z" fill="#b9e7ff"/><path className="wx-lightning" d="M28 24 20 36h7l-4 10 13-15h-8l5-7Z" fill="#ffe16a"/></>:<><path className="wx-frost" d="M1 1h46v15l-5-8-4 5-5-7-5 9-5-8-5 5-5-7-5 10-5-6-2 8Z" fill="#e0f7ff"/><g stroke="white" strokeWidth="2.5" strokeLinecap="round">{[0,60,120].map(a=><path key={a} transform={`rotate(${a} 24 25)`} d="M24 12v26m-5-21 5 5 5-5m-10 16 5-5 5 5"/>)}</g></>}</>
             : kind === 'wind' ? <Wind />
             : <g fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
               <path d="M19 28.4V9a5 5 0 0 1 10 0v19.4a9 9 0 1 1-10 0Z M24 17v16 M33 12h4 M33 19h3" />
