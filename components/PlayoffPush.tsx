@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { nflAbbreviation, weatherLabels, type GameWeather } from '../lib/game-weather'
 import FootballPortrait from './FootballPortrait'
+import StartSit from './StartSit'
 import WeatherSymbols from './WeatherSymbols'
 import { useShivaHistory } from '../lib/use-shiva-history'
 import { dynastyRuns } from '../lib/history-records'
@@ -15,6 +16,15 @@ const previewTabs=['Weather Impact','Start/Sit','Dynasties'] as const
 function timeAt(time: string, timeZone?: string) {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short' })
     .format(new Date(time))
+}
+
+function kickoffConditions(game: GameWeather) {
+  const gap = (hour: GameWeather['hours'][number]) => Math.abs(Date.parse(hour.time) - Date.parse(game.kickoff))
+  const hour = game.hours.filter(h => gap(h) <= 3600000).sort((a,b) => gap(a) - gap(b))[0]
+  if (!hour) return null
+  return [hour.rainChance != null && game.alerts.includes('rain') ? hour.rainChance+'% rain' : '',
+    hour.wind != null && game.alerts.includes('wind') ? Math.round(hour.wind)+' mph wind' : '',
+    hour.temperature != null && game.alerts.includes('cold') ? Math.round(hour.temperature)+'°F' : ''].filter(Boolean).join(' · ')
 }
 
 function GameForecast({ game, expanded }: { game: GameWeather; expanded: boolean }) {
@@ -56,6 +66,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
   const [slate, setSlate] = useState<Slate | null>(null)
   const [failed, setFailed] = useState(false)
   const [selectedGame, setSelectedGame] = useState<string | null>(initialGame??null)
+  const [comparison, compare] = useState('')
   const [tab,setTab]=useState<typeof previewTabs[number]>('Weather Impact')
   useEffect(() => {
     if (!week || !season || week < 13 || week > 17) return
@@ -163,18 +174,36 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
   if (teamId != null) params.set('teamId', String(teamId))
   const lineupUrl = espn && /^\d+$/.test(String(teamId)) ? `https://fantasy.espn.com/football/team?${params}` : null
 
+  function compareMove(slot: string, from: LeagueRosterRow | undefined | null, to: LeagueRosterRow, pickup = false) {
+    if (!from || !league || !week || !season) return null
+    const id = JSON.stringify([league.league.id, teamId, season, week, slot, from.playerId, to.playerId])
+    const expanded = comparison === id
+    return <div className="compare-move">
+      <button type="button" aria-expanded={expanded} onClick={() => compare(expanded ? '' : id)}>
+        {expanded ? 'Close comparison' : 'Compare & ask Shiva'}
+      </button>
+      {expanded && <StartSit key={id} provider={league.league.provider} week={week} season={season}
+        slots={[slot]} roster={[{...from, proTeam:proTeam(from), slot}, {...to, proTeam:proTeam(to), eligibleSlots:[slot]}]} players={[]}
+        initialPair={[from.playerId, to.playerId]}
+        scope={[league.league.name, from.team, pickup ? to.player+' · Free agent' : 'My roster'].filter(Boolean).join(' · ')} />}
+    </div>
+  }
+
   return <section className="shiva-surface push-card" aria-label="Playoff Push">
-    <header><h2>Weather Impact</h2><small>Week {week}</small>
-    </header>
+
     <section aria-labelledby="push-weather-heading">
-      <h3 id="push-weather-heading">Weather-impacted games</h3>
+      <h3 id="push-weather-heading">Players affected</h3>
       {affected.length > 0 && <ul className="push-players">{affected.map(({ game, player }) =>
-        <li key={player.playerId} className="iq-weather-player"><FootballPortrait name={player.player} id={player.playerId} team={proTeam(player)} pos={player.position||player.slot} provider={league.league.provider}/><b>{player.player}</b><small>{player.position || player.slot} · {proTeam(player)} · {player.slot}</small>
+        <li key={player.playerId} className="iq-weather-player"><FootballPortrait name={player.player} id={player.playerId} team={proTeam(player)} pos={player.position||player.slot} provider={league.league.provider}/><div className="weather-name"><b>{player.player}</b><small>{[player.position || player.slot, proTeam(player), player.slot !== player.position && player.position ? player.slot : null].filter(Boolean).join(' · ')}</small><small>{game.name}</small><small className="conditions">{kickoffConditions(game)}</small></div>
           <button className="shiva-link push-weather-link" aria-label={`Forecast for ${player.player}: ${game.alerts.map(kind => weatherLabels[kind]).join(", ")}`}
             aria-controls={`forecast-${game.id}`} onClick={() => {
               setSelectedGame(game.id)
               const details = document.getElementById(`forecast-${game.id}`)
-              if (details instanceof HTMLDetailsElement) details.open = true
+              if (details instanceof HTMLDetailsElement) {
+                const group = details.closest('details.weather-games')
+                if (group instanceof HTMLDetailsElement) group.open = true
+                details.open = true
+              }
               details?.scrollIntoView({ block: 'nearest' })
             }}><WeatherSymbols kinds={game.alerts} /></button></li>)}</ul>}
       {!current && <p className="shiva-note" role="status">{failed ? 'Weather is temporarily unavailable.' : 'Checking stadium forecasts…'}</p>}
@@ -183,25 +212,31 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
       </p>}
       {failed && current && <p className="shiva-note">Refresh failed. Showing the last weather check.</p>}
       {current && <p className="shiva-note">Checked {new Date(current.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
+      <details className="weather-games" open={!!selectedGame}><summary>Game forecasts</summary>
       {games.map(game => game.hours.length
         ? <GameForecast game={game} expanded={selectedGame === game.id} key={game.id} />
         : <p className="shiva-note" key={game.id}>{game.name} · {game.venue} · {{
           indoor: 'Indoors', pending: 'Forecast pending', final: 'Final', unavailable: 'Forecast unavailable',
         }[game.status as 'indoor' | 'pending' | 'final' | 'unavailable']}</p>)}
+      </details>
     </section>
     <section aria-labelledby="push-lineup-heading">
-      <h3 id="push-lineup-heading">Maximize Lineup</h3>
+      <h3 id="push-lineup-heading">Lineup options</h3>
+      {analysis && !moves.length && !pickups.length && <p className="shiva-note">
+        {league.playerPoolAvailable ? 'No projected upgrade found among eligible players.' : 'No projected bench upgrade found. Free agent availability is unverified.'}
+      </p>}
       {!current && <p className="shiva-note">{failed ? 'Kickoff times unavailable. Check back before making changes.' : 'Checking kickoff times…'}</p>}
       {moves.length > 0 && <ul className="push-moves">{moves.map((row, index) =>
         <li key={`${row.slot}-${index}`}><b>Start {row.to!.player} at {row.slot}</b>
           <small>{row.from ? `Move ${row.from.player} out of ${row.slot} · ${row.fromPoints?.toFixed(1)} → ${row.toPoints?.toFixed(1)} projected`
             : `Fill open slot · ${row.toPoints?.toFixed(1)} projected`}</small>
           {row.from && Boolean(teamGames.get(proTeam(row.from))?.alerts.length) &&
-            <small>Also review {row.from.player}’s weather alert above.</small>}</li>)}</ul>}
+            <small>Also review {row.from.player}’s weather alert above.</small>}{compareMove(row.slot, row.from, row.to!)}</li>)}</ul>}
       {moves.length > 0 && lineupUrl && <a className="shiva-link" href={lineupUrl}>Open lineup in ESPN ↗</a>}
       {pickups.length > 0 && <ul className="push-moves">{pickups.map(({ row, agent }) =>
         <li key={agent.playerId}><b>Consider adding {agent.player} at {row.slot}</b>
-          <small>Free agent · {(row.toPoints ?? row.fromPoints ?? 0).toFixed(1)} → {agent.projectedPoints?.toFixed(1)} projected</small></li>)}</ul>}
+          <small>Free agent · {(row.toPoints ?? row.fromPoints ?? 0).toFixed(1)} → {agent.projectedPoints?.toFixed(1)} projected</small>
+          {compareMove(row.slot, row.to ?? row.from, {...agent, teamId:'', team:'', slotId:'', slot:'BE'}, true)}</li>)}</ul>}
       {poolUrl && <a className="shiva-link" href={poolUrl}>ESPN player pool ↗</a>}
     </section>
   </section>

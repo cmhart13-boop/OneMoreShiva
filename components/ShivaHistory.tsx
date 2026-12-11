@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useShivaHistory } from '../lib/use-shiva-history'
 import ShivaMark from './ShivaMark'
 import LeagueHistory from './LeagueHistory'
@@ -54,7 +54,7 @@ function Trophies({ wins }: { wins: TeamSeason[] }) {
             <ShivaMark className="hist-trophy-mark" />
             <b>{r.year}</b>
           </div>
-          <small>{leagueNames[r.league]}</small>
+          <small>{r.league === '1465338' ? 'Shiva 1' : leagueNames[r.league]}</small>
         </div>
       ))}
     </div>
@@ -381,11 +381,11 @@ function Sacco({ scope, seasons }: { scope: string; seasons: Season[] }) {
   return (
     <>
       <h2>Sako: Worst of the Worst</h2>
-      <p className="hist-meta" style={{ fontSize: 15, fontWeight: 600, fontStyle: 'italic', margin: '8px 0 16px' }}>It sucks to suck, and these teams sucked the most</p>
-      <p className="hist-meta">Top 10 · {completed.length} completed team-seasons · {Math.min(...completed.map(r => r.year))}–{Math.max(...completed.map(r => r.year))}</p>
+      <p className="sako-tag">It sucks to suck, and these teams sucked the most</p>
+      <p className="hist-meta">{completed.length ? `Top ${Math.min(10,completed.length)} of ${completed.length} · ${Math.min(...completed.map(r => r.year))}–${Math.max(...completed.map(r => r.year))}` : 'No completed seasons'}</p>
       <details className="hist-method"><summary>How teams rank</summary><p>Lowest points per game plus 100 times winning percentage (as a fraction) ranks worst. Over 14 games, one extra win offsets 100 points for. This lets substantially weaker scoring outweigh a better record and adjusts for season length. Only completed regular seasons count; ties count as half a win.</p></details>
-      <div className="hist-scroll"><table><thead><tr><th>#</th><th>Manager / team</th><th>Record</th><th>PF</th><th>PPG</th></tr></thead><tbody>
-      {completed.slice(0, 10).map((r, i) => <tr key={r.league + '-' + r.year + '-' + r.id}><td>{i + 1}</td><th>{r.manager}<small>{r.team}</small><small>{r.year} · {leagueNames[r.league]}</small></th><td>{record(r)}</td><td>{number(r.pf)}</td><td>{number(ppg(r))}</td></tr>)}
+      <div className="hist-scroll season-ranks"><table><thead><tr><th>#</th><th>Manager</th><th>Record</th><th>PF</th><th>PPG</th></tr></thead><tbody>
+      {completed.slice(0, 10).map((r, i) => <tr key={r.league + '-' + r.year + '-' + r.id}><td>{i + 1}</td><th scope="row"><details><summary>{r.manager}<small>{r.year} · {r.league === '1465338' ? 'Shiva 1' : leagueNames[r.league]}</small></summary><small>{r.team}</small></details></th><td>{record(r)}</td><td>{number(r.pf)}</td><td>{number(ppg(r))}</td></tr>)}
       </tbody></table></div>
     </>
   )
@@ -393,24 +393,16 @@ function Sacco({ scope, seasons }: { scope: string; seasons: Season[] }) {
 export default function ShivaHistory({
   saved,
   initialDynasties = false,
+  connected = [],
 }: {
   saved?: SavedLeague
   initialDynasties?: boolean
+  connected?: SavedLeague[]
 }) {
   const seasons = useShivaHistory()
   const [tab, setTab] = useState<Tab>(initialDynasties ? 'Shiva Dynasties' : 'By Year')
-  const tabBar = useRef<HTMLElement>(null)
-  useEffect(() => {
-    const bar = tabBar.current
-    const active = bar?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (bar && active)
-      bar.scrollLeft +=
-        active.getBoundingClientRect().left -
-        bar.getBoundingClientRect().left -
-        (bar.clientWidth - active.offsetWidth) / 2
-  }, [tab])
   const isOther = Boolean(saved && (saved.provider !== 'espn' || !leagueNames[saved.league_id]))
-  const [byLeague, setByLeague] = useState(isOther ? 'connected' : saved?.league_id || '1465338')
+  const [byLeague, setByLeague] = useState(isOther ? 'saved:'+saved?.id : saved?.league_id || '1465338')
   const [scope, setScope] = useState('both')
   const league = tab === 'By Year' ? byLeague : scope
   const runs = useMemo(() => dynastyRuns(scope, seasons), [scope, seasons])
@@ -425,29 +417,25 @@ export default function ShivaHistory({
     .sort((a, b) => b.titles.length - a.titles.length || a.manager.localeCompare(b.manager))
   return (
     <section className="hist-shell">
-      <button type="button" className="shiva-link" style={{display:"block",margin:"8px 12px",padding:"10px 0",fontWeight:700}} onClick={()=>{setScope("both");setTab("Sako: Worst of the Worst")}}>Sako: Worst of the Worst ›</button>
-      <nav className="hist-tabs" ref={tabBar} aria-label="History sections">
-        {tabs.map((t) => (
+      <nav className="hist-tabs" aria-label="History sections">
+        {tabs.map((t,index) => (
           <button
-            aria-pressed={tab === t}
+            aria-label={t} aria-pressed={tab === t}
             key={t}
             onClick={() => {
               setTab(t)
-              if (t === 'Shiva Dynasties') setScope('both')
+              if (t === 'Shiva Dynasties' || t === 'Sako: Worst of the Worst') setScope('both')
             }}
           >
-            {t}
+            {['By year', 'Titles', 'Records', 'Sako', 'Dynasties'][index]}
           </button>
         ))}
       </nav>
       <div className="hist-content">
         <Filter name="League" value={league} onChange={tab === 'By Year' ? setByLeague : setScope}>
           {tab !== 'By Year' && <option value="both">Both leagues</option>}
-          {tab === 'By Year' && isOther && (
-            <option value="connected">
-              {saved?.league_name || saved?.league_data?.league.name || 'Connected league'}
-            </option>
-          )}
+          {tab === 'By Year' && connected.filter(row => row.provider !== 'espn' || !leagueNames[row.league_id]).map(row =>
+            <option key={row.id} value={'saved:'+row.id}>{row.nickname || row.league_name || row.league_data?.league.name || row.league_id}</option>)}
           {Object.entries(leagueNames).map(([id, name]) => (
             <option key={id} value={id}>
               {name}
@@ -455,8 +443,8 @@ export default function ShivaHistory({
           ))}
         </Filter>
         {tab === 'By Year' &&
-          (league === 'connected' ? (
-            <LeagueHistory saved={saved} />
+          (league.startsWith('saved:') ? (
+            <LeagueHistory key={league} saved={connected.find(row => 'saved:'+row.id === league) ?? saved} />
           ) : (
             <SeasonPage key={league} league={league} seasons={seasons} />
           ))}

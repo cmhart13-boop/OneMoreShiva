@@ -356,14 +356,13 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
     {tab === 'League' && (league ? <section className="shiva-surface standings-panel">
       <header className="shiva-standings-header">
         <div>
-          <h2>League Standings</h2>
-          <p className="shiva-note">{league.league.name} · Week {league.league.scoringPeriod ?? '—'}</p>
+          <h2 aria-label="League Standings">Week {league.league.scoringPeriod ?? '—'}</h2>
           {league.syncedAt && !activeSaved?.syncError && <p className="shiva-note">Synced {new Date(league.syncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
         </div>
         <div>
           <button type="button" className="shiva-link" onClick={openAddLeague}>Add League</button>
           {' · '}
-          <button type="button" className="shiva-link" onClick={() => window.dispatchEvent(new CustomEvent('shiva:refresh-leagues'))}>Refresh standings</button>
+          <button type="button" className="shiva-link" onClick={() => window.dispatchEvent(new CustomEvent('shiva:refresh-leagues'))} aria-label="Refresh standings">Refresh</button>
         </div>
       </header>
       <table className="shiva-standings-table">

@@ -19,7 +19,7 @@ function league(qbStarter:'Old Quarterback'|'New Quarterback'){
   }
 }
 
-test('league refresh updates standings and the starting lineup from any tab', async ({page}) => {
+test('league refresh updates standings and the starting lineup from any tab', async ({page},testInfo) => {
   const stale = league('Old Quarterback')
   const fresh = league('New Quarterback')
   fresh.teams[0].wins = 1
@@ -45,6 +45,7 @@ test('league refresh updates standings and the starting lineup from any tab', as
   await expect(quarterbackRow.getByRole('button', {name:/Opponent Quarterback/})).toBeVisible()
   await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Leagues'}).click()
   await expect(page.getByRole('heading',{name:'League Standings'})).toBeVisible()
+  await page.screenshot({path:testInfo.outputPath('standings.png')})
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(3)
   returnFresh = true
   await page.getByRole('button',{name:'Refresh standings'}).click()

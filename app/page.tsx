@@ -194,7 +194,8 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
           {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
             <ShivaLogo header />
           </button>}
-          {screen !== 'Home' && !inTeam && <strong>{inWeather?'Weather Impact':inHistory?'League History':screen}</strong>}
+          {inLeague && <h1 className="league-title">My Leagues</h1>}
+          {screen !== 'Home' && !inTeam && !inLeague && <strong>{inWeather?'Weather Impact':inHistory?'League History':screen}</strong>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
           <div className="live-profile"><a href="/settings" className="settings-gear" aria-label="Settings">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
@@ -219,23 +220,28 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
           <HomeFantasyNews />
         </div>}
         {expandedTab && <div className="og-inner-page shiva-page">{leaders}</div>}
-        {(inLeague || inTeam || inPlayers) && <div className="og-inner-page shiva-page">
-          {inLeague && <h1>My Leagues</h1>}
-          <nav className="shiva-segments shiva-league-tabs" aria-label="League views">
+        {(inLeague || inTeam || inPlayers) && <div className={`og-inner-page shiva-page${inLeague ? " league-view" : ""}`}>
+
+          {!inLeague && <nav className="shiva-segments shiva-league-tabs" aria-label="League views">
             <button aria-pressed={inTeam && teamSection === 'Lineup'} onClick={() => open('Lineup')}>Roster</button>
             <button aria-pressed={inTeam && teamSection === 'Matchup'} onClick={() => open('Matchup')}>Matchup</button>
             <button aria-pressed={inPlayers} onClick={() => open('Players')}>Players</button>
             <button aria-pressed={inLeague} onClick={() => open('League')}>Standings</button>
-          </nav>
-          {inLeague && <div className="shiva-segments shiva-league-subtabs" role="tablist" aria-label="My Leagues tools">
-            <button role="tab" aria-selected={leagueSection !== 'Draft Grade'} onClick={() => open('League')}>League</button>
-            <button role="tab" aria-selected={leagueSection === 'Draft Grade'} onClick={() => open('Draft Grade')}>Draft Analyzer</button>
+          </nav>}
+          {inLeague && <div className="league-tools" role="group" aria-label="My Leagues tools">
+            <button aria-pressed={leagueSection !== 'Draft Grade'} onClick={() => open('League')}>Standings</button>
+            <button aria-pressed={leagueSection === 'Draft Grade'} onClick={() => open('Draft Grade')}>Draft Analyzer</button>
             <button type="button" onClick={() => open('League History')}>History</button>
           </div>}
           <CoachView key={inTeam ? `my-team-${teamVisit}` : inPlayers ? screen : 'league-coach'} {...coachProps} playerScope={screen === 'All Players' ? 'all' : 'waivers'} homeMatchup={homeMatchup ? period : undefined} teamHeader={inTeam ? teamHeader : null} openingTeamLeague={inTeam ? openingTeamLeague : undefined} showTabs={false} openScreen={open} activeTab={inLeague ? leagueSection : inTeam ? teamSection : playerSection}
             onTabChange={open} />
+          {inLeague && <nav className="league-tools" aria-label="Team shortcuts">
+            <button onClick={() => open('Lineup')}>Roster</button>
+            <button onClick={() => open('Matchup')}>Matchup</button>
+            <button onClick={() => open('Players')}>Players</button>
+          </nav>}
         </div>}
-        {(screen === 'Playoff Push' || inWeather) && <div className="og-inner-page shiva-page">
+        {(screen === 'Playoff Push' || inWeather) && <div className="og-inner-page shiva-page weather-view">
           <LeaguePicker account={account} />
           <PlayoffPush key={active?.id} league={league} teamId={active?.team_id ?? league?.teams[0]?.id} open={open} initialGame={screen.split('/')[1]} showAll />
         </div>}
@@ -245,8 +251,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
             players={livePlayers.players} week={livePlayers.playerWeek} />
         </div>}
         {inHistory && <div className="og-inner-page shiva-page">
-          <LeaguePicker account={account} />
-          <ShivaHistory key={screen+(active?.id??'')} saved={active} initialDynasties={screen==='Shiva Dynasties'}/>
+          <ShivaHistory connected={account.leagues} key={screen+(active?.id??'')} saved={active} initialDynasties={screen==='Shiva Dynasties'}/>
         </div>}
         {screen === 'Trade Analyzer' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
