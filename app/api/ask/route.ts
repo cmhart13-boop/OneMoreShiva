@@ -53,43 +53,30 @@ function levenshtein(a: string, b: string) {
   return prev[b.length]
 }
 
-function maxDistance(length: number) {
-  if (length <= 4) return 1
-  if (length <= 6) return 2
-  return 3
-}
-
 function resolvePlayerMentions(question: string, players: FantasyPlayer[]) {
-  const words = question
-    .split(/\s+/)
-    .map((word) => ({ raw:word.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ''), key:normalize(word) }))
-    .filter((word) => word.key.length >= 4)
-
-  const resolved: Array<{ typed:string; player:FantasyPlayer; distance:number }> = []
-  const used = new Set<string>()
-
-  for (const word of words) {
-    const candidates = players.map((player) => {
-      const parts = player.name.split(/\s+/).filter(Boolean)
-      const first = normalize(parts[0] || '')
-      const last = normalize(parts[parts.length - 1] || '')
-      const full = normalize(player.name)
-      const distances = [first, last, full].filter(Boolean).map((candidate) => levenshtein(word.key, candidate))
-      return { player, distance:Math.min(...distances) }
-    }).sort((a, b) => a.distance - b.distance || (a.player.rank ?? 9999) - (b.player.rank ?? 9999))
-
-    const best = candidates[0]
-    const second = candidates[1]
-    if (!best) continue
-    const threshold = maxDistance(word.key.length)
-    const uniquelyBest = !second || best.distance < second.distance || best.distance === 0
-    if (best.distance <= threshold && uniquelyBest && !used.has(best.player.name)) {
-      resolved.push({ typed:word.raw, player:best.player, distance:best.distance })
-      used.add(best.player.name)
-    }
+  const words = question.split(/\s+/).map(normalize).filter(Boolean)
+  const phrase = ' ' + words.join(' ') + ' '
+  const names = players.map(player => {
+    const parts = player.name.split(/\s+/).map(normalize).filter(Boolean)
+    if (/^(jr|sr|ii|iii|iv)$/.test(parts[parts.length - 1])) parts.pop()
+    return { player, full:parts.join(' '), surname:parts[parts.length - 1] }
+  })
+  const found = names.filter(n => n.full.includes(' ') && phrase.includes(' ' + n.full + ' '))
+  const known = new Set(found.flatMap(n => n.full.split(' ')))
+  // Team locations can also be names (Dallas, Houston, Washington).
+  // Only expand an isolated surname when the question reads like a player comparison.
+  const parts = question.replace(/^(?:who should i start|should i start|start|compare)\s+/i,'')
+    .replace(/[?!.,]+$/g,'').split(/\s+(?:or|vs\.?|versus|over)\s+/i)
+  for (const part of parts) {
+    if (/\s/.test(part.trim())) continue
+    const word = normalize(part)
+    if (word.length < 4 || known.has(word) || /^(dallas|houston|washington|carolina|arizona|buffalo|denver|miami|seattle|atlanta|chicago|detroit|jacksonville|minnesota|tennessee|indianapolis|cincinnati|cleveland|baltimore|philadelphia|pittsburgh)$/i.test(word)) continue
+    const candidates = names.map(n => ({n, distance:levenshtein(word,n.surname || '')}))
+      .sort((a,b)=>a.distance-b.distance)
+    const best=candidates[0]
+    if (best && best.distance <= (word.length>=5 ? 1 : 0) && best.distance !== candidates[1]?.distance && !found.includes(best.n)) found.push(best.n)
   }
-
-  return resolved
+  return found.map(n => ({typed:n.player.name,player:n.player}))
 }
 
 async function loadFantasyPlayers(request: NextRequest) {
