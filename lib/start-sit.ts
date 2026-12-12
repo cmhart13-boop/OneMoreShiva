@@ -1,6 +1,8 @@
 export type Candidate={name:string; projection:number|null; injury:string; bye:boolean; locked:boolean}
+export const unavailableStatus = /^(out|o|ir(?:-r)?|injured reserve|injury_reserve|inactive|suspension|suspended|sus|pup|nfi|doubtful|d)$/i
+
 export function decision(a:Candidate,b:Candidate) {
-  const blocked=(p:Candidate)=>p.bye || /^(out|o|ir|injured reserve|injury_reserve|inactive|suspended|pup)$/i.test(p.injury.trim())
+  const blocked=(p:Candidate)=>p.bye || unavailableStatus.test(p.injury.trim())
   if(a.locked||b.locked) return {title:'Lineup already locked',why:'At least one game has started. Check the league lineup before attempting a swap.'}
   if(blocked(a)&&blocked(b))return {title:'Find another starter',why:'Both options are unavailable or on bye.'}
   if(blocked(a)||blocked(b)){const [pick,sit]=blocked(a)?[b,a]:[a,b];return {title:'Start '+pick.name,why:sit.name+' is '+(sit.bye?'on bye':sit.injury)+'. Check '+pick.name+'’s final status before kickoff.'}}

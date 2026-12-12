@@ -90,7 +90,7 @@ function AskHome({open,leagues,active,players,week,initialQuestion=''}:{
     const context=lineupContext(scope==='all' ? leagues : active ? [active] : [],players,week)
     try{
       const response=await fetch('/api/ask',{method:'POST',signal:controller.signal,
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({question:question.trim(),context})})
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({question:question.trim(),context,season:active?.league_data?.league.season,week:active?.league_data?.league.scoringPeriod})})
       const data=await response.json()
       if (!response.ok || !data.answer) throw new Error(data.error || 'Shiva is unavailable. Try again.')
       if (!controller.signal.aborted) {setAnswer(data.answer); setStatus('')}

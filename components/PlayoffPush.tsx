@@ -255,7 +255,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
         {expanded ? 'Close comparison' : 'Compare & ask Shiva'}
       </button>
       {expanded && <StartSit key={id} provider={league.league.provider} week={week} season={season}
-        slots={[slot]} roster={[{...from, proTeam:proTeam(from), slot}, {...to, proTeam:proTeam(to), eligibleSlots:[slot]}]} players={[]}
+        slots={[slot]} roster={[...roster.filter(r=>r.playerId!==from.playerId && r.playerId!==to.playerId), {...from, proTeam:proTeam(from), slot}, {...to, proTeam:proTeam(to), eligibleSlots:[slot]}]} players={[]}
         initialPair={[from.playerId, to.playerId]}
         scope={[league.league.name, from.team, pickup ? to.player+' · Free agent' : 'My roster'].filter(Boolean).join(' · ')} />}
     </div>

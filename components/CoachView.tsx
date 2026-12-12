@@ -317,9 +317,9 @@ export default function CoachView({ showTabs = true, activeTab, onTabChange, acc
   const askShiva = async () => {
     if (!question.trim()) return
     setAskStatus('Thinking…'); setAnswer('')
-    const context = [league ? `League: ${league.league.name}` : '', roster.length ? `My roster: ${roster.map((row) => `${row.slot} ${row.player}`).join(', ')}` : ''].filter(Boolean).join('\n')
+    const context = [league ? `League: ${league.league.name}` : '', roster.length ? `My roster: ${roster.map((row) => `${row.slot} ${row.player} ${row.proTeam || ''} ${row.injuryStatus || ''} ${row.projectedPoints ?? ''}`).join(', ')}` : ''].filter(Boolean).join('\n')
     try {
-      const response = await fetch('/api/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ question, context }) })
+      const response = await fetch('/api/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ question, context, season:league?.league.season, week:league?.league.scoringPeriod }) })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Shiva Intelligence unavailable.')
       setAnswer(data.answer || ''); setAskStatus('')

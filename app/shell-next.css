@@ -242,3 +242,33 @@
   html:not([data-theme=light]) .shiva-app .iq-header-type b { color:#89b9ff!important; }
   .shiva-app .si-context select,.shiva-app .header-team-picker select,.shiva-app .shiva-league-strip select { contain:paint!important; }
 }
+
+@layer frame {
+/* Full-card club artwork with a shaded text area over the portrait. */
+.shiva-app .iq-start .iq-duel>label {
+  position:relative; isolation:isolate; overflow:hidden; justify-content:flex-end;
+  min-height:138px; padding:70px 8px 7px!important; gap:0!important; box-sizing:border-box;
+}
+.shiva-app .iq-start .iq-duel .iq-athlete {
+  position:absolute!important; inset:0; width:100%!important; height:100%!important;
+  border:0!important; border-radius:0!important; z-index:-2;
+}
+.shiva-app .iq-start .iq-duel .iq-athlete .iq-athlete-club,
+.shiva-app .iq-start .iq-duel .iq-athlete .iq-backup-logo {
+  inset:-12% auto auto -14%!important; width:126%!important; height:126%!important;
+  object-fit:cover!important; opacity:.8;
+}
+.shiva-app .iq-start .iq-duel .iq-athlete .iq-cutout {
+  inset:0 0 auto auto!important; transform:none; width:88%!important; height:84%!important;
+  object-position:right top!important; object-fit:contain!important;
+}
+.shiva-app .iq-start .iq-duel>label::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(180deg,transparent 36%,rgba(10,15,22,.65) 64%,#0d131c 100%);
+}
+.shiva-app .iq-start .iq-duel .si-choice { min-height:38px!important; justify-content:center; padding:3px 16px 2px!important; }
+.shiva-app .iq-start .iq-duel .si-choice b,.shiva-app .iq-start .iq-duel .duel-stats strong {color:white!important;}
+.shiva-app .iq-duel .duel-stats {display:flex; align-items:baseline; justify-content:center; flex-wrap:wrap; gap:2px 8px;}
+.shiva-app .iq-duel .duel-stats small {color:#cbd7e4!important;}
+.shiva-app .iq-duel .duel-stats strong {font-size:17px!important;}
+}

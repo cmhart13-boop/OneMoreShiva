@@ -30,3 +30,37 @@ test('two real roster choices expose projection, opponent context and a scoped f
  await panel.getByRole('button',{name:'Ask Shiva',exact:true}).click()
  await expect(panel.getByText('Evidence received')).toBeVisible()
 })
+
+test('featured FLEX waits for the slate and compares the starter with playable bench depth',async({page})=>{
+ await signedInAccount(page)
+ const specs=[
+   ['Chase Brown','RB','CIN',17,'ACTIVE'],['CeeDee Lamb','BE','DAL',29,'ACTIVE'],
+   ['Locked Runner','BE','MIN',26,'ACTIVE'],['Injured Runner','BE','CHI',25,'OUT'],
+   ['Jaylen Warren','FLEX','PIT',13,'ACTIVE'],['Luther Burden III','BE','CHI',12.7,'ACTIVE'],
+   ['Backup Runner','BE','CIN',11,'ACTIVE'],['Unscheduled Runner','BE','FA',23,'ACTIVE'],
+ ]
+ const roster=specs.map(([player,slot,proTeam,projectedPoints,injuryStatus],i)=>({
+   player,slot,proTeam,projectedPoints,injuryStatus,playerId:String(i),position:'RB',eligibleSlots:['FLEX'],teamId:'1'
+ }))
+ const lg={...savedLeague,league_data:{...savedLeague.league_data,league:{...savedLeague.league_data.league,rosterSlots:['FLEX'],scoringPeriod:14},roster}}
+ await page.route('**/api/leagues*',r=>r.fulfill({json:{leagues:[lg]}}))
+ const games=[['CHI','CIN'],['PIT','JAX'],['MIN','NE']].map((teams,i)=>({teams,state:i===2?'post':'pre',kickoff:i===2?'2020-01-01':'2099-01-01',hours:[],status:'indoor'}))
+ let release!:()=>void
+ const gate=new Promise<void>(r=>{release=r})
+ await page.route('**/api/game-weather*',async r=>{await gate;await r.fulfill({json:{byeTeams:['DAL'],games}})})
+ await page.goto('/');await page.locator('.og-shortcuts').getByRole('button',{name:/Start \/ Sit/}).click()
+ const panel=page.getByRole('region',{name:'Start or sit comparison'})
+ await expect(panel.getByText('Checking this week’s games…')).toBeVisible()
+ await expect(panel.locator('.iq-call')).toHaveCount(0);release()
+ await expect(panel.getByLabel('First player')).toHaveValue('4')
+ await expect(panel.getByLabel('Second player')).toHaveValue('5')
+ await expect(panel.getByRole('heading',{name:'Lean Jaylen Warren'})).toBeVisible()
+ const choices=await panel.locator('select option').allTextContents()
+ for(const name of ['CeeDee Lamb','Locked Runner','Injured Runner','Unscheduled Runner','Chase Brown'])expect(choices).not.toContain(name)
+ let context=''
+ await page.route('**/api/ask',r=>{context=r.request().postDataJSON().context;return r.fulfill({json:{answer:'Receipt'}})})
+ await panel.getByRole('button',{name:'Ask Shiva',exact:true}).click()
+ await expect(panel.getByText('Receipt')).toBeVisible()
+ expect(context).toContain('Backup Runner')
+ expect(context).not.toContain('CeeDee Lamb')
+})
