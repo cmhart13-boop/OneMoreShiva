@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { nflAbbreviation, weatherAlerts, type GameWeather, type WeatherHour } from '../../../lib/game-weather'
+import { applyVenueRoof, nflAbbreviation, weatherAlerts, type GameWeather, type WeatherHour } from '../../../lib/game-weather'
 import { fetchNflScoreboard } from '../../../lib/nfl-scoreboard'
 import { nflVenues } from '../../../lib/nfl-venues'
 
@@ -91,12 +91,13 @@ async function gameForecast(event: any, now: number): Promise<GameWeather> {
     state: status?.state ?? '',
     teams: (competition?.competitors ?? []).map((side: any) => nflAbbreviation(String(side.team?.abbreviation ?? ''))),
     venue: venue?.fullName || 'Venue pending',
-    roof: known ? known[2] ?? 'outdoor' : 'unknown', timeZone: known?.[1],
+    roof: known ? known[2] ?? 'outdoor' : venue?.indoor === true ? 'indoor' : 'unknown',
+    timeZone: known?.[1],
     status: 'pending', hours: [], alerts: [],
   }
   const kickoff = Date.parse(game.kickoff)
   if (status?.completed || status?.state === 'post') return { ...game, status: 'final' }
-  if (game.roof === 'indoor') return { ...game, status: 'indoor' }
+  if (game.roof !== 'outdoor') return applyVenueRoof(game)
   if (!known || !Number.isFinite(kickoff) || now > kickoff + 4 * hour || kickoff - now > 7 * 24 * hour) return game
   const [latitude, longitude] = known[0]
   const duringWindow = (item: WeatherHour) => {

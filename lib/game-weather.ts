@@ -26,6 +26,18 @@ export type GameWeather = {
   alerts: WeatherKind[]
 }
 
+// Only outdoor fields qualify. Keep both teams and kickoff for lineup locks,
+// even when an older response includes a forecast for a roofed stadium.
+export function applyVenueRoof(game: GameWeather): GameWeather {
+  if (game.roof === 'outdoor') return game
+  const covered = game.roof === 'indoor' || game.roof === 'retractable' || game.status === 'indoor'
+  return {
+    ...game,
+    status: game.status === 'final' ? 'final' : covered ? 'indoor' : 'pending',
+    hours: [], alerts: [], source: undefined, issuedAt: undefined,
+  }
+}
+
 export const weatherLabels: Record<WeatherKind, string> = {
   rain: 'Rain', snow: 'Snow', wind: 'Wind', cold: 'Cold',
 }

@@ -8,10 +8,12 @@ test('Home shows each affected player and only actionable lineup moves', async (
   const past = new Date(now - 3_600_000).toISOString()
   const players = [
     ['a', 'Starting Back', 'RB', 'RB', 'CHI', 8],
-    ['b', 'Bench Back', 'BE', 'RB', 'JAX', 13],
+    ['b', 'Bench Back', 'BE', 'RB', 'TEN', 13],
     ['c', 'Starting Receiver', 'WR', 'WR', 'ARI', 14],
     ['d', 'Locked Receiver', 'BE', 'WR', 'GB', 25],
     ['e', 'Starting Quarterback', 'QB', 'QB', 'CHI', 22],
+    ['k', "Ka'imi Fairbairn", 'K', 'K', 'HOU', 10],
+    ['dst', 'Jaguars D/ST', 'D/ST', 'D/ST', 'JAX', 7],
   ] as const
   const roster: LeagueRosterRow[] = players.map(([playerId, player, slot, position, proTeam, projectedPoints]) => ({
     teamId: 1, team: 'My Team', playerId, player, slot, position, proTeam, projectedPoints,
@@ -19,7 +21,7 @@ test('Home shows each affected player and only actionable lineup moves', async (
   }))
   const league: LeagueState = {
     league: { id: '32145', provider: 'espn', season: 2026, name: 'Test League', scoringPeriod: 15,
-      matchupPeriod: 15, rosterSlots: ['QB', 'RB', 'WR'], scoringSettings: {} },
+      matchupPeriod: 15, rosterSlots: ['QB', 'RB', 'WR', 'K', 'D/ST'], scoringSettings: {} },
     teams: [{ id: 1, name: 'My Team', owners: [], wins: 8, losses: 6 }],
     roster, playerPoolAvailable: true,
     freeAgents: [
@@ -30,13 +32,17 @@ test('Home shows each affected player and only actionable lineup moves', async (
     ],
   }
   const games: GameWeather[] = [
-    { id: '1', name: 'JAX at CHI', kickoff: future, state: 'pre', teams: ['CHI', 'JAX'], venue: 'Soldier Field',
+    { id: '1', name: 'TEN at CHI', kickoff: future, state: 'pre', teams: ['CHI', 'TEN'], venue: 'Soldier Field',
       roof: 'outdoor', status: 'forecast', alerts: ['rain', 'wind', 'cold', 'snow'], source: 'National Weather Service',
       hours: [{ time: future, temperature: 30, rainChance: 39, snow: true, wind: 20, gust: 31, description: 'Wintry mix' }] },
     { id: '3', name: 'ARI at SEA', kickoff: future, state: 'pre', teams: ['ARI', 'SEA'], venue: 'Lumen Field',
       roof: 'outdoor', status: 'forecast', alerts: ['rain', 'wind'], hours: [] },
     { id: '2', name: 'GB at DET', kickoff: past, state: 'in', teams: ['GB', 'DET'], venue: 'Ford Field',
       roof: 'indoor', status: 'indoor', alerts: [], hours: [] },
+    // A cached forecast from before retractable roofs were excluded.
+    { id: '4', name: 'JAX at HOU', kickoff: future, state: 'pre', teams: ['HOU', 'JAX'], venue: 'Reliant Stadium',
+      roof: 'retractable', status: 'forecast', alerts: ['rain', 'wind', 'cold', 'snow'],
+      hours: [{ time: future, temperature: 31, rainChance: 99, snow: true, wind: 25, gust: 35, description: 'Wintry mix' }] },
   ]
   await page.route('**/api/auth/session', route => route.fulfill({ json: { user: { id: 'test', email: 'test@example.com' } } }))
   await page.route('**/api/leagues*', route => route.fulfill({ json: {
@@ -70,6 +76,7 @@ test('Home shows each affected player and only actionable lineup moves', async (
   await expect(push.getByText('Snow preview')).toHaveCount(0)
   await expect(push.getByRole('button', { name: 'Weather Impact' })).toHaveAttribute('aria-pressed','true')
   await expect(push.getByRole('button', { name: /^Forecast for / })).toHaveCount(3)
+  await expect(push.getByRole('button', { name: /Forecast for .*Fairbairn|Forecast for Jaguars/ })).toHaveCount(0)
   const quarterback = push.getByRole('button', { name: /Forecast for Starting Quarterback/ })
   const receiver = push.getByRole('button', { name: /Forecast for Starting Receiver/ })
   await expect(quarterback.locator('.wx-label')).toHaveText(['Rain', 'Wind', 'Snow', 'Cold'])
@@ -145,6 +152,8 @@ test('Home shows each affected player and only actionable lineup moves', async (
   await expect(push.getByText(/Locked Receiver|Waivers Pending/)).toHaveCount(0)
   await expect(push.getByRole('link', { name: 'Open lineup in ESPN ↗' })).toHaveAttribute('href', /teamId=1/)
   await expect(page.getByText('GB at DET · Ford Field · Indoors')).toBeVisible()
+  await expect(push.getByText('JAX at HOU · Reliant Stadium · Retractable roof')).toBeVisible()
+  await expect(push.getByText(/Fairbairn|Jaguars D\/ST|unconfirmed|99% rain/i)).toHaveCount(0)
   await page.evaluate(() => window.scrollTo(0,0))
   await page.screenshot({path:testInfo.outputPath('weather.png')})
   await expect(push.locator('.conditions').first()).toContainText('39% rain')

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { nflAbbreviation, weatherLabels, type GameWeather } from '../lib/game-weather'
+import { applyVenueRoof, nflAbbreviation, weatherLabels, type GameWeather } from '../lib/game-weather'
 import FootballPortrait from './FootballPortrait'
 import StartSit from './StartSit'
 import WeatherSymbols from './WeatherSymbols'
@@ -51,7 +51,6 @@ function ForecastRow({ player, game, provider, onSelect, detail = false }: {
       {conditions && (!detail || conditions !== game.venue) && <small className="conditions">
         {conditions.split(' · ').map(value => <span key={value}>{value}</span>)}
       </small>}
-      {game.roof === 'retractable' && <small>Roof unconfirmed</small>}
     </span>
     <WeatherSymbols kinds={game.alerts}/>
   </button>
@@ -60,7 +59,6 @@ function ForecastRow({ player, game, provider, onSelect, detail = false }: {
 function GameForecast({ game, expanded }: { game: GameWeather; expanded: boolean }) {
   return <details className="push-forecast" id={`forecast-${game.id}`} open={expanded || undefined}>
     <summary>{game.name} · {game.venue}<WeatherSymbols kinds={game.alerts} /></summary>
-    {game.roof === 'retractable' && <p className="shiva-note">Outdoor forecast. Roof status is unconfirmed.</p>}
     <p className="shiva-note">Kickoff {timeAt(game.kickoff, game.timeZone)} · {game.source}
       {game.issuedAt ? ` · Issued ${timeAt(game.issuedAt, game.timeZone)}` : ''}</p>
     <div className="push-hourly"><table>
@@ -108,7 +106,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
         if (!response.ok) throw new Error('Weather request failed')
         const data: Slate = await response.json()
         if (!controller.signal.aborted) {
-          setSlate(data)
+          setSlate({ ...data, games: data.games.map(applyVenueRoof) })
           setFailed(false)
         }
       } catch {
@@ -282,7 +280,8 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
       {games.map(game => game.hours.length
         ? <GameForecast game={game} expanded={selectedGame === game.id} key={game.id} />
         : <p className="shiva-note" id={`forecast-${game.id}`} key={game.id}>{game.name} · {game.venue} · {{
-          forecast: 'Hourly details pending', indoor: 'Indoors', pending: 'Forecast pending', final: 'Final', unavailable: 'Forecast unavailable',
+          forecast: 'Hourly details pending', indoor: game.roof === 'retractable' ? 'Retractable roof' : 'Indoors',
+          pending: 'Forecast pending', final: 'Final', unavailable: 'Forecast unavailable',
         }[game.status ]}</p>)}
       </details>
     </section>

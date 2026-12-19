@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useState} from 'react'
-import {nflAbbreviation,type GameWeather} from '../lib/game-weather'
+import {applyVenueRoof,nflAbbreviation,type GameWeather} from '../lib/game-weather'
 import {eligible} from '../lib/lineup-assist'
 import {espnTeam} from '../lib/espnPlayers'
 import {decision,unavailableStatus} from '../lib/start-sit'
@@ -14,7 +14,14 @@ export default function StartSit({initialPair,provider,roster,players,week,seaso
  const [chosenSlot,S]=useState(''),[a,A]=useState(initialPair?.[0] ?? ''),[b,B]=useState(initialPair?.[1] ?? '')
  const [wx,W]=useState<Weather|null|undefined>(undefined),[def,D]=useState<Window|null>(null),[tick,T]=useState(0)
  useEffect(()=>{const c=new AbortController();const q='?week='+week+'&season='+season
- const refresh=()=>{if(document.hidden)return;T(Date.now());void get<Weather>('/api/game-weather'+q,c.signal).then(v=>{if(!c.signal.aborted)W(v)});void get<Window>('/api/start-sit-trends'+q,c.signal).then(v=>{if(!c.signal.aborted)D(v)})}
+ const refresh=()=>{
+   if(document.hidden)return
+   T(Date.now())
+   void get<Weather>('/api/game-weather'+q,c.signal).then(v=>{
+     if(!c.signal.aborted)W(v?.games ? {...v,games:v.games.map(applyVenueRoof)} : null)
+   })
+   void get<Window>('/api/start-sit-trends'+q,c.signal).then(v=>{if(!c.signal.aborted)D(v)})
+ }
  refresh();const timer=setInterval(refresh,60000);document.addEventListener('visibilitychange',refresh);return()=>{c.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}},[week,season])
  useEffect(()=>{
    const next=Math.min(...(wx?.games || []).map(g=>Date.parse(g.kickoff)).filter(t=>t>Date.now()))
@@ -27,7 +34,9 @@ export default function StartSit({initialPair,provider,roster,players,week,seaso
  const wind=game?.status==='forecast'&&game.roof==='outdoor'?hour?.wind:null
  const projection=r.projectedPoints??p?.projectedPoints??null,injury=[r.injuryStatus,p?.injuryStatus].find(v=>v&&unavailableStatus.test(v)) || [r.injuryStatus,p?.injuryStatus].find(v=>v && !/^(active|healthy)$/i.test(v)) || r.injuryStatus || p?.injuryStatus || ''
  const candidate={name:r.player,projection,injury,bye:!!wx?.byeTeams?.includes(team),locked:!!game&&(game.state==='in'||game.state==='post'||kickoff<=tick)}
- const weather=game?.status==='indoor'?'Indoor game.':hour?[(hour.wind!=null?hour.wind+' mph wind':''),(hour.rainChance!=null?hour.rainChance+'% rain chance':''),game?.source||'',game?.roof==='retractable'?'Confirm roof status':''].filter(Boolean).join(' · '):'Kickoff forecast unavailable.'
+ const weather=game?.status==='indoor' ? (game.roof==='retractable'?'Retractable roof.':'Indoor game.')
+   : hour ? [hour.wind!=null?hour.wind+' mph wind':'',hour.rainChance!=null?hour.rainChance+'% rain chance':'',game?.source||''].filter(Boolean).join(' · ')
+   : 'Kickoff forecast unavailable.'
  const defense=trend?opp+' allowed '+trend.total.toFixed(1)+' full-PPR points to '+pos+'s in reported weeks '+trend.weeks.join(', ')+'.':'Recent positional totals unavailable.'
  return {...candidate,row:r,scheduled:game?.state==='pre' && kickoff>Math.max(tick,Date.now()),photo:provider==='espn'?r.playerId:p?.espnId || r.playerId,provider:p?.espnId?'espn' as const:provider,team,pos,wind,opp,weather,defense,when:game?.issuedAt||'',id:r.playerId}
  }
