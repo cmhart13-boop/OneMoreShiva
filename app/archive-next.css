@@ -159,6 +159,10 @@
 .shiva-app .si-archive .hist-content .hist-run { padding: 15px 0 0; }
 .shiva-app .si-archive .hist-line { padding: 10px 0; font-size: 13px; }
 .shiva-app .si-archive .hist-line span { color: var(--muted); }
+.shiva-app .si-archive .hist-line .hist-title { color: var(--gold); }
+.shiva-app .si-archive .hist-line strong { white-space: nowrap; }
+.shiva-app .si-archive .hist-totals { border-top: 1px solid var(--edge); padding-top: 8px; }
+.shiva-app .si-archive .hist-totals p:last-child { font-size: 12px; }
 .shiva-app .si-archive .hist-team button.hist-back,
 .shiva-app .si-archive .hist-draft button {
   padding: 0; min-height: 44px; background: none; border: 0; font-size: 14px;

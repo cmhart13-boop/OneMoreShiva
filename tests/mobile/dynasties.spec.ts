@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { signedInAccount } from './account-fixture'
-import { dynastyRuns, seasons } from '../../lib/history-records'
+import { dynastyRuns, record, runSummary, scoped, seasons } from '../../lib/history-records'
 
 test('All 22 finals and each non-overlapping dynasty use the verified ESPN archive', () => {
   const completed = seasons.filter((s) => s.complete)
@@ -21,6 +21,34 @@ test('All 22 finals and each non-overlapping dynasty use the verified ESPN archi
   expect(kamini.every((r) => r.selected.every((s) => s.league === '1465338'))).toBe(true)
 })
 
+test('Every league result is visible while only one record per year counts for ranking', () => {
+  for (const scope of ['both', '1465338', '1506903']) {
+    const rows = scoped(scope)
+    for (const run of dynastyRuns(scope)) {
+      const expected = rows.filter((r) =>
+        r.manager === run.manager && r.year >= run.start && r.year <= run.end
+      ).sort((a, b) => a.year - b.year || a.league.localeCompare(b.league))
+      expect(run.breakdown).toEqual(expected)
+      expect(run.selected.map((r) => r.year)).toEqual([...new Set(expected.map((r) => r.year))])
+      expect(run.breakdown.filter((r) => r.finish === 1)).toEqual(run.trophies)
+      expect(run.breakdown.filter((r) => r.finish <= 2)).toHaveLength(run.finals)
+    }
+  }
+})
+
+test('The first repeat and the first sweep both belong to the 2015–2018 run', () => {
+  const [first, later] = dynastyRuns('both', [...seasons].reverse())
+  expect(first.breakdown.filter((r) => r.year === 2016).map((r) => [r.league, r.finish, record(r)]))
+    .toEqual([['1465338', 1, '9–4'], ['1506903', 1, '10–3']])
+  expect(record(first)).toBe('36–16')
+  expect(record(first.combinedRecord)).toBe('61–30')
+  expect(runSummary(first)).toContain('First back-to-back champion in Shiva Kamini (2015–2016)')
+  expect(runSummary(first)).toContain('First to win both leagues in the same season (2016)')
+  expect(runSummary(later)).toContain('Won both leagues in 2024')
+  expect(runSummary(later)).not.toContain('First')
+  expect(runSummary(dynastyRuns('1465338')[0])).not.toContain('both leagues')
+})
+
 test('Home preview opens both leagues and History filters records, trophies and draft rounds', async ({
   page,
 }, testInfo) => {
@@ -38,8 +66,23 @@ test('Home preview opens both leagues and History filters records, trophies and 
   await expect(page.getByRole('heading', { name: 'Shiva Dynasty Runs' })).toBeVisible()
   await expect(page.getByLabel('League', { exact: true })).toHaveValue('both')
   await expect(page.locator('.hist-run')).toHaveCount(10)
-  await expect(page.locator('.hist-run').first().locator('.hist-prize')).toHaveCount(4)
+  const first = page.locator('.hist-run').first()
+  await expect(first.locator('.hist-prize')).toHaveCount(4)
+  await first.locator('summary').click()
+  const lines = first.locator('.hist-line')
+  await expect(lines).toHaveCount(7)
+  await expect(lines.filter({ hasText: 'Champion' })).toHaveCount(4)
+  await expect(lines.filter({ hasText: '2016' })).toContainText([
+    /Shiva Kamini · Champion.*9–4/, /Shiva 2\.0 · Champion.*10–3/,
+  ])
+  await expect(first.getByRole('img', { name: 'Counts toward ranking record' })).toHaveCount(4)
+  await expect(first.locator('.hist-numbers')).toContainText('36–16')
+  await expect(first.locator('.hist-totals')).toContainText('61–30')
+  await expect(first).toContainText('First back-to-back champion')
+  await expect(first).toContainText('First to win both leagues')
   await page.getByLabel('League', { exact: true }).selectOption('1465338')
+  await expect(first.locator('.hist-line')).toHaveCount(4)
+  await expect(first).not.toContainText('Shiva 2.0')
   await page.getByRole('button', { name: 'Championships', exact: true }).click()
   await page.screenshot({path:testInfo.outputPath('titles.png')})
   await expect(page.locator('.hist-card').first().locator('.hist-prize')).toHaveCount(5)

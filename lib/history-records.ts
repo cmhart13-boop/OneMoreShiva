@@ -35,17 +35,53 @@ function representative(a: TeamSeason, b: TeamSeason) {
     a.league.localeCompare(b.league)
   )
 }
-function makeRun(manager: string, years: TeamSeason[][]) {
-  const all = years.flat()
+function seasonOrder(a: TeamSeason, b: TeamSeason) {
+  return a.year - b.year || a.league.localeCompare(b.league)
+}
+
+// Identify firsts across the completed archive, before picking the top ten runs.
+function titleMilestones(rows: TeamSeason[]) {
+  const titles = rows.filter((r) => r.finish === 1).sort(seasonOrder)
+  const milestones: { from: TeamSeason; to: TeamSeason; text: string }[] = []
+  const repeated = new Set<string>()
+  let swept = false
+  for (const [i, win] of titles.entries()) {
+    const prior = titles.find((t) =>
+      t.league === win.league && t.manager === win.manager && t.year === win.year - 1
+    )
+    if (prior) {
+      const label = repeated.has(win.league) ? 'Back-to-back champion' : 'First back-to-back champion'
+      milestones.push({
+        from: prior, to: win,
+        text: `${label} in ${leagueNames[win.league]} (${prior.year}–${win.year}).`,
+      })
+      repeated.add(win.league)
+    }
+    const other = titles[i - 1]
+    if (other?.year === win.year && other.league !== win.league && other.manager === win.manager) {
+      milestones.push({
+        from: other, to: win,
+        text: swept ? `Won both leagues in ${win.year}.` : `First to win both leagues in the same season (${win.year}).`,
+      })
+      swept = true
+    }
+  }
+  return milestones
+}
+
+function makeRun(manager: string, years: TeamSeason[][], milestones: ReturnType<typeof titleMilestones>) {
+  const all = years.flat().sort(seasonOrder)
   const selected = years.map((teams) => [...teams].sort(representative)[0])
-  const trophies = all
-    .filter((r) => r.finish === 1)
-    .sort((a, b) => a.year - b.year || a.league.localeCompare(b.league))
+  const trophies = all.filter((r) => r.finish === 1)
   return {
     manager,
     start: selected[0].year,
     end: selected[selected.length - 1].year,
     trophies,
+    highlights: milestones
+      .filter(({ from, to }) => trophies.includes(from) && trophies.includes(to))
+      .map((m) => m.text),
+    breakdown: all,
     finals: all.filter((r) => r.finish <= 2).length,
     finalYears: selected.filter((r) => r.finish <= 2).length,
     podiumYears: selected.filter((r) => r.finish <= 3).length,
@@ -70,6 +106,7 @@ function compareRuns(a: Run, b: Run) {
 export function dynastyRuns(scope = 'both', data: Season[] = seasons): Run[] {
   const rows = scoped(scope, data),
     candidates: Run[] = []
+  const milestones = titleMilestones(rows)
   for (const manager of new Set(rows.map((r) => r.manager))) {
     const own = rows.filter((r) => r.manager === manager)
     const byYear = new Map<number, TeamSeason[]>()
@@ -84,7 +121,7 @@ export function dynastyRuns(scope = 'both', data: Season[] = seasons): Run[] {
           years.length === 3 ||
           (years.length === 4 && [years[0], teams].every((edge) => edge.some((r) => r.finish === 1)))
         ) {
-          candidates.push(makeRun(manager, years))
+          candidates.push(makeRun(manager, years, milestones))
         }
       }
     }
@@ -128,9 +165,8 @@ export function fourYearWins(scope: string, data: Season[] = seasons) {
 }
 export const worstFirst = (a: { l: number; w: number }, b: { l: number; w: number }) => b.l - a.l || a.w - b.w
 export function runSummary(run: Run) {
-  const sweeps = run.trophies.filter((t, i, all) => i > 0 && t.year === all[i - 1].year)
   const finals = `${run.finals} ${run.finals === 1 ? 'final' : 'finals'} in ${run.opportunities} league-seasons`
-  if (sweeps.length) return `Won both leagues in ${sweeps.map((t) => t.year).join(' and ')}. Reached ${finals}.`
+  if (run.highlights.length) return `${run.highlights.join(' ')} Reached ${finals}.`
   if (run.trophies.length >= 2)
     return `Won ${run.trophies.length} titles in ${run.end - run.start + 1} years and reached ${finals}.`
   if (run.trophies.length)

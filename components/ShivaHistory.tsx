@@ -74,6 +74,7 @@ function Trophies({ wins }: { wins: TeamSeason[] }) {
   )
 }
 function RunCard({ run, index }: { run: Run; index: number }) {
+  const multipleTeams = run.breakdown.length > run.selected.length
   return (
     <article className="hist-card hist-run">
       <header>
@@ -92,27 +93,33 @@ function RunCard({ run, index }: { run: Run; index: number }) {
           <dd>{run.finals}</dd>
         </div>
         <div>
-          <dt>Record</dt>
+          <dt>{multipleTeams ? 'Ranking record' : 'Record'}</dt>
           <dd>{record(run)}</dd>
         </div>
       </dl>
       <details>
         <summary>Season breakdown</summary>
         <p>{runSummary(run)}</p>
-        {run.selected.map((r) => (
-          <div className="hist-line" key={r.year}>
+        {run.breakdown.map((r) => (
+          <div className="hist-line" key={`${r.year}-${r.league}-${r.id}`}>
             <b>{r.year}</b>
             <span>
               {leagueNames[r.league]} ·{' '}
-              {r.finish === 1 ? 'Champion' : r.finish === 2 ? 'Runner-up' : `Finish #${r.finish}`}
+              {r.finish === 1 ? <b className="hist-title">Champion</b> : r.finish === 2 ? 'Runner-up' : `Finish #${r.finish}`}
             </span>
-            <strong>{record(r)}</strong>
+            <strong>
+              {multipleTeams && run.selected.includes(r) && (
+                <span role="img" aria-label="Counts toward ranking record">✓ </span>
+              )}
+              {record(r)}
+            </strong>
           </div>
         ))}
-        {run.opportunities > run.selected.length && (
-          <p>
-            All {run.opportunities} league-seasons combined · <b>{record(run.combinedRecord)}</b>
-          </p>
+        {multipleTeams && (
+          <div className="hist-totals">
+            <p>All {run.opportunities} teams combined · <b>{record(run.combinedRecord)}</b></p>
+            <p>✓ One team per year counts toward the ranking record.</p>
+          </div>
         )}
       </details>
     </article>
@@ -539,8 +546,8 @@ export default function ShivaHistory({
               </p>
               <p>
                 Each run covers three consecutive years. A fourth year qualifies when both ends have a title. A
-                manager’s runs cannot overlap. The record uses one team per year, selected by podium finish,
-                wins, win percentage, then final standing and points. Expand a run to see which seasons counted.
+                manager’s runs cannot overlap. The ranking record uses one team per year, selected by podium finish,
+                wins, win percentage, then final standing and points. Expand a run to see every team and its result.
               </p>
             </details>
             {runs.map((run, i) => (
