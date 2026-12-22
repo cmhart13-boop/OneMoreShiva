@@ -71,12 +71,14 @@ function titleMilestones(rows: TeamSeason[]) {
 
 function makeRun(manager: string, years: TeamSeason[][], milestones: ReturnType<typeof titleMilestones>) {
   const all = years.flat().sort(seasonOrder)
+  // Only ranking tiebreakers use a representative team. Show every entry in the results.
   const selected = years.map((teams) => [...teams].sort(representative)[0])
   const trophies = all.filter((r) => r.finish === 1)
   return {
     manager,
     start: selected[0].year,
     end: selected[selected.length - 1].year,
+    leagues: [...new Set(all.map((r) => r.league))].sort(),
     trophies,
     highlights: milestones
       .filter(({ from, to }) => trophies.includes(from) && trophies.includes(to))
@@ -118,7 +120,7 @@ export function dynastyRuns(scope = 'both', data: Season[] = seasons): Run[] {
         if (!teams) break
         years.push(teams)
         if (
-          years.length === 3 ||
+          years.length === 2 || years.length === 3 ||
           (years.length === 4 && [years[0], teams].every((edge) => edge.some((r) => r.finish === 1)))
         ) {
           candidates.push(makeRun(manager, years, milestones))
@@ -164,12 +166,3 @@ export function fourYearWins(scope: string, data: Season[] = seasons) {
   return best
 }
 export const worstFirst = (a: { l: number; w: number }, b: { l: number; w: number }) => b.l - a.l || a.w - b.w
-export function runSummary(run: Run) {
-  const finals = `${run.finals} ${run.finals === 1 ? 'final' : 'finals'} in ${run.opportunities} league-seasons`
-  if (run.highlights.length) return `${run.highlights.join(' ')} Reached ${finals}.`
-  if (run.trophies.length >= 2)
-    return `Won ${run.trophies.length} titles in ${run.end - run.start + 1} years and reached ${finals}.`
-  if (run.trophies.length)
-    return `Won ${leagueNames[run.trophies[0].league]} in ${run.trophies[0].year}. Reached ${finals}.`
-  return `${record(run)} over ${run.selected.length} seasons, with ${run.finalYears} years in the final.`
-}

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { signedInAccount } from './account-fixture'
-import { dynastyRuns, record, runSummary, scoped, seasons } from '../../lib/history-records'
+import { dynastyRuns, record, scoped, seasons } from '../../lib/history-records'
 
 test('All 22 finals and each non-overlapping dynasty use the verified ESPN archive', () => {
   const completed = seasons.filter((s) => s.complete)
@@ -9,6 +9,7 @@ test('All 22 finals and each non-overlapping dynasty use the verified ESPN archi
   expect(completed.every((s) => s.teams.filter((t) => t.finish === 1).length === 1)).toBe(true)
   const runs = dynastyRuns()
   expect(runs).toHaveLength(10)
+  expect([...new Set(runs.map((r) => r.end - r.start + 1))].sort()).toEqual([2, 3, 4])
   expect(runs[0]).toMatchObject({ manager: 'Chris Hart', start: 2015, end: 2018, finals: 5, opportunities: 7 })
   expect(runs[0].trophies).toHaveLength(4)
   for (const [i, r] of runs.entries())
@@ -29,6 +30,13 @@ test('Every league result is visible while only one record per year counts for r
         r.manager === run.manager && r.year >= run.start && r.year <= run.end
       ).sort((a, b) => a.year - b.year || a.league.localeCompare(b.league))
       expect(run.breakdown).toEqual(expected)
+      expect(run.leagues).toEqual([...new Set(expected.map((t) => t.league))].sort())
+      expect(run.opportunities).toBe(expected.length)
+      const totals = expected.reduce((a, t) => ({
+        w: a.w + t.w, l: a.l + t.l, t: a.t + t.t,
+      }), { w: 0, l: 0, t: 0 })
+      expect(run.combinedRecord).toEqual(totals)
+      expect(new Set(expected.map((t) => t.year)).size).toBe(run.end - run.start + 1)
       expect(run.selected.map((r) => r.year)).toEqual([...new Set(expected.map((r) => r.year))])
       expect(run.breakdown.filter((r) => r.finish === 1)).toEqual(run.trophies)
       expect(run.breakdown.filter((r) => r.finish <= 2)).toHaveLength(run.finals)
@@ -42,11 +50,11 @@ test('The first repeat and the first sweep both belong to the 2015–2018 run', 
     .toEqual([['1465338', 1, '9–4'], ['1506903', 1, '10–3']])
   expect(record(first)).toBe('36–16')
   expect(record(first.combinedRecord)).toBe('61–30')
-  expect(runSummary(first)).toContain('First back-to-back champion in Shiva Kamini (2015–2016)')
-  expect(runSummary(first)).toContain('First to win both leagues in the same season (2016)')
-  expect(runSummary(later)).toContain('Won both leagues in 2024')
-  expect(runSummary(later)).not.toContain('First')
-  expect(runSummary(dynastyRuns('1465338')[0])).not.toContain('both leagues')
+  expect(first.highlights.join(' ')).toContain('First back-to-back champion in Shiva Kamini (2015–2016)')
+  expect(first.highlights.join(' ')).toContain('First to win both leagues in the same season (2016)')
+  expect(later.highlights.join(' ')).toContain('Won both leagues in 2024')
+  expect(later.highlights.join(' ')).not.toContain('First')
+  expect(dynastyRuns('1465338')[0].highlights.join(' ')).not.toContain('both leagues')
 })
 
 test('Home preview opens both leagues and History filters records, trophies and draft rounds', async ({
@@ -63,11 +71,27 @@ test('Home preview opens both leagues and History filters records, trophies and 
   await home.getByRole('button', { name: 'Dynasties', exact: true }).click()
   await expect(home.locator('li')).toHaveCount(3)
   await home.getByRole('button', { name: 'All dynasties' }).click()
-  await expect(page.getByRole('heading', { name: 'Shiva Dynasty Runs' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dynasty Runs', exact: true })).toBeVisible()
+  await expect(page.locator('.hist-meta')).toContainText('two to four years')
+  await expect(page.locator('.hist-method')).toHaveCount(0)
   await expect(page.getByLabel('League', { exact: true })).toHaveValue('both')
   await expect(page.locator('.hist-run')).toHaveCount(10)
   const first = page.locator('.hist-run').first()
+  await expect(first.locator('.hist-run-leagues')).toHaveText('Shiva Kamini & Shiva 2.0')
   await expect(first.locator('.hist-prize')).toHaveCount(4)
+  await expect(first.getByRole('img', { name: '2016 Shiva Kamini champion' })).toBeVisible()
+  await expect(first.getByRole('img', { name: '2016 Shiva 2.0 champion' })).toBeVisible()
+  await expect(first.locator('.hist-run-stats dd')).toHaveText(['4 in 4 years', '5 in 7 seasons', '61–30'])
+  await expect(first).not.toContainText('36–16')
+  await expect.poll(() => first.locator('.hist-award img').evaluateAll((images) =>
+    images.length === 4 && images.every((img) =>
+      img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)
+  )).toBe(true)
+  expect(await first.locator('.hist-award').evaluateAll((awards) => {
+    const boxes = awards.map((award) => award.getBoundingClientRect())
+    return boxes.length === 4 && boxes.every((b) => b.height >= 72 && b.top === boxes[0].top)
+  })).toBe(true)
+  await first.screenshot({ path: testInfo.outputPath('dynasty-run.png') })
   await first.locator('summary').click()
   const lines = first.locator('.hist-line')
   await expect(lines).toHaveCount(7)
@@ -75,12 +99,11 @@ test('Home preview opens both leagues and History filters records, trophies and 
   await expect(lines.filter({ hasText: '2016' })).toContainText([
     /Shiva Kamini · Champion.*9–4/, /Shiva 2\.0 · Champion.*10–3/,
   ])
-  await expect(first.getByRole('img', { name: 'Counts toward ranking record' })).toHaveCount(4)
-  await expect(first.locator('.hist-numbers')).toContainText('36–16')
-  await expect(first.locator('.hist-totals')).toContainText('61–30')
+  await expect(first).not.toContainText('ranking record')
   await expect(first).toContainText('First back-to-back champion')
   await expect(first).toContainText('First to win both leagues')
   await page.getByLabel('League', { exact: true }).selectOption('1465338')
+  await expect(first.locator('.hist-run-stats dd')).toHaveText(['3 in 4 years', '3 in 4 seasons', '35–17'])
   await expect(first.locator('.hist-line')).toHaveCount(4)
   await expect(first).not.toContainText('Shiva 2.0')
   await page.getByRole('button', { name: 'Championships', exact: true }).click()

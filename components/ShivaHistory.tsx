@@ -2,14 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useShivaHistory } from '../lib/use-shiva-history'
-import ShivaMark from './ShivaMark'
 import LeagueHistory from './LeagueHistory'
 import {
   dynastyRuns,
   fourYearWins,
   leagueNames,
   record,
-  runSummary,
   scoped,
   type Run,
   type Season,
@@ -65,41 +63,43 @@ function Trophies({ wins }: { wins: TeamSeason[] }) {
           key={r.year + r.league}
           aria-label={`${r.year} ${leagueNames[r.league]} champion`}
         >
-          <ShivaMark className="hist-trophy-mark" />
-          <b>{r.year}</b>
-          <small>{shortLeague(r.league)}</small>
+          <span className="hist-award">
+            <img src="/shiva-history-trophy.webp" width="315" height="420" alt="" />
+            <span>{r.year}</span>
+          </span>
+          <small>{leagueNames[r.league]}</small>
         </div>
       ))}
     </div>
   )
 }
 function RunCard({ run, index }: { run: Run; index: number }) {
-  const multipleTeams = run.breakdown.length > run.selected.length
   return (
     <article className="hist-card hist-run">
       <header>
         <div className="hist-rank">{index + 1}</div>
         <h3>{run.manager}</h3>
         <span className="hist-years">{run.start}–{run.end}</span>
+        <span className="hist-run-leagues">{run.leagues.map((id) => leagueNames[id]).join(' & ')}</span>
       </header>
       <Trophies wins={run.trophies} />
-      <dl className="hist-numbers">
+      <dl className="hist-run-stats">
         <div>
-          <dt>Titles</dt>
-          <dd>{run.trophies.length}</dd>
+          <dt>Championships</dt>
+          <dd><b>{run.trophies.length}</b> in {run.end - run.start + 1} years</dd>
         </div>
         <div>
-          <dt>Finals</dt>
-          <dd>{run.finals}</dd>
+          <dt>Finals appearances</dt>
+          <dd><b>{run.finals}</b> in {run.opportunities} seasons</dd>
         </div>
         <div>
-          <dt>{multipleTeams ? 'Ranking record' : 'Record'}</dt>
-          <dd>{record(run)}</dd>
+          <dt>Total record</dt>
+          <dd><b>{record(run.combinedRecord)}</b></dd>
         </div>
       </dl>
       <details>
         <summary>Season breakdown</summary>
-        <p>{runSummary(run)}</p>
+        {run.highlights.map((highlight) => <p key={highlight}>{highlight}</p>)}
         {run.breakdown.map((r) => (
           <div className="hist-line" key={`${r.year}-${r.league}-${r.id}`}>
             <b>{r.year}</b>
@@ -107,20 +107,9 @@ function RunCard({ run, index }: { run: Run; index: number }) {
               {leagueNames[r.league]} ·{' '}
               {r.finish === 1 ? <b className="hist-title">Champion</b> : r.finish === 2 ? 'Runner-up' : `Finish #${r.finish}`}
             </span>
-            <strong>
-              {multipleTeams && run.selected.includes(r) && (
-                <span role="img" aria-label="Counts toward ranking record">✓ </span>
-              )}
-              {record(r)}
-            </strong>
+            <strong>{record(r)}</strong>
           </div>
         ))}
-        {multipleTeams && (
-          <div className="hist-totals">
-            <p>All {run.opportunities} teams combined · <b>{record(run.combinedRecord)}</b></p>
-            <p>✓ One team per year counts toward the ranking record.</p>
-          </div>
-        )}
       </details>
     </article>
   )
@@ -466,7 +455,6 @@ export default function ShivaHistory({
   ]
   const runs = useMemo(() => dynastyRuns(scope, seasons), [scope, seasons])
   const completed = scoped(scope, seasons)
-  const years = completed.map((r) => r.year)
   const wins = completed.filter((r) => r.finish === 1)
   const champs = [...new Set(wins.map((r) => r.manager))]
     .map((manager) => ({
@@ -532,24 +520,12 @@ export default function ShivaHistory({
         {tab === 'Sako: Worst of the Worst' && <Sacco scope={scope} seasons={seasons} />}
         {tab === 'Shiva Dynasties' && (
           <>
-            <h2>Shiva Dynasty Runs</h2>
+            <h2>Dynasty Runs</h2>
             <p className="hist-meta">
               {runs.length
-                ? `Top ${runs.length} · ${scope === 'both' ? 'Shiva 1 & Shiva 2.0' : leagueNames[scope]} · ${Math.min(...years)}–${Math.max(...years)}`
+                ? `The ${runs.length} most dominant stretches in ${scope === 'both' ? 'Shiva Kamini and Shiva 2.0' : leagueNames[scope]} history. Each run spans two to four years.`
                 : 'No qualifying runs'}
             </p>
-            <details className="hist-method">
-              <summary>How the runs rank</summary>
-              <p>
-                Titles come first, then calendar years in a final, regular-season win percentage, years on the
-                podium, and wins. Each trophy and finals appearance counts. A sweep earns two trophies.
-              </p>
-              <p>
-                Each run covers three consecutive years. A fourth year qualifies when both ends have a title. A
-                manager’s runs cannot overlap. The ranking record uses one team per year, selected by podium finish,
-                wins, win percentage, then final standing and points. Expand a run to see every team and its result.
-              </p>
-            </details>
             {runs.map((run, i) => (
               <RunCard key={run.manager + run.start} run={run} index={i} />
             ))}
