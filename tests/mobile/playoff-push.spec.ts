@@ -74,7 +74,7 @@ test('Home shows each affected player and only actionable lineup moves', async (
   expect(weekBox.x).toBeGreaterThanOrEqual(logoBox.x + logoBox.width)
   expect(Math.abs((weekBox.y + weekBox.height / 2) - (logoBox.y + logoBox.height / 2))).toBeLessThan(3)
   await expect(push.getByText('Snow preview')).toHaveCount(0)
-  await expect(push.getByRole('button', { name: 'Weather Impact' })).toHaveAttribute('aria-pressed','true')
+  await expect(push.getByRole('button', { name: 'Injury & Weather Impact', exact: true })).toHaveAttribute('aria-pressed','true')
   await expect(push.getByRole('button', { name: /^Forecast for / })).toHaveCount(3)
   await expect(push.getByRole('button', { name: /Forecast for .*Fairbairn|Forecast for Jaguars/ })).toHaveCount(0)
   const quarterback = push.getByRole('button', { name: /Forecast for Starting Quarterback/ })

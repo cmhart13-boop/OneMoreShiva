@@ -252,7 +252,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
             <ShivaLogo header />
           </button>}
           {inLeague && <h1 className="league-title">My Leagues</h1>}
-          {screen !== 'Home' && !inTeam && !inLeague && <h1 className="si-screen-title">{inWeather?'Weather Impact':inHistory?'League History':({
+          {screen !== 'Home' && !inTeam && !inLeague && <h1 className="si-screen-title">{inWeather?'Injury & Weather Impact':inHistory?'League History':({
             'Trade Analyzer':'Trade Navigator', Guide:'Draft Guide', Scores:'Scores & News', More:'More Shiva', 'All Players':'Players'
           } as Record<string,string>)[screen] || screen}</h1>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
@@ -267,7 +267,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
       <section className="content spec-content og-content shiva-content">
         {screen === 'Home' && <div className="og-home shiva-home">
           <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players}
-            playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} period={period} leaders={leaders}>
+            playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} leagueError={account.error} period={period} leaders={leaders}>
             <section className="shiva-tools si-tools" aria-label="Shiva tools">
               <h2>Fantasy Tools</h2>
               <nav className="og-shortcuts si-grid" aria-label="Shiva features">
@@ -302,7 +302,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
         </div>}
         {(screen === 'Playoff Push' || inWeather) && <div className="og-inner-page shiva-page weather-view">
           <LeaguePicker account={account} />
-          <PlayoffPush key={active?.id} league={league} teamId={active?.team_id ?? league?.teams[0]?.id} open={open} initialGame={screen.split('/')[1]} showAll />
+          <PlayoffPush key={active?.id} league={league} teamId={active?.team_id ?? league?.teams[0]?.id} syncError={active?.syncError || account.error} open={open} initialGame={screen.split('/')[1]} showAll />
         </div>}
         {screen === 'Shiva Assist' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
@@ -324,7 +324,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
         {screen === 'More' && <div className="og-inner-page shiva-page">
           <div className="si-menu">
             {[
-              {heading:'Lineup', items:[['Ask Shiva','chat'], ['Start / Sit','swap'], ['Shiva Assist','bars'], ['Weather Impact','calendar']]},
+              {heading:'Lineup', items:[['Ask Shiva','chat'], ['Start / Sit','swap'], ['Shiva Assist','bars'], ['Injury & Weather Impact','calendar','Weather Impact']]},
               {heading:'Players', items:[['Players','users'], ['Waivers','player-add'], ['Player Watch','calendar'], ['Trade Analyzer','swap'], ['Power Rankings','bars','All Players']]},
               {heading:'League', items:[['Manage Leagues','users','League'], ['League History','trophy'], ['Draft Grade','grade'], ['Draft Guide','document','Guide'], ['Scores & NFL News','news','Scores']]},
             ].map(group=><section key={group.heading}><h2>{group.heading}</h2>

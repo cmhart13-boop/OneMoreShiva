@@ -1,4 +1,4 @@
-/* The dashboard and Weather Impact use the same roster row at every width. */
+/* Shared injury and weather updates stay side by side, including on phones. */
 .shiva-app .push-card.push-preview.si-playoffs {
   display:block; width:100%; min-width:0; margin:0; padding:0 14px !important;
   background:var(--si-panel) !important; border:0 !important; border-radius:14px; box-shadow:none;
@@ -16,7 +16,7 @@
   position:static; color:var(--si-muted); font-size:.8125rem; font-weight:550;
 }
 .shiva-app .si-playoffs.push-preview .push-tabs {
-  display:grid; grid-template-columns:1.5fr 1fr 1fr; width:100%; gap:4px; border-bottom:1px solid var(--si-line);
+  display:grid; grid-template-columns:2fr 1fr 1fr; width:100%; gap:4px; border-bottom:1px solid var(--si-line);
 }
 .shiva-app .si-playoffs.push-preview .push-tabs button {
   display:block; min-width:0; min-height:44px; padding:8px 0; color:var(--si-muted);
@@ -91,4 +91,58 @@
   .shiva-app .push-card.push-preview.si-playoffs { padding:0 10px !important; }
   .shiva-app .push-card button.si-forecast-row { gap:7px; grid-template-columns:34px minmax(0,1fr) auto; }
   .shiva-app .push-card .si-forecast-row .iq-athlete { width:34px; height:34px; }
+}
+
+.shiva-app .push-card .si-impact-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; min-width:0;
+}
+.shiva-app .push-card .si-impact-grid > section { min-width:0; padding:14px 12px 0 0; }
+.shiva-app .push-card .si-impact-grid > section + section {
+  padding:14px 0 0 12px; border-left:1px solid var(--si-line);
+}
+.shiva-app .push-card h3.si-impact-heading {
+  margin:0 0 2px; color:var(--si-muted); font-size:.75rem; font-weight:700; line-height:1.35; letter-spacing:.01em;
+}
+.shiva-app .push-card .si-injury-row,
+.shiva-app .push-card .si-impact-grid button.si-forecast-row {
+  display:grid; grid-template-columns:28px minmax(0,1fr); align-items:start; gap:8px;
+  width:100%; min-width:0; padding:12px 0; border-bottom:1px solid var(--si-line);
+}
+.shiva-app .push-card .si-impact-grid .iq-athlete { width:28px; height:28px; margin:0; }
+.shiva-app .push-card .si-injury-name { min-width:0; white-space:normal; overflow-wrap:anywhere; }
+.shiva-app .push-card .si-injury-name b,
+.shiva-app .push-card .si-impact-grid .si-forecast-name b {
+  display:block; color:var(--si-fg); font-size:.875rem; font-weight:690; line-height:1.3; letter-spacing:-.02em;
+}
+.shiva-app .push-card .si-injury-name small,
+.shiva-app .push-card .si-impact-grid .si-forecast-name small {
+  display:block; margin:3px 0 0; color:var(--si-muted); font-size:.6875rem; line-height:1.4;
+}
+.shiva-app .push-card .si-impact-grid .si-forecast-name small.conditions {
+  display:flex; color:var(--si-blue); column-gap:1em;
+}
+.shiva-app .push-card .si-injury-status {
+  grid-column:1 / -1; justify-self:start; max-width:100%; padding:4px 7px; border:1px solid currentColor;
+  border-radius:5px; color:var(--si-muted); font-size:.75rem; font-weight:700; line-height:1.2;
+  white-space:normal; overflow-wrap:anywhere;
+}
+.shiva-app .push-card .si-injury-out { color:#ff929b; background:#ff647012; }
+.shiva-app .push-card .si-injury-doubtful { color:#ffb87b; background:#fa9b4912; }
+.shiva-app .push-card .si-injury-questionable { color:#f2d26b; background:#efc94c12; }
+.shiva-app .push-card .si-impact-grid .si-forecast-row .wx-symbols {
+  grid-column:1 / -1; display:flex; flex-wrap:wrap; justify-content:flex-start; gap:12px; min-width:0;
+}
+.shiva-app .push-card .si-impact-grid .si-forecast-row .wx-symbol { width:28px; height:28px; }
+.shiva-app .push-card .si-impact-grid .wx-label { font-size:.625rem; }
+.shiva-app .push-card .si-impact-grid .shiva-note {
+  margin:12px 0; font-size:.75rem; line-height:1.5; overflow-wrap:anywhere;
+}
+html[data-theme=light] .shiva-app .push-card .si-injury-out { color:#ad2335; }
+html[data-theme=light] .shiva-app .push-card .si-injury-doubtful { color:#9b430b; }
+html[data-theme=light] .shiva-app .push-card .si-injury-questionable { color:#795900; }
+@media(max-width:355px) {
+  .shiva-app .push-card .si-impact-grid > section { padding-right:8px; }
+  .shiva-app .push-card .si-impact-grid > section + section { padding-right:0; padding-left:8px; }
+  .shiva-app .push-card .si-injury-row,
+  .shiva-app .push-card .si-impact-grid button.si-forecast-row { gap:6px; }
 }

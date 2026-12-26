@@ -12,7 +12,7 @@ import { analyzeLineup, eligible } from '../lib/lineup-assist'
 import type { LeagueRosterRow, LeagueState } from '../lib/types'
 
 type Slate = { games: GameWeather[]; byeTeams: string[]; week: number; season: number; checkedAt: string }
-const previewTabs=['Weather Impact','Start/Sit','Dynasties'] as const
+const previewTabs=['Injury & Weather Impact','Start/Sit','Dynasties'] as const
 function timeAt(time: string, timeZone?: string) {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short' })
     .format(new Date(time))
@@ -80,11 +80,43 @@ function proTeam(player: LeagueRosterRow) {
 
 const invalidStatus = /^(OUT|INACTIVE|IR|SUSPENSION|SUSPENDED|DOUBTFUL|PUP)$/i
 
-export default function PlayoffPush({ league, teamId, showAll = false, initialGame, open }: {
+type InjuryDesignation = { label: string; severity: number; tone: 'out' | 'doubtful' | 'questionable' | 'other' }
+function injuryDesignation(value: string): InjuryDesignation | null {
+  const status = value.trim().toUpperCase().replace(/[\s_-]+/g, '')
+  if (!status || ['ACTIVE', 'HEALTHY', 'NORMAL'].includes(status)) return null
+  if (['QUESTIONABLE', 'Q'].includes(status)) return { label: 'Questionable', severity: 2, tone: 'questionable' }
+  if (['DOUBTFUL', 'D'].includes(status)) return { label: 'Doubtful', severity: 1, tone: 'doubtful' }
+  if (['OUT', 'O'].includes(status)) return { label: 'Out', severity: 0, tone: 'out' }
+  if (['IR', 'INJUREDRESERVE', 'INJURYRESERVE'].includes(status)) return { label: 'IR', severity: 0, tone: 'out' }
+  if (['PUP', 'PHYSICALLYUNABLETOPERFORM'].includes(status)) return { label: 'PUP', severity: 0, tone: 'out' }
+  if (['NFI', 'NONFOOTBALLINJURY'].includes(status)) return { label: 'NFI', severity: 0, tone: 'out' }
+  if (status === 'INACTIVE') return { label: 'Inactive', severity: 0, tone: 'out' }
+  if (['SUSPENSION', 'SUSPENDED'].includes(status)) return { label: 'Suspended', severity: 0, tone: 'out' }
+  // Keep unfamiliar provider designations visible without guessing their severity.
+  return { label: value.trim().replace(/[_-]+/g, ' '), severity: 3, tone: 'other' }
+}
+
+function InjuryRow({ player, designation, provider }: {
+  player: LeagueRosterRow
+  designation: InjuryDesignation
+  provider?: LeagueState['league']['provider']
+}) {
+  const team = proTeam(player)
+  const slot = /^(BE|BN|BENCH)$/i.test(player.slot) ? 'Bench' : player.slot
+  const role = [player.position || slot, team, player.position && slot !== player.position && slot].filter(Boolean).join(' · ')
+  return <div className="si-injury-row">
+    <FootballPortrait name={player.player} id={player.playerId} team={team} pos={player.position || slot} provider={provider}/>
+    <span className="si-injury-name"><b>{player.player}</b><small>{role}</small></span>
+    <span className={`si-injury-status si-injury-${designation.tone}`}>{designation.label}</span>
+  </div>
+}
+
+export default function PlayoffPush({ league, teamId, showAll = false, initialGame, syncError, open }: {
   league?: LeagueState | null
   teamId?: string | number | null
   initialGame?: string
   showAll?: boolean
+  syncError?: string
   open: (target: string) => void
 }) {
   const history=useShivaHistory()
@@ -96,7 +128,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
   const [lockTick, updateLocks] = useState(0)
   const [selectedGame, setSelectedGame] = useState<string | null>(initialGame??null)
   const [comparison, compare] = useState('')
-  const [tab,setTab]=useState<typeof previewTabs[number]>('Weather Impact')
+  const [tab,setTab]=useState<typeof previewTabs[number]>('Injury & Weather Impact')
   useEffect(() => {
     if (!week || !season || week < 13 || week > 17) return
     const controller = new AbortController()
@@ -136,6 +168,25 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
   }, [current, lockTick])
   const teamGames = new Map(games.flatMap(game => game.teams.map(team => [team, game] as const)))
   const roster = league?.roster.filter(row => String(row.teamId) === String(teamId)) ?? []
+  const injuries = roster.flatMap(player => {
+    const designation = injuryDesignation(player.injuryStatus || '')
+    return designation ? [{ player, designation }] : []
+  }).sort((a, b) => {
+    const starter = (row: LeagueRosterRow) => !/^(BE|BN|BENCH|IR|TAXI|RES)$/i.test(row.slot)
+    return Number(starter(b.player)) - Number(starter(a.player))
+      || a.designation.severity - b.designation.severity
+      || (b.player.projectedPoints ?? 0) - (a.player.projectedPoints ?? 0)
+      || a.player.player.localeCompare(b.player.player)
+  })
+  const injuryStatus = !league || teamId == null ? 'Connect a team to check injuries.'
+    : !roster.length ? 'Roster unavailable.'
+    : syncError ? 'Current injury updates unavailable.' : 'No injury designations for this roster.'
+  const injuryRows = (preview: boolean) => <>
+    {(preview ? injuries.slice(0, 3) : injuries).map(({ player, designation }) =>
+      <InjuryRow key={player.playerId} player={player} designation={designation} provider={league?.league.provider}/>)}
+    {!injuries.length && <p className="shiva-note" role="status">{injuryStatus}</p>}
+    {syncError && roster.length > 0 && <p className="shiva-note" role="status">Refresh unavailable. Showing saved injury updates.</p>}
+  </>
   const affected = roster.flatMap(player => {
     const game = teamGames.get(proTeam(player))
     return game?.status === 'forecast' && game.alerts.length ? [{ game, player }] : []
@@ -180,8 +231,8 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     .sort((a, b) => ((b.toPoints ?? 0) - (b.fromPoints ?? 0)) - ((a.toPoints ?? 0) - (a.fromPoints ?? 0))) : []
   if (!showAll) {
     const best = moves[0]
-    const target = tab === 'Weather Impact' ? 'Weather Impact' : tab === 'Dynasties' ? 'Shiva Dynasties' : 'Shiva Assist'
-    const link = tab === 'Weather Impact' ? 'All forecasts & lineup options' : tab === 'Dynasties' ? 'All dynasties' : 'Review lineup in Shiva Assist'
+    const target = tab === 'Injury & Weather Impact' ? 'Weather Impact' : tab === 'Dynasties' ? 'Shiva Dynasties' : 'Shiva Assist'
+    const link = tab === 'Injury & Weather Impact' ? 'All injuries, forecasts & lineup options' : tab === 'Dynasties' ? 'All dynasties' : 'Review lineup in Shiva Assist'
     return <section className="shiva-surface push-card push-preview si-playoffs" aria-label="Playoff Push">
       <header>
         <h2 className="push-wordmark">
@@ -192,13 +243,20 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
       </header>
       <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t =>
         <button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-      {tab === 'Weather Impact' && <>
-        {ordered.slice(0,3).map(({game,player}) =>
-          <ForecastRow key={player.playerId} game={game} player={player} provider={league?.league.provider}
-            onSelect={()=>open(`Weather Impact/${game.id}`)}/>)}
-        {!ordered.length && <p className="shiva-note" role="status">{weatherStatus}</p>}
-        {failed && current && <p className="shiva-note">Refresh failed. Last forecast shown.</p>}
-      </>}
+      {tab === 'Injury & Weather Impact' && <div className="si-impact-grid">
+        <section aria-label="Injury update">
+          <h3 className="si-impact-heading">Injury update</h3>
+          {injuryRows(true)}
+        </section>
+        <section aria-label="Weather update">
+          <h3 className="si-impact-heading">Weather update</h3>
+          {ordered.slice(0,3).map(({game,player}) =>
+            <ForecastRow key={player.playerId} game={game} player={player} provider={league?.league.provider}
+              onSelect={()=>open(`Weather Impact/${game.id}`)}/>)}
+          {!ordered.length && <p className="shiva-note" role="status">{weatherStatus}</p>}
+          {failed && current && <p className="shiva-note">Refresh failed. Last forecast shown.</p>}
+        </section>
+      </div>}
       {tab === 'Dynasties' && <ol className="si-runs">{previewRuns.map((r,i) =>
         <li key={r.manager+r.start}><span>{i+1}</span><div><b>{r.manager}</b><small>{r.start}–{r.end}</small></div>
           <strong>{r.trophies.length} {r.trophies.length===1?'title':'titles'}</strong></li>)}</ol>}
@@ -220,7 +278,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
       <button className="push-more" onClick={()=>open(target)}>{link} <span aria-hidden="true">›</span></button>
     </section>
   }
-  if (!league || !inSeason) return <p className="shiva-note">{weatherStatus}</p>
+  if (!league) return <p className="shiva-note">{weatherStatus}</p>
   const used = new Set(moves.map(row => row.to?.playerId))
   const rostered = new Set(league.roster.map(row => row.playerId))
   const freeAgents = league.playerPoolAvailable === true ? league.freeAgents.filter(agent =>
@@ -261,8 +319,14 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
 
   return <section className="shiva-surface push-card si-weather" aria-label="Playoff Push">
 
-    <section aria-labelledby="push-weather-heading">
-      <h3 id="push-weather-heading">Players affected</h3>
+    <div className="si-impact-grid">
+    <section aria-label="Injury update">
+      <h3 className="si-impact-heading">Injury update</h3>
+      {injuryRows(false)}
+      {league.syncedAt && Number.isFinite(Date.parse(league.syncedAt)) && <p className="shiva-note">Roster updated {new Date(league.syncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
+    </section>
+    <section aria-label="Weather update">
+      <h3 className="si-impact-heading">Weather update</h3>
       {ordered.map(({ game, player }) =>
         <ForecastRow key={player.playerId} detail game={game} player={player} provider={league.league.provider}
           onSelect={() => {
@@ -276,6 +340,9 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
       {!ordered.length && <p className="shiva-note" role="status">{weatherStatus}</p>}
       {failed && current && <p className="shiva-note">Refresh failed. Showing the last weather check.</p>}
       {current && <p className="shiva-note">Checked {new Date(current.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
+    </section>
+    </div>
+    {inSeason && <section aria-label="Game forecasts">
       <details className="weather-games" open={!!selectedGame}><summary>Game forecasts</summary>
       {games.map(game => game.hours.length
         ? <GameForecast game={game} expanded={selectedGame === game.id} key={game.id} />
@@ -284,8 +351,8 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
           pending: 'Forecast pending', final: 'Final', unavailable: 'Forecast unavailable',
         }[game.status ]}</p>)}
       </details>
-    </section>
-    <section aria-labelledby="push-lineup-heading">
+    </section>}
+    {inSeason && <section aria-labelledby="push-lineup-heading">
       <h3 id="push-lineup-heading">Lineup options</h3>
       {current && !analysis && <p className="shiva-note">Lineup recommendations unavailable.</p>}
       {analysis && !moves.length && !pickups.length && <p className="shiva-note">
@@ -304,6 +371,6 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
           <small>Free agent · {(row.toPoints ?? row.fromPoints ?? 0).toFixed(1)} → {agent.projectedPoints?.toFixed(1)} projected</small>
           {compareMove(row.slot, row.to ?? row.from, {...agent, teamId:'', team:'', slotId:'', slot:'BE'}, true)}</li>)}</ul>}
       {poolUrl && <a className="shiva-link" href={poolUrl}>ESPN player pool ↗</a>}
-    </section>
+    </section>}
   </section>
 }

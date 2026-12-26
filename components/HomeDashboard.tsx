@@ -45,13 +45,14 @@ function buildKeyPlayers(roster:LeagueRosterRow[],playerMap:Map<string,Player>,g
   return evaluated.sort((a,b)=>b.importance-a.importance||b.projection-a.projection).slice(0,5)
 }
 
-export default function HomeDashboard({ open, leagues, activeId, players, playerWeek, playerError, leaders, period, children }: {
+export default function HomeDashboard({ open, leagues, activeId, players, playerWeek, playerError, leagueError, leaders, period, children }: {
   open: (target: string) => void
   leagues: SavedLeague[]
   activeId: string
   players: Player[]
   playerWeek?: number | null
   playerError?: string
+  leagueError?: string
   leaders: ReactNode
   period: HomePeriod
   children?: ReactNode
@@ -88,7 +89,7 @@ export default function HomeDashboard({ open, leagues, activeId, players, player
       <TeamCarousel period={period} leagues={carouselLeagues} selected={selected} open={open} select={row => {
         if (row.league_data) activateLeague(row.league_data, row.team_id, row.id)
       }} />
-      <PlayoffPush key={selected?.id} league={league} teamId={team?.id} open={open} />
+      <PlayoffPush key={selected?.id} league={league} teamId={team?.id} syncError={selected?.syncError || leagueError} open={open} />
       {leaders}
       {children}
       <details className="shiva-home-insights">
