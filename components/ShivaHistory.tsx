@@ -27,6 +27,11 @@ const tabs = Object.keys(sections) as (keyof typeof sections)[]
 type Tab = (typeof tabs)[number]
 const number = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
 const shortLeague = (id: string) => id === '1465338' ? 'Shiva 1' : leagueNames[id]
+const runYears = (years: number[]) => years.length === 1
+  ? String(years[0])
+  : years[years.length - 1] - years[0] + 1 === years.length
+    ? `${years[0]}–${years[years.length - 1]}`
+    : years.join(', ')
 
 type Choice = { value: string; label: string }
 
@@ -67,7 +72,8 @@ function Trophies({ wins }: { wins: TeamSeason[] }) {
             <img src="/shiva-history-trophy.webp" width="315" height="420" alt="" />
             <span>{r.year}</span>
           </span>
-          <small>{leagueNames[r.league]}</small>
+          <span className="hist-prize-year">{r.year}</span>
+          <small className="hist-prize-league">{leagueNames[r.league]}</small>
         </div>
       ))}
     </div>
@@ -83,20 +89,32 @@ function RunCard({ run, index }: { run: Run; index: number }) {
         <span className="hist-run-leagues">{run.leagues.map((id) => leagueNames[id]).join(' & ')}</span>
       </header>
       <Trophies wins={run.trophies} />
-      <dl className="hist-run-stats">
-        <div>
-          <dt>Championships</dt>
-          <dd><b>{run.trophies.length}</b> in {run.end - run.start + 1} years</dd>
-        </div>
-        <div>
-          <dt>Finals appearances</dt>
-          <dd><b>{run.finals}</b> in {run.opportunities} seasons</dd>
-        </div>
-        <div>
-          <dt>Total record</dt>
-          <dd><b>{record(run.combinedRecord)}</b></dd>
-        </div>
-      </dl>
+      <div className="hist-run-summary">
+        {run.leagueSummaries.map((summary) => (
+          <section className="hist-run-league" key={summary.league} aria-label={`${leagueNames[summary.league]} results`}>
+            <header className="hist-run-league-heading">
+              <h4>{leagueNames[summary.league]}</h4>
+              <span>{runYears(summary.years)}</span>
+            </header>
+            <dl className="hist-run-stats">
+              <div>
+                <dt>Championships</dt>
+                <dd><b>{summary.championships}</b> out of {summary.years.length} {summary.years.length === 1 ? 'year' : 'years'}</dd>
+              </div>
+              <div>
+                <dt>Finals appearances</dt>
+                <dd><b>{summary.finals}</b> out of {summary.years.length} {summary.years.length === 1 ? 'year' : 'years'}</dd>
+              </div>
+            </dl>
+          </section>
+        ))}
+        <dl className="hist-run-stats hist-run-total">
+          <div>
+            <dt>{run.leagues.length > 1 ? 'Combined record' : 'Total record'}</dt>
+            <dd><b>{record(run.combinedRecord)}</b></dd>
+          </div>
+        </dl>
+      </div>
       <details>
         <summary>Season breakdown</summary>
         {run.highlights.map((highlight) => <p key={highlight}>{highlight}</p>)}

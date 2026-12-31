@@ -74,11 +74,24 @@ function makeRun(manager: string, years: TeamSeason[][], milestones: ReturnType<
   // Only ranking tiebreakers use a representative team. Show every entry in the results.
   const selected = years.map((teams) => [...teams].sort(representative)[0])
   const trophies = all.filter((r) => r.finish === 1)
+  const leagues = [...new Set(all.map((r) => r.league))].sort()
+  // A run can include different years in each league. Keep their results and
+  // participating years together instead of adding two leagues' seasons.
+  const leagueSummaries = leagues.map((league) => {
+    const entries = all.filter((r) => r.league === league)
+    return {
+      league,
+      years: [...new Set(entries.map((r) => r.year))].sort((a, b) => a - b),
+      championships: new Set(entries.filter((r) => r.finish === 1).map((r) => r.year)).size,
+      finals: new Set(entries.filter((r) => r.finish <= 2).map((r) => r.year)).size,
+    }
+  })
   return {
     manager,
     start: selected[0].year,
     end: selected[selected.length - 1].year,
-    leagues: [...new Set(all.map((r) => r.league))].sort(),
+    leagues,
+    leagueSummaries,
     trophies,
     highlights: milestones
       .filter(({ from, to }) => trophies.includes(from) && trophies.includes(to))
