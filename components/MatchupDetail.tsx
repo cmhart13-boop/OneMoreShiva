@@ -11,7 +11,7 @@ const reserve = new Set(['BE', 'BN', 'BENCH', 'IR', 'RES', 'TAXI'])
 
 function PlayerCell({ row, game, open, provider, ranks }: {
   ranks?: LeagueState['opponentRanks']
-  provider: 'espn'|'sleeper'
+  provider: 'espn'|'sleeper'|'yahoo'
   row?: LeagueRosterRow
   game?: RosterGame
   open: (row: LeagueRosterRow) => void

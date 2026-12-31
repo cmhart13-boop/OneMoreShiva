@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import ShivaMark from '../components/ShivaMark'
 import ShivaLogo from '../components/ShivaLogo'
 import AccountGate from '../components/AuthButton'
+import { FeedbackPageContext } from '../components/FeedbackProvider'
 import Loading from './loading'
 import CoachView, { type CoachTab } from '../components/CoachView'
 import GuideView from '../components/GuideView'
@@ -139,7 +140,7 @@ function LeaguePicker({ account }: { account: LiveLeagues }) {
       </select></label>
       <small>{league?.teams.find(team => String(team.id) === String(active.team_id))?.name || active.team_name}</small>
     </div>
-    <div className="shiva-week"><span>{active.provider === 'espn' ? 'ESPN' : 'Sleeper'}</span><b>{league?.league.scoringPeriod ? `Week ${league.league.scoringPeriod}` : league?.league.season || active.season}</b></div>
+    <div className="shiva-week"><span>{{ espn: 'ESPN', sleeper: 'Sleeper', yahoo: 'Yahoo' }[active.provider] || active.provider}</span><b>{league?.league.scoringPeriod ? `Week ${league.league.scoringPeriod}` : league?.league.season || active.season}</b></div>
     {active.syncError && <p role="status">Showing saved league data. {active.syncError}</p>}
   </div>
 }
@@ -247,6 +248,8 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
 
   return (
     <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}${screen === 'Lineup' ? ' shiva-roster-screen' : ''}${screen === 'Matchup' ? ' shiva-matchup-screen' : ''}`}>
+      <FeedbackPageContext pageName={inWeather ? 'Weather Impact' : screen} provider={active?.provider}
+        leagueId={active?.league_id} leagueName={active?.nickname || active?.league_name || league?.league.name} />
       <header className="shiva-header">
         <div className={`shiva-header-inner${screen === 'Home' ? ' shiva-home-header' : ''}`}>
           {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
@@ -269,6 +272,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
         </p>}
       </header>
       <section className="content spec-content og-content shiva-content">
+        {active?.provider === 'yahoo' && <p className="provider-attribution"><a href="https://sports.yahoo.com/fantasy/" target="_blank" rel="noreferrer">Fantasy data provided by Yahoo Fantasy</a></p>}
         {screen === 'Home' && <div className="og-home shiva-home">
           <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players}
             playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} leagueError={account.error} period={period} leaders={leaders}>

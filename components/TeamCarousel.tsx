@@ -23,9 +23,9 @@ function MatchupCard({ selected, open, current = false, period }: {
 }) {
   const saved = selected?.league_data
   const week = homeScoringWeek(saved, period)
-  const otherSleeperWeek = saved?.league.provider === 'sleeper' && week !== saved.league.scoringPeriod
-  const snapshot = useMatchupWeek(otherSleeperWeek ? selected?.id : undefined, week)
-  const league = otherSleeperWeek ? snapshot?.data : saved
+  const otherProviderWeek = !!saved && ['sleeper', 'yahoo'].includes(saved.league.provider) && week !== saved.league.scoringPeriod
+  const snapshot = useMatchupWeek(otherProviderWeek ? selected?.id : undefined, week)
+  const league = otherProviderWeek ? snapshot?.data : saved
   const team = league?.teams.find(row => String(row.id) === String(selected?.team_id)) ?? league?.teams[0]
   const sides = league && team ? currentMatchup(league, team.id, matchupPeriodForWeek(league, week)) : null
   const probability = winProbability(sides?.[0]?.projection, sides?.[1]?.projection)

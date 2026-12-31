@@ -72,7 +72,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{action:s
   const{action}=await context.params
   try{
     if(action==='signout'){const access=request.cookies.get(accessCookie)?.value;if(access)await supabase('/logout',{method:'POST',headers:{Authorization:`Bearer ${access}`}}).catch(()=>null);const response=NextResponse.json({ok:true});clearSession(response);for (const cookie of request.cookies.getAll()) {
-      if (cookie.name.startsWith(espnCookiePrefix)) response.cookies.set(cookie.name, '', { ...espnCookieOptions, maxAge: 0 })
+      if (cookie.name.startsWith(espnCookiePrefix) || cookie.name.startsWith('shiva-yahoo-')) response.cookies.set(cookie.name, '', { ...espnCookieOptions, maxAge: 0 })
     }
     return response}
     const body=await request.json().catch(()=>({}));const email=String(body?.email||'').trim().toLowerCase();const password=String(body?.password||'');const firstName=String(body?.firstName||'').trim();const lastName=String(body?.lastName||'').trim()
@@ -97,6 +97,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{action:s
       }
       let access = request.cookies.get(accessCookie)?.value
       let registered = ''
+      let verifiedUserId = ''
       let renewed: Awaited<ReturnType<typeof refreshSession>> = null
       if (action === 'profile' || action === 'change-password' || body.registered === true) {
         const result = access ? await supabase('/user', { headers: { Authorization: `Bearer ${access}` } }) : null
@@ -106,9 +107,12 @@ export async function POST(request:NextRequest,context:{params:Promise<{action:s
           if (!renewed) return fail('Sign in again to continue.', 401)
           access = renewed.access_token
           registered = String(renewed.user?.email || '')
+          verifiedUserId = String(renewed.user?.id || '')
         } else {
           if (!result.ok) return fail('Your account could not be loaded. Try again.', 503)
-          registered = String((await result.json()).email || '')
+          const verifiedUser = await result.json()
+          registered = String(verifiedUser.email || '')
+          verifiedUserId = String(verifiedUser.id || '')
         }
       }
       if (action === 'change-password') {
@@ -122,6 +126,11 @@ export async function POST(request:NextRequest,context:{params:Promise<{action:s
         return response
       }
       if (action === 'profile') {
+        if (body.expectedUserId !== undefined && body.expectedUserId !== verifiedUserId) {
+          const response = fail('Your signed-in account changed. Sign back in to the account you were editing before saving your name.', 409)
+          if (renewed) setSession(response, renewed)
+          return response
+        }
         const name = String(body.name || '').trim()
         const username = String(body.username || '').trim()
         if (!name || name.length > 120 || username.length > 40) return fail('Check your name and username.', 400)

@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from 'react'
 import type { SavedLeague } from '../lib/types'
+import { FeedbackInboxLink } from './FeedbackProvider'
 
 export type AccountUser = { id: string; email: string; firstName?: string; lastName?: string; username?: string }
 const tabs = ['My Account', 'Leagues', 'App Settings'] as const
@@ -133,6 +134,7 @@ type Props = {
 export default function AccountSettings({ user, busy, error, leagues, openAccount, signOut, saved }: Props) {
   const [tab, setTab] = useState<Tab>('My Account')
   return <>
+    <FeedbackInboxLink className="settings-feedback-entry" />
     <nav className="settings-tabs" aria-label="Settings sections">{tabs.map(item =>
       <button key={item} aria-pressed={tab === item} onClick={() => setTab(item)}>{item}</button>)}</nav>
     <section className="settings-panel" aria-label={tab}>

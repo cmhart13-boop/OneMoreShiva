@@ -8,7 +8,7 @@ import type {Player,LeagueRosterRow} from '../lib/types'
 import FootballPortrait from './FootballPortrait'
 type Weather={games:GameWeather[];byeTeams:string[]}
 type Window={groups:Record<string,{total:number;weeks:number[]}>}
-type Props={initialPair?:[string,string];provider:'espn'|'sleeper';roster:LeagueRosterRow[];players:Player[];week:number;season:number;slots:string[];scope:string}
+type Props={initialPair?:[string,string];provider:'espn'|'sleeper'|'yahoo';roster:LeagueRosterRow[];players:Player[];week:number;season:number;slots:string[];scope:string}
 const get=async<T,>(url:string,signal:AbortSignal):Promise<T|null>=>{try{const r=await fetch(url,{signal});return r.ok?await r.json():null}catch{return null}}
 export default function StartSit({initialPair,provider,roster,players,week,season,slots,scope}:Props){
  const [chosenSlot,S]=useState(''),[a,A]=useState(initialPair?.[0] ?? ''),[b,B]=useState(initialPair?.[1] ?? '')

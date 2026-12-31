@@ -112,3 +112,9 @@ body .account-overlay.shiva-account-flow .account-form :is(input,select) {
 body .shiva-account-flow.shiva-account-full .account-modal {
   background: transparent !important; border-color: transparent !important;
 }
+
+/* Provider connection status is a regular panel, separate from collapsible league options. */
+body .shiva-account-flow .yahoo-connection-panel { display:grid; gap:12px; border:1px solid var(--si-line); border-radius:9px; padding:14px; background:var(--si-soft); color:var(--si-fg); }
+body .shiva-account-flow .yahoo-connection-panel p { margin:0; font-size:13px; line-height:1.5; color:var(--si-muted); }
+body .shiva-account-flow .yahoo-connection-panel a.account-submit { display:flex; align-items:center; justify-content:center; text-decoration:none; padding:10px; }
+body .shiva-account-flow .yahoo-connection-panel .settings-link { justify-self:start; margin:0; }

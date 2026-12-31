@@ -15,5 +15,12 @@ export async function sessionUser(request: NextRequest) {
   if ([401, 403].includes(response.status)) return null
   if (!response.ok) throw new Error('Account service temporarily unavailable.')
   const user = await response.json()
-  return user?.id ? { id: String(user.id), access } : null
+  if (!user?.id) return null
+  const metadata = user.user_metadata || {}
+  const firstName = String(metadata.first_name || metadata.firstName || '').trim()
+  const lastName = String(metadata.last_name || metadata.lastName || '').trim()
+  const email = String(user.email || '')
+  const name = [firstName, lastName].filter(Boolean).join(' ')
+    || String(metadata.full_name || metadata.name || '').trim()
+  return { id: String(user.id), access, email, name, isAnonymous: user.is_anonymous === true }
 }

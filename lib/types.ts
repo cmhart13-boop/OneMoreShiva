@@ -41,8 +41,8 @@ export type Evidence = {
   }>
 }
 
-export type LeagueProvider = 'espn' | 'sleeper'
-export type LeagueTeam = { logo?: string; id: string | number; name: string; owners: string[]; wins: number | null; losses: number | null; ties?: number | null; pointsFor?: number | null; standingRank?: number | null }
+export type LeagueProvider = 'espn' | 'sleeper' | 'yahoo'
+export type LeagueTeam = { logo?: string; id: string | number; name: string; owners: string[]; providerOwnerIds?: string[]; wins: number | null; losses: number | null; ties?: number | null; pointsFor?: number | null; standingRank?: number | null }
 export type LeagueMatchup = {
   period: number
   homeTeamId: string | number
@@ -107,6 +107,7 @@ export type SavedLeague = {
   syncError?: string
   id: string
   provider: LeagueProvider
+  provider_account_id?: string | null
   league_id: string
   season: number
   nickname?: string | null

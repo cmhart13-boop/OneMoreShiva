@@ -33,6 +33,14 @@ export default function AccountGate({ settingsPage = false, children }: { settin
   const [leagues, setLeagues] = useState<SavedLeague[]>([])
   const [leagueId, setLeagueId] = useState('')
   const [provider, setProvider] = useState<LeagueProvider>('espn')
+  const [sleeperUsername, setSleeperUsername] = useState('')
+  const [providerUserId, setProviderUserId] = useState('')
+  const [discovered, setDiscovered] = useState<Array<{ id:string; name:string; season:number }>>([])
+  const [discovering, setDiscovering] = useState(false)
+  const [discoveryDone, setDiscoveryDone] = useState(false)
+  const [connectionId, setConnectionId] = useState('')
+  const [yahoo, setYahoo] = useState<{ configured:boolean; connected:boolean; accounts:Array<{ id:string; name:string }> } | null>(null)
+  const [yahooStatusError, setYahooStatusError] = useState('')
   const [season, setSeason] = useState(() => new Date().getMonth() < 2 ? new Date().getFullYear() - 1 : new Date().getFullYear())
   const [nickname, setNickname] = useState('')
   const [swid, setSwid] = useState('')
@@ -87,7 +95,19 @@ export default function AccountGate({ settingsPage = false, children }: { settin
         if (cancelled) return
         const nextUser = data?.user ?? null
         setUser(nextUser)
-        if (nextUser) await loadLeagues()
+        if (nextUser) {
+          await loadLeagues()
+          const query = new URLSearchParams(window.location.search)
+          if (query.get('connect') === 'yahoo' || query.has('yahoo_error')) {
+            setProvider('yahoo'); setAddRequested(true); setOpen(true)
+            const message = query.get('yahoo_error')
+            if (message) setError(message === 'expired' ? 'Your Yahoo sign-in request expired. Connect Yahoo again.'
+              : message === 'declined' ? 'Yahoo connection was cancelled. You can try again.'
+              : 'Yahoo could not authorize fantasy league access. Please try again or share feedback about connecting your leagues.')
+            query.delete('connect'); query.delete('yahoo_error')
+            window.history.replaceState({}, '', window.location.pathname + (query.size ? `?${query}` : ''))
+          }
+        }
         else {
           clearActiveLeague()
           if (new URLSearchParams(window.location.search).has('signin')) setOpen(true)
@@ -132,6 +152,41 @@ export default function AccountGate({ settingsPage = false, children }: { settin
       window.removeEventListener('shiva:auth-changed', sync)
     }
   }, [])
+
+  useEffect(() => {
+    if (provider !== 'yahoo' || !user || !showForm) return
+    let active = true
+    setYahoo(null); setYahooStatusError('')
+    fetch('/api/providers/yahoo/status', { cache:'no-store' }).then(async response => {
+      if (!response.ok) throw new Error('Yahoo connection status is temporarily unavailable. Try again.')
+      return response.json()
+    }).then(data => {
+      if (!active) return
+      setYahoo(data)
+      setConnectionId(current => data.accounts?.some((account: { id:string }) => account.id === current) ? current : data.accounts?.[0]?.id || '')
+    }).catch(error => { if (active) setYahooStatusError(error.message) })
+    return () => { active = false }
+  }, [provider, user?.id, showForm])
+
+  async function discoverLeagues() {
+    if (discovering) return
+    setDiscovering(true); setError(''); setDiscovered([]); setDiscoveryDone(false)
+    try {
+      const query = new URLSearchParams({ provider, season:String(season) })
+      if (provider === 'sleeper') query.set('username', sleeperUsername.trim())
+      if (provider === 'yahoo') query.set('connectionId', connectionId)
+      const response = await fetch(`/api/league-discovery?${query}`, { cache:'no-store' })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Your leagues could not be found.')
+      setDiscovered(data.leagues || []); setDiscoveryDone(true); setProviderUserId(data.userId || '')
+      if (data.connectionId) setConnectionId(data.connectionId)
+    } catch (error) { setError(error instanceof Error ? error.message : 'Your leagues could not be found.') }
+    finally { setDiscovering(false) }
+  }
+
+  function changeProvider(next: LeagueProvider) {
+    setProvider(next); setLeagueId(''); setSwid(''); setEspnS2(''); setDiscovered([]); setDiscoveryDone(false); setProviderUserId(''); setPreview(null); setError('')
+  }
 
   useEffect(() => {
     let active = true
@@ -285,12 +340,13 @@ export default function AccountGate({ settingsPage = false, children }: { settin
         window.dispatchEvent(new CustomEvent('shiva:auth-changed', { detail: null }))
         return
       }
-      const input = { provider, leagueId: leagueId.trim(), season, nickname, swid, espnS2 }
+      const input = { provider, leagueId: leagueId.trim(), season, nickname, swid, espnS2, connectionId:provider === 'yahoo' ? connectionId : undefined }
       if (!preview) {
         const league = await importLeague(input)
         if (!league.teams.length) throw new Error('This league has no teams to choose from yet.')
         setPreview({ state: league, input })
-        setTeamId('')
+        const ownerId = provider === 'yahoo' ? connectionId : providerUserId
+        setTeamId(ownerId ? String(league.teams.find(team => team.providerOwnerIds?.includes(ownerId))?.id || '') : '')
         return
       }
       if (!preview.state.teams.some(team => String(team.id) === teamId)) {
@@ -320,7 +376,7 @@ export default function AccountGate({ settingsPage = false, children }: { settin
     setError('')
     try {
       if (league.league_data) activateLeague(league.league_data, league.team_id, league.id)
-      else await importSaveActivate({ provider:league.provider || 'espn', leagueId:league.league_id, season:league.season })
+      else await importSaveActivate({ provider:league.provider || 'espn', leagueId:league.league_id, season:league.season, connectionId:league.provider_account_id || undefined })
       setOpen(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load league.')
@@ -411,12 +467,50 @@ export default function AccountGate({ settingsPage = false, children }: { settin
               <button type="button" className="shiva-welcome-skip" disabled={busy} onClick={() => { setPreview(null); setTeamId(''); setError('') }}>Change League ID</button>
             </> : <>
               {!addRequested && !needsLeague && <div className="account-form-title">Add Your League</div>}
-              <label>Provider<select aria-label="League provider" value={provider} onChange={event => setProvider(event.target.value as LeagueProvider)}>
+              <label>Provider<select aria-label="League provider" disabled={busy || discovering} value={provider} onChange={event => changeProvider(event.target.value as LeagueProvider)}>
                 <option value="espn">ESPN</option>
                 <option value="sleeper">Sleeper</option>
+                <option value="yahoo">Yahoo</option>
               </select></label>
-              <label>League ID<input ref={leagueInput} inputMode="numeric" required value={leagueId}
-                onChange={event => setLeagueId(event.target.value)} placeholder={provider === 'sleeper' ? 'Sleeper league ID' : 'ESPN league ID'} /></label>
+              {provider === 'sleeper' && <details className="account-private">
+                <summary>Find all my Sleeper leagues</summary>
+                <label>Sleeper username<input autoComplete="off" value={sleeperUsername} onChange={event => { setSleeperUsername(event.target.value); setDiscoveryDone(false) }} placeholder="Your Sleeper username" /></label>
+                <label>League season<input type="number" min="2017" max={new Date().getFullYear()+1} value={season} onChange={event => { setSeason(Number(event.target.value)); setDiscovered([]); setDiscoveryDone(false) }} /></label>
+                <button type="button" className="account-submit" disabled={discovering || !sleeperUsername.trim()} onClick={discoverLeagues}>{discovering ? 'Finding leagues…' : 'Find my Sleeper leagues'}</button>
+                <p>Use your username to find your teams, then add each league to Shiva.</p>
+              </details>}
+              {provider === 'yahoo' && <div className="yahoo-connection-panel">
+                {!yahoo && !yahooStatusError && <p role="status">Checking Yahoo connection…</p>}
+                {yahooStatusError && <p role="status">{yahooStatusError}</p>}
+                {yahoo && !yahoo.configured && <p role="status">Yahoo connection is not available yet. You can connect ESPN and Sleeper leagues now.</p>}
+                {yahoo?.configured && <>
+                  {!yahoo.connected ? <a className="account-submit" href="/api/providers/yahoo/connect">Connect Yahoo securely</a> : <>
+                    <label>Yahoo account<select value={connectionId} onChange={event => { setConnectionId(event.target.value); setLeagueId(''); setDiscovered([]); setDiscoveryDone(false) }}>
+                      {yahoo.accounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
+                    </select></label>
+                    <label>League season<input type="number" min="2000" max={new Date().getFullYear()+1} value={season} onChange={event => { setSeason(Number(event.target.value)); setLeagueId(''); setDiscovered([]); setDiscoveryDone(false) }} /></label>
+                    <button type="button" className="account-submit" disabled={discovering} onClick={discoverLeagues}>{discovering ? 'Finding leagues…' : 'Find my Yahoo leagues'}</button>
+                    <a className="settings-link" href="/api/providers/yahoo/connect">Connect another Yahoo account</a>
+                    <button type="button" className="shiva-welcome-skip" disabled={busy} onClick={async () => {
+                      setBusy(true); setError('')
+                      try {
+                        const response = await fetch('/api/providers/yahoo/disconnect', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ connectionId }) })
+                        if (!response.ok) throw new Error('Could not disconnect Yahoo. Try again.')
+                        const accounts = yahoo.accounts.filter(account => account.id !== connectionId)
+                        setYahoo({ ...yahoo, accounts, connected:accounts.length > 0 }); setConnectionId(accounts[0]?.id || ''); setDiscovered([]); setLeagueId('')
+                      } catch (error) { setError(error instanceof Error ? error.message : 'Could not disconnect Yahoo.') }
+                      finally { setBusy(false) }
+                    }}>Disconnect this Yahoo account</button>
+                  </>}
+                  <p>Your leagues stay saved in Shiva. Connect Yahoo again on a new browser or after signing out to resume live refresh.</p>
+                </>}
+              </div>}
+              {discovered.length > 0 && <label>Choose a league<select value={leagueId} onChange={event => { setLeagueId(event.target.value); setSeason(discovered.find(item => item.id === event.target.value)?.season || season) }}>
+                <option value="">Select a league</option>{discovered.map(item => <option key={item.id} value={item.id}>{item.name} · {item.season}</option>)}
+              </select></label>}
+              {discoveryDone && discovered.length === 0 && <p role="status">No {provider === 'yahoo' ? 'Yahoo' : 'Sleeper'} leagues were found for {season}. Check the account and season.</p>}
+              {provider !== 'yahoo' && <label>League ID<input ref={leagueInput} inputMode="numeric" required value={leagueId}
+                onChange={event => setLeagueId(event.target.value)} placeholder={provider === 'sleeper' ? 'Sleeper league ID' : 'ESPN league ID'} /></label>}
               <details className="account-private">
                 <summary>League options</summary>
                 {provider === 'espn' && <label>Season<input type="number" inputMode="numeric" required min="2000" value={season}
@@ -432,7 +526,7 @@ export default function AccountGate({ settingsPage = false, children }: { settin
               </details>}
             </>}
             {error && <p className="account-error" role="status">{error}</p>}
-            <button type="submit" className="account-submit" disabled={busy || Boolean(preview && !teamId)}>{busy ? (preview ? 'Saving Team…' : 'Finding League…') : preview ? 'Save Team' : 'Find League'}</button>
+            {(provider !== 'yahoo' || preview || (yahoo?.configured && yahoo.connected && leagueId)) && <button type="submit" className="account-submit" disabled={busy || discovering || Boolean(preview && !teamId)}>{busy ? (preview ? 'Saving Team…' : 'Finding League…') : preview ? 'Save Team' : 'Find League'}</button>}
           </form>
           {(!addRequested || needsLeague) && <button type="button" className="account-signout" disabled={busy} onClick={signOut}>Sign Out</button>}
         </div> : <>

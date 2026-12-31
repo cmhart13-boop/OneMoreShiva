@@ -13,7 +13,7 @@ export const ACTIVE_LEAGUE_KEY = 'shiva-active-league'
 export const ACTIVE_TEAM_KEY = 'shiva-active-team-id'
 export const ACTIVE_SAVED_LEAGUE_KEY = 'shiva-active-saved-league-id'
 
-export type LeagueImportRequest = { provider:LeagueProvider; leagueId:string; season:number; nickname?:string; swid?:string; espnS2?:string }
+export type LeagueImportRequest = { provider:LeagueProvider; leagueId:string; season:number; nickname?:string; swid?:string; espnS2?:string; connectionId?:string }
 
 export async function importLeague(input: LeagueImportRequest): Promise<LeagueState> {
   const response = await fetch('/api/league-import', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(input) })
@@ -25,7 +25,7 @@ export async function importLeague(input: LeagueImportRequest): Promise<LeagueSt
 export async function saveLeague(input: LeagueImportRequest, leagueData: LeagueState, teamId?: string | number | null): Promise<SavedLeague> {
   const team = leagueData.teams.find((item) => String(item.id) === String(teamId)) || leagueData.teams[0] || null
   const response = await fetch('/api/leagues', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({
-    provider:input.provider, leagueId:input.leagueId, season:leagueData.league.season || input.season, nickname:input.nickname,
+    provider:input.provider, leagueId:leagueData.league.id, season:leagueData.league.season || input.season, nickname:input.nickname, connectionId:input.connectionId,
     swid:input.swid, espnS2:input.espnS2, teamId:team?.id ?? null, leagueName:leagueData.league.name, teamName:team?.name || null, leagueData,
   }) })
   const data = await response.json()
@@ -54,7 +54,7 @@ export async function importSaveActivate(input: LeagueImportRequest) {
     && active.league.league.provider === leagueData.league.provider && active.league.league.season === leagueData.league.season
   const account = await fetch('/api/leagues', { cache:'no-store' }).then(response => response.ok ? response.json() : null)
   const existing: SavedLeague | undefined = account?.leagues?.find((row: SavedLeague) =>
-    row.provider === input.provider && row.league_id === input.leagueId && row.season === leagueData.league.season)
+    row.provider === input.provider && row.league_id === leagueData.league.id && row.season === leagueData.league.season)
   const teamId = existing?.team_id ?? (sameLeague ? active?.teamId : null) ?? leagueData.teams[0]?.id ?? null
   const saved = await saveLeague(input, leagueData, teamId)
   activateLeague(leagueData, saved?.team_id ?? teamId, saved?.id)

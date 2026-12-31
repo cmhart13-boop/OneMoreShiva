@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getEspnMatchupWeek, getEspnLeagueHistory, importEspnLeague } from '../../../lib/league-adapters/espn'
 import { importSleeperLeague } from '../../../lib/league-adapters/sleeper'
+import { importYahooLeague } from '../../../lib/league-adapters/yahoo'
+import { yahooAccess } from '../../../lib/yahoo-session'
 import { espnCookieName, espnCookieOptions, espnCredentials, readEspnCredentials } from '../../../lib/espn-league-cookies'
 import shivaHistory from '../../../data/shiva-one-history.json'
 import type { LeagueHistorySeason, SavedLeague } from '../../../lib/types'
@@ -34,14 +36,16 @@ export async function GET(request: NextRequest) {
       const week = Number(request.nextUrl.searchParams.get('week'))
       const id = request.nextUrl.searchParams.get('id')
       if (!id || !Number.isInteger(week) || week < 1 || week > 18) return NextResponse.json({ error: 'Invalid league or week.' }, { status: 400 })
-      const response = await db(`user_leagues?id=eq.${encodeURIComponent(id)}&select=provider,league_id,season`, user.access)
+      const response = await db(`user_leagues?id=eq.${encodeURIComponent(id)}&select=provider,provider_account_id,league_id,season`, user.access)
       if (!response.ok) return apiError(response)
       const [saved] = await response.json() as SavedLeague[]
       if (!saved) return NextResponse.json({ error: 'Saved league unavailable.' }, { status: 404 })
       const credentials = readEspnCredentials(request.cookies.get(espnCookieName(user.id, saved.league_id, saved.season))?.value)
       const league = saved.provider === 'espn'
         ? await getEspnMatchupWeek(saved.league_id, saved.season, week, credentials?.swid, credentials?.espnS2)
-        : await importSleeperLeague(saved.league_id, week)
+        : saved.provider === 'yahoo'
+          ? await importYahooLeague((await yahooAccess(user.id, saved.provider_account_id)).accessToken, saved.league_id, saved.season, week)
+          : await importSleeperLeague(saved.league_id, week)
       return NextResponse.json({ league })
     }
     const history = request.nextUrl.searchParams.get('history')
@@ -51,7 +55,7 @@ export async function GET(request: NextRequest) {
       if (!id || !Number.isInteger(season) || season < 2000) {
         return NextResponse.json({ error: 'Select a saved league and a past season.' }, { status: 400 })
       }
-      const savedResponse = await db(`user_leagues?id=eq.${encodeURIComponent(id)}&select=provider,league_id,season`, user.access)
+      const savedResponse = await db(`user_leagues?id=eq.${encodeURIComponent(id)}&select=provider,provider_account_id,league_id,season`, user.access)
       if (!savedResponse.ok) return apiError(savedResponse)
       const [saved] = await savedResponse.json() as SavedLeague[]
       if (!saved) return NextResponse.json({ error: 'Saved league unavailable.' }, { status: 404 })
@@ -71,21 +75,29 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: error instanceof Error ? error.message : 'Could not load the ESPN archive.' }, { status: 502 })
       }
     }
-    const response = await db('user_leagues?select=id,provider,league_id,season,nickname,team_id,league_name,team_name,league_data,created_at&order=created_at.asc', user.access)
+    const response = await db('user_leagues?select=id,provider,provider_account_id,league_id,season,nickname,team_id,league_name,team_name,league_data,created_at&order=created_at.asc', user.access)
     if (!response.ok) return apiError(response)
     const saved: SavedLeague[] = await response.json()
     if (request.nextUrl.searchParams.get('live') !== '1') return NextResponse.json({ leagues: saved })
 
+    const yahooSessions = new Map<string, ReturnType<typeof yahooAccess>>()
+    const yahooSession = (id?: string | null) => {
+      const key = id || ''
+      if (!yahooSessions.has(key)) yahooSessions.set(key, yahooAccess(user.id, id))
+      return yahooSessions.get(key)!
+    }
     const leagues = await Promise.all(saved.map(async (row) => {
       const syncedAt = Date.parse(row.league_data?.syncedAt || '')
-      if (Date.now() - syncedAt < 25_000 && row.league_data?.playerPoolAvailable !== false) return row
+      if (Date.now() - syncedAt < 25_000 && (row.provider === 'yahoo' || row.league_data?.playerPoolAvailable !== false)) return row
       try {
         const cookie = row.provider === 'espn'
           ? readEspnCredentials(request.cookies.get(espnCookieName(user.id, row.league_id, row.season))?.value)
           : null
         const fresh = row.provider === 'espn'
           ? await importEspnLeague(row.league_id, row.season, cookie?.swid, cookie?.espnS2)
-          : await importSleeperLeague(row.league_id)
+          : row.provider === 'yahoo'
+            ? await importYahooLeague((await yahooSession(row.provider_account_id)).accessToken, row.league_id, row.season)
+            : await importSleeperLeague(row.league_id)
         const leagueData = {
           ...fresh,
           syncedAt: new Date().toISOString(),
@@ -119,12 +131,14 @@ export async function POST(request: NextRequest) {
     const leagueName = String(body?.leagueName || '').trim() || null
     const teamName = String(body?.teamName || '').trim() || null
     const leagueData = body?.leagueData && typeof body.leagueData === 'object' ? body.leagueData : null
-    if (!leagueId || !Number.isInteger(season) || !['espn','sleeper'].includes(provider)) return NextResponse.json({ error: 'Provider, league ID and season are required.' }, { status: 400 })
+    if (!leagueId || !Number.isInteger(season) || !['espn','sleeper','yahoo'].includes(provider)) return NextResponse.json({ error: 'Provider, league ID and season are required.' }, { status: 400 })
 
+    const providerAccountId = provider === 'yahoo'
+      ? (await yahooAccess(user.id, typeof body.connectionId === 'string' ? body.connectionId : undefined)).connectionId : null
     const response = await db('user_leagues?on_conflict=user_id,provider,league_id,season', user.access, {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
-      body: JSON.stringify({ user_id: user.id, provider, league_id: leagueId, season, nickname, team_id: teamId, league_name: leagueName, team_name: teamName, league_data:leagueData, updated_at: new Date().toISOString() }),
+      body: JSON.stringify({ user_id: user.id, provider, provider_account_id: providerAccountId, league_id: leagueId, season, nickname, team_id: teamId, league_name: leagueName, team_name: teamName, league_data:leagueData, updated_at: new Date().toISOString() }),
     })
     if (!response.ok) return apiError(response)
     const rows = await response.json()

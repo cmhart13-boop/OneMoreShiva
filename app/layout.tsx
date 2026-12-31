@@ -41,6 +41,8 @@ import './tools-next.css'
 import './lineup-next.css'
 import './archive-next.css'
 import './playoff-next.css'
+import './feedback.css'
+import FeedbackProvider from '../components/FeedbackProvider'
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
@@ -161,7 +163,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <style dangerouslySetInnerHTML={{ __html: firstPaintCss }} />
       </head>
       <body style={{ margin: 0, minHeight: '100dvh', background: '#0f1011', backgroundColor: '#0f1011', colorScheme: 'dark' }}>
-        {children}
+        <FeedbackProvider>{children}</FeedbackProvider>
       </body>
     </html>
   )
