@@ -48,6 +48,14 @@
   .shiva-header-inner .shiva-lockup { display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important; height:44px!important; }
   .shiva-header-inner .shiva-lockup-trophy { width:24px!important; height:38px!important; object-fit:contain!important; }
   .shiva-header-inner .iq-header-type { font-size:26px!important; line-height:1!important; }
+  /* A compact purpose line on Home; other screens keep their 48px toolbar. */
+  .shiva-app .shiva-header:has(.shiva-home-header) { height:auto!important; }
+  .shiva-app .shiva-header > .shiva-home-purpose {
+    box-sizing:border-box; max-width:980px; margin:0 auto!important; padding:0 6px 6px!important;
+    color:var(--si-muted)!important; text-align:center!important; font-size:.8125rem!important;
+    font-weight:450!important; line-height:1.4!important; letter-spacing:0!important;
+    text-wrap:balance; overflow-wrap:anywhere;
+  }
   .shiva-app .shiva-content { margin:0 auto!important; max-width:984px!important; padding:8px max(12px,env(safe-area-inset-left)) 22px max(12px,env(safe-area-inset-right))!important; min-width:0!important; animation:none!important; }
   .shiva-app:has(.shiva-league-tabs,.league-view) .shiva-content { padding-top:0!important; }
   .shiva-app :is(.shiva-page,.shiva-home) { padding:0!important; min-width:0!important; margin:0 auto!important; display:flex!important; flex-direction:column!important; width:100%!important; gap:12px!important; }
