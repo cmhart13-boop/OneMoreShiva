@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { getSession } from '../lib/client-session'
@@ -9,17 +9,35 @@ import { FEEDBACK_CATEGORIES, MAX_FEEDBACK_LENGTH, type FeedbackCategory } from 
 type FeedbackUser = { id: string; name: string; email: string }
 type Access = { isOwner: boolean; unreadCount: number; user: FeedbackUser }
 type PageContext = { pageName: string; pagePath: string; leagueContext?: { provider: string; leagueId: string; leagueName: string } }
+type ComposerControls = { open: (trigger?: HTMLElement) => void }
 type FeedbackContextValue = {
   access: Access | null
   accessState: 'loading' | 'ready' | 'signed-out' | 'error'
   refreshAccess: () => Promise<void>
   invalidateAccess: () => void
+  openFeedback: (trigger?: HTMLElement) => void
   setPage: (context: PageContext) => void
 }
 const FeedbackContext = createContext<FeedbackContextValue | null>(null)
 const REFRESH_EVENT = 'shiva:feedback-updated'
 
 export function useFeedback() { return useContext(FeedbackContext) }
+
+export function FeedbackTrigger({ className = '' }: { className?: string }) {
+  const context = useFeedback()
+  if (!context?.access) return null
+  return <button type="button" className={`feedback-header-trigger ${className}`.trim()}
+    aria-label="Share Feedback" aria-haspopup="dialog" title="Share Feedback"
+    onClick={event => context.openFeedback(event.currentTarget)}>
+    <svg aria-hidden="true" viewBox="0 0 26 26" width="25" height="25" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15.5 3H5a1.5 1.5 0 0 0-1.5 1.5v17A1.5 1.5 0 0 0 5 23h14a1.5 1.5 0 0 0 1.5-1.5V18" />
+      <path d="M7 7.5c1.1-1 1.6 1 2.8 0s1.8.7 3.2 0M7 11c.9-.8 1.5.8 2.4 0s1.5.7 2.6 0M7 14.5c.8-.7 1.2.7 2 0s1.1.5 1.5 0M7 18c.9-.8 1.5.8 2.4 0s1.5.6 2.6 0" />
+      <path d="m15 17 1-4 6.7-7.6a1.6 1.6 0 0 1 2.4 2.1L18.4 15 15 17Z" />
+      <path d="m21 7.3 2.4 2.1" />
+    </svg>
+    <span>Share Feedback</span>
+  </button>
+}
 
 export function FeedbackPageContext({ pageName, provider, leagueId, leagueName }: {
   pageName: string; provider?: string; leagueId?: string; leagueName?: string
@@ -55,6 +73,8 @@ export default function FeedbackProvider({ children }: { children: ReactNode }) 
   const [page, setPage] = useState<PageContext | null>(null)
   const sequence = useRef(0)
   const content = useRef<HTMLDivElement>(null)
+  const composer = useRef<ComposerControls | null>(null)
+  const openFeedback = useCallback((trigger?: HTMLElement) => composer.current?.open(trigger), [])
   const refreshAccess = useCallback(async () => {
     const revision = ++sequence.current
     try {
@@ -105,17 +125,17 @@ export default function FeedbackProvider({ children }: { children: ReactNode }) 
     pagePath: pathname,
     pageName: pathname === '/settings' ? 'Settings' : pathname === '/feedback-inbox' ? 'Feedback Inbox' : pathname === '/reset-password' ? 'Account recovery' : 'Home',
   }
-  return <FeedbackContext.Provider value={{ access, accessState, refreshAccess, invalidateAccess, setPage }}>
+  return <FeedbackContext.Provider value={{ access, accessState, refreshAccess, invalidateAccess, openFeedback, setPage }}>
     <div ref={content} id="shiva-page-content">{children}</div>
-    {access && <FeedbackComposer key={access.user.id} user={access.user} page={currentPage} content={content} onSent={refreshAccess} />}
+    {access && <FeedbackComposer key={access.user.id} user={access.user} page={currentPage} content={content} controls={composer} onSent={refreshAccess} />}
   </FeedbackContext.Provider>
 }
 
 type Draft = { clientRequestId: string; categories: FeedbackCategory[]; message: string; source: PageContext; senderName?: string; deliveryPending?: boolean }
 const newDraft = (source: PageContext): Draft => ({ clientRequestId: crypto.randomUUID(), categories: [], message: '', source })
 
-function FeedbackComposer({ user, page, content, onSent }: {
-  user: FeedbackUser; page: PageContext; content: { current: HTMLDivElement | null }; onSent: () => Promise<void>
+function FeedbackComposer({ user, page, content, controls, onSent }: {
+  user: FeedbackUser; page: PageContext; content: { current: HTMLDivElement | null }; controls: { current: ComposerControls | null }; onSent: () => Promise<void>
 }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -124,7 +144,6 @@ function FeedbackComposer({ user, page, content, onSent }: {
   const [receipt, setReceipt] = useState<{ id: string; createdAt: string } | null>(null)
   const [viewport, setViewport] = useState<{ height: number; top: number } | null>(null)
   const dialog = useRef<HTMLElement>(null)
-  const launcher = useRef<HTMLButtonElement>(null)
   const lastFocus = useRef<HTMLElement | null>(null)
   const sending = useRef(false)
   const alive = useRef(true)
@@ -175,19 +194,20 @@ function FeedbackComposer({ user, page, content, onSent }: {
       if (shell) shell.inert = false
       otherDialogs.forEach(({ element, wasInert }) => { element.inert = wasInert })
       document.body.style.overflow = priorOverflow
-      const restore = lastFocus.current?.isConnected ? lastFocus.current : launcher.current
+      const restore = lastFocus.current?.isConnected ? lastFocus.current : document.querySelector<HTMLButtonElement>('.feedback-header-trigger')
       restore?.focus({ preventScroll: true })
     }
   }, [open, content])
 
-  function begin() {
-    lastFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  function begin(trigger?: HTMLElement) {
+    lastFocus.current = trigger || (document.activeElement instanceof HTMLElement ? document.activeElement : null)
     if (receipt) { setOpen(true); return }
     const connecting = document.querySelector('.account-overlay .account-league-form')
     const source = connecting?.getClientRects().length ? { pageName: 'Connecting Leagues', pagePath: page.pagePath } : page
     if (!draft || (!draft.message && !draft.categories.length)) { confirmed.current = false; setDraft(newDraft(source)) }
     setOpen(true)
   }
+  useImperativeHandle(controls, () => ({ open: begin }))
   function edit(changes: Partial<Draft>) {
     if (sending.current || draft?.deliveryPending) return
     setError('')
@@ -249,15 +269,7 @@ function FeedbackComposer({ user, page, content, onSent }: {
       if (alive.current) setBusy(false)
     }
   }
-  const hasDraft = !!draft && (!!draft.message || !!draft.categories.length)
   return <>
-    <aside className={`feedback-dock${page.pagePath === '/' ? ' feedback-dock-with-nav' : ''}`} aria-label="Feedback shortcuts">
-      <FeedbackInboxLink className="feedback-dock-inbox" />
-      <button ref={launcher} type="button" className="feedback-launcher" onClick={begin} aria-haspopup="dialog" aria-expanded={open}>
-        <FeedbackIcon /><span>{receipt ? 'Feedback received' : busy ? 'Sending feedback…' : hasDraft ? 'Continue your feedback' : 'Share your feedback'}</span>
-        {hasDraft && !busy && <i aria-label="Draft saved" />}
-      </button>
-    </aside>
     {open && <div className="feedback-overlay" style={viewport ? { height: viewport.height, top: viewport.top, bottom: 'auto' } : undefined}
       onMouseDown={event => { if (event.target === event.currentTarget) setOpen(false) }}>
       <section ref={dialog} tabIndex={-1} className={`feedback-dialog${viewport && viewport.height < 500 ? ' feedback-short-viewport' : ''}`} role="dialog" aria-modal="true" aria-labelledby="feedback-title"
@@ -281,8 +293,8 @@ function FeedbackComposer({ user, page, content, onSent }: {
           <button className="feedback-text-button" type="button" onClick={() => { confirmed.current = false; setReceipt(null); setDraft(newDraft(page)) }}>Send more feedback</button>
         </div> : <form className="feedback-form" onSubmit={submit}>
           <div className="feedback-form-scroll">
+            <p className="feedback-intro">Please share your honest feedback on how we can improve Shiva IQ. Your feedback on app changes, ideas, tools/features, etc. is greatly appreciated. Tell us what you want out of this app, and we will find a way to build it for you!</p>
             <div className="feedback-source"><span>About</span><strong>{draft?.source.pageName || page.pageName}</strong></div>
-            <p className="feedback-intro">What’s working? What could be better? Your feedback goes directly to Chris.</p>
             <fieldset className="feedback-topics" disabled={locked}><legend>What is it about? <span>Select all that apply.</span></legend>
               <div>{FEEDBACK_CATEGORIES.map(category => <label key={category.id} className={draft?.categories.includes(category.id) ? 'is-selected' : ''} title={category.description}>
                 <input type="checkbox" checked={!!draft?.categories.includes(category.id)} onChange={() => toggle(category.id)} />

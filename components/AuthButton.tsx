@@ -3,6 +3,7 @@
 import ShivaLogo from './ShivaLogo'
 import Loading from '../app/loading'
 import AccountSettings, { type AccountUser as SessionUser } from './AccountSettings'
+import { FeedbackTrigger } from './FeedbackProvider'
 import { getSession } from '../lib/client-session'
 import { FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -411,6 +412,10 @@ export default function AccountGate({ settingsPage = false, children }: { settin
     setOpen(true)
   }
 
+  const closeControl = !needsLeague && <button type="button" className="account-close" aria-label={!user ? 'Back' : 'Close'} disabled={busy} onClick={closeAccount}>
+    {user ? '×' : <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 5-7 7 7 7" /></svg>}
+  </button>
+
   if (showSplash && !canPreloadHome) return <Loading />
   if (error && !showForm && (!user || !leagueListReady)) return <main className="preferences-page">
     <p role="alert">{error}</p><button className="settings-primary" onClick={() => window.location.reload()}>Try again</button>
@@ -432,10 +437,11 @@ export default function AccountGate({ settingsPage = false, children }: { settin
       </div>, document.body) : null}
 
     {showForm && typeof document !== 'undefined' ? createPortal(<div ref={overlay} tabIndex={-1} className={`account-overlay shiva-account-flow${!user || addRequested || needsLeague ? ' shiva-account-full' : ''}`} role="presentation" onKeyDown={event => { if (event.key === 'Escape' && !busy) closeAccount() }} onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) closeAccount() }}>
-      <section className="account-modal" role="dialog" aria-modal="true" aria-label="Shiva account">
-        {!needsLeague && <button type="button" className="account-close" aria-label={!user ? "Back" : "Close"} disabled={busy} onClick={closeAccount}>
-          {user ? '×' : <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="m15 5-7 7 7 7" /></svg>}
-        </button>}
+      <section className={`account-modal${user ? ' account-modal-with-feedback' : ''}`} role="dialog" aria-modal="true" aria-label="Shiva account">
+        {user ? <div className="account-utility-row">
+          {closeControl}
+          <FeedbackTrigger className="account-feedback-trigger" />
+        </div> : closeControl}
         <div className="account-brand">
           <span className="shiva-auth-wordmark"><ShivaLogo wordmarkOnly /></span>
           <h2>{(addRequested || needsLeague) && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</h2>

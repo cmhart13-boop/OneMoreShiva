@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { savedLeague } from './account-fixture'
 
+const SHARE_FEEDBACK = 'Share Feedback'
+
 const manager = { id: 'manager', email: 'manager@example.test', firstName: 'Test', lastName: 'Manager' }
 const entry = {
   id: '3c4e8482-855e-43aa-97c3-55fe0b90f1ca', senderName: 'Test Manager', senderEmail: manager.email,
@@ -39,7 +41,10 @@ test('feedback stays on the current page, accepts multiple topics, and preserves
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'League History', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'League History', exact: true }).click()
-  await page.getByRole('button', { name: 'Share your feedback', exact: true }).click()
+  const headerFeedback = page.locator('.shiva-header').getByRole('button', { name: SHARE_FEEDBACK, exact: true })
+  await expect(headerFeedback).toBeVisible()
+  await expect(page.locator('.feedback-dock')).toHaveCount(0)
+  await headerFeedback.click()
   const dialog = page.getByRole('dialog', { name: 'Share your feedback' })
   await expect(dialog).toBeVisible()
   await expect(dialog.locator('.feedback-source')).toHaveText('AboutLeague History')
@@ -51,7 +56,7 @@ test('feedback stays on the current page, accepts multiple topics, and preserves
   await dialog.getByRole('button', { name: 'Minimize feedback and keep draft' }).click()
   await expect(page.getByRole('dialog', { name: 'Share your feedback' })).toHaveCount(0)
   await expect(page.locator('.si-screen-title')).toHaveText('League History')
-  await page.getByRole('button', { name: 'Continue your feedback' }).click()
+  await page.getByRole('button', { name: SHARE_FEEDBACK, exact: true }).click()
   await expect(dialog.getByLabel('Your feedback', { exact: true })).toHaveValue(message)
   await expect(page).toHaveURL(/\/$/)
   await dialog.getByRole('button', { name: 'Submit feedback' }).click()
@@ -74,14 +79,14 @@ test('uncertain delivery keeps the exact draft and retry ID across a reload', as
     return route.fulfill({ status: 201, json: { id: entry.id, createdAt: entry.createdAt } })
   })
   await page.goto('/settings')
-  await page.getByRole('button', { name: 'Share your feedback', exact: true }).click()
+  await page.getByRole('button', { name: SHARE_FEEDBACK, exact: true }).click()
   await page.getByRole('checkbox', { name: 'Issues / Bugs' }).check()
   await page.getByLabel('Your feedback', { exact: true }).fill('Do not lose this message.\nSecond line remains intact.')
   await page.getByRole('button', { name: 'Submit feedback' }).click()
   await expect(page.getByRole('dialog', { name: 'Share your feedback' }).getByRole('alert')).toContainText('could not confirm delivery')
   await expect(page.getByLabel('Your feedback', { exact: true })).toBeDisabled()
   await page.reload()
-  await page.getByRole('button', { name: 'Continue your feedback' }).click()
+  await page.getByRole('button', { name: SHARE_FEEDBACK, exact: true }).click()
   await expect(page.getByLabel('Your feedback', { exact: true })).toHaveValue(requests[0].message)
   await page.getByRole('button', { name: 'Confirm delivery' }).click()
   await expect(page.getByRole('heading', { name: 'Feedback received' })).toBeVisible()
@@ -94,7 +99,7 @@ test('legacy users add a real name inline and submit a long message without trun
   let captured: any
   await page.route('**/api/feedback', route => { captured = route.request().postDataJSON(); return route.fulfill({ status: 201, json: { id: entry.id, createdAt: entry.createdAt } }) })
   await page.goto('/settings')
-  await page.getByRole('button', { name: 'Share your feedback', exact: true }).click()
+  await page.getByRole('button', { name: SHARE_FEEDBACK, exact: true }).click()
   await page.getByRole('checkbox', { name: 'Other', exact: true }).check()
   const message = 'Detailed paragraph.\n'.repeat(1000)
   await page.getByLabel('Your feedback', { exact: true }).fill(message)
@@ -118,7 +123,9 @@ test('owner inbox opens individual messages, marks read, and keeps the complete 
     }
     return route.fulfill({ json: { message: current } })
   })
-  await page.goto('/feedback-inbox')
+  await page.goto('/settings')
+  await page.getByRole('link', { name: /Feedback Inbox/ }).click()
+  await expect(page).toHaveURL(/\/feedback-inbox$/)
   await expect(page.getByRole('button', { name: /Open unread feedback from Test Manager/ })).toBeVisible()
   await expect(page.locator('.feedback-original-message')).toHaveCount(0)
   await page.getByRole('button', { name: /Open unread feedback from Test Manager/ }).click()
@@ -141,15 +148,16 @@ test('ordinary users cannot open the inbox and never request its messages', asyn
   await expect(page.getByRole('heading', { name: 'This inbox is private' })).toBeVisible()
   expect(inboxRequests).toBe(0)
   await expect(page.getByRole('link', { name: /Feedback Inbox/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Share your feedback', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: SHARE_FEEDBACK, exact: true })).toBeVisible()
 })
 
 test('feedback is reachable during the first league connection without leaving that form', async ({ page }) => {
   await account(page)
   await page.route('**/api/leagues*', route => route.fulfill({ json: { leagues: [] } }))
   await page.goto('/')
-  await expect(page.getByLabel('League provider')).toBeVisible()
-  await page.getByRole('button', { name: 'Share your feedback', exact: true }).click()
+  const accountDialog = page.getByRole('dialog', { name: 'Shiva account' })
+  await expect(accountDialog.getByLabel('League provider')).toBeVisible()
+  await accountDialog.getByRole('button', { name: SHARE_FEEDBACK, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Share your feedback' })
   await expect(dialog.locator('.feedback-source')).toHaveText('AboutConnecting Leagues')
   expect(await page.locator('.account-overlay').evaluate(element => (element as HTMLElement).inert)).toBe(true)
@@ -163,7 +171,7 @@ test('feedback is reachable during the first league connection without leaving t
 test('dialog leaves the app visible, contains keyboard focus, and fits the phone viewport', async ({ page }) => {
   await account(page)
   await page.goto('/settings')
-  await page.getByRole('button', { name: 'Share your feedback', exact: true }).click()
+  await page.getByRole('button', { name: SHARE_FEEDBACK, exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Share your feedback' })
   const bounds = await dialog.boundingBox()
   const viewport = page.viewportSize()!
@@ -176,6 +184,6 @@ test('dialog leaves the app visible, contains keyboard focus, and fits the phone
   await page.keyboard.press('Tab')
   await expect(dialog.getByRole('button', { name: 'Minimize feedback and keep draft' })).toBeFocused()
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('button', { name: 'Share your feedback', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: SHARE_FEEDBACK, exact: true })).toBeFocused()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

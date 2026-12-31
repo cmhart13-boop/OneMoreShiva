@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import ShivaMark from '../components/ShivaMark'
 import ShivaLogo from '../components/ShivaLogo'
 import AccountGate from '../components/AuthButton'
-import { FeedbackPageContext } from '../components/FeedbackProvider'
+import { FeedbackPageContext, FeedbackTrigger } from '../components/FeedbackProvider'
 import Loading from './loading'
 import CoachView, { type CoachTab } from '../components/CoachView'
 import GuideView from '../components/GuideView'
@@ -252,7 +252,14 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
         leagueId={active?.league_id} leagueName={active?.nickname || active?.league_name || league?.league.name} />
       <header className="shiva-header">
         <div className={`shiva-header-inner${screen === 'Home' ? ' shiva-home-header' : ''}`}>
-          {screen !== 'Home' ? <button className="shiva-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span></button> : <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
+          <a href="/settings" className="settings-gear shiva-header-settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10.3 2h3.4l.6 2.4 1.6.9 2.4-.7 1.7 2.9-1.8 1.7v1.9l1.8 1.7-1.7 2.9-2.4-.7-1.6.9-.6 2.4h-3.4l-.6-2.4-1.6-.9-2.4.7L4 12.8l1.8-1.7V9.2L4 7.5l1.7-2.9 2.4.7 1.6-.9z" transform="translate(0 1.9)" />
+              <circle cx="12" cy="12" r="3.2" />
+            </svg>
+            <span>Settings</span>
+          </a>
+          {screen === 'Home' && <button type="button" className="shiva-brand" onClick={() => open('Home')} aria-label="Shiva IQ home">
             <ShivaLogo header />
           </button>}
           {inLeague && <h1 className="league-title">My Leagues</h1>}
@@ -260,12 +267,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
             'Trade Analyzer':'Trade Navigator', Guide:'Draft Guide', Scores:'Scores & News', More:'More Shiva', 'All Players':'Players'
           } as Record<string,string>)[screen] || screen}</h1>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
-          <div className="live-profile"><a href="/settings" className="settings-gear" aria-label="Settings">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-          <path d="M10.3 2h3.4l.6 2.4 1.6.9 2.4-.7 1.7 2.9-1.8 1.7v1.9l1.8 1.7-1.7 2.9-2.4-.7-1.6.9-.6 2.4h-3.4l-.6-2.4-1.6-.9-2.4.7L4 12.8l1.8-1.7V9.2L4 7.5l1.7-2.9 2.4.7 1.6-.9z" transform="translate(0 1.9)" />
-          <circle cx="12" cy="12" r="3.2"/>
-        </svg>
-      </a></div>
+          <FeedbackTrigger className="shiva-header-feedback" />
         </div>
         {screen === 'Home' && <p className="shiva-home-purpose muted">
           <span className="shiva-purpose-phrase"><strong className="shiva-purpose-lead">Smarter</strong>{' '}lineup decisions.</span>{' '}
@@ -273,6 +275,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
         </p>}
       </header>
       <section className="content spec-content og-content shiva-content">
+        {screen !== 'Home' && <button className="shiva-page-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span> Back</button>}
         {active?.provider === 'yahoo' && <p className="provider-attribution"><a href="https://sports.yahoo.com/fantasy/" target="_blank" rel="noreferrer">Fantasy data provided by Yahoo Fantasy</a></p>}
         {screen === 'Home' && <div className="og-home shiva-home">
           <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players}

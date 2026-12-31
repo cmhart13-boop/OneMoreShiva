@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { FEEDBACK_CATEGORIES, type FeedbackCategory, type FeedbackMessage, type FeedbackStatus, type FeedbackSummary } from '../lib/feedback'
-import { FeedbackIcon, useFeedback } from './FeedbackProvider'
+import { FeedbackIcon, FeedbackTrigger, useFeedback } from './FeedbackProvider'
 
 type Folder = 'inbox' | 'unread' | 'archived' | 'all'
 const folders: { id: Folder; label: string }[] = [{ id: 'inbox', label: 'Inbox' }, { id: 'unread', label: 'Unread' }, { id: 'archived', label: 'Archived' }, { id: 'all', label: 'All feedback' }]
@@ -16,14 +16,14 @@ export default function FeedbackInbox() {
   const feedback = useFeedback()
   return <main className="feedback-inbox-page">
     <header className="feedback-inbox-header"><Link href="/" className="feedback-icon-button" aria-label="Back to Shiva">‹</Link>
-      <div><span className="feedback-eyebrow">Your private workspace</span><h1>Feedback Inbox</h1></div><FeedbackIcon inbox />
+      <div><span className="feedback-eyebrow">Your private workspace</span><h1>Feedback Inbox</h1></div><FeedbackTrigger />
     </header>
     {!feedback || feedback.accessState === 'loading' ? <div className="feedback-empty" role="status">Checking your account…</div>
       : !feedback.access ? <div className="feedback-empty"><h2>{feedback.accessState === 'signed-out' ? 'Sign in to continue' : 'Your inbox could not load'}</h2>
         <p>{feedback.accessState === 'signed-out' ? 'This inbox is private to the Shiva app owner.' : 'Your feedback remains saved. Try loading your account again.'}</p>
         {feedback.accessState === 'signed-out' ? <Link className="feedback-primary" href="/">Go to sign in</Link> : <button className="feedback-primary" onClick={() => void feedback.refreshAccess()}>Try again</button>}
       </div>
-      : !feedback.access.isOwner ? <div className="feedback-empty"><FeedbackIcon inbox /><h2>This inbox is private</h2><p>Only the app owner can open feedback submissions. You can share your own feedback using the button below.</p><Link className="feedback-primary" href="/">Back to Shiva</Link></div>
+      : !feedback.access.isOwner ? <div className="feedback-empty"><FeedbackIcon inbox /><h2>This inbox is private</h2><p>Only the app owner can open feedback submissions. Use Share Feedback at the top of the page to send your own feedback.</p><Link className="feedback-primary" href="/">Back to Shiva</Link></div>
       : <InboxContents key={feedback.access.user.id} />}
   </main>
 }

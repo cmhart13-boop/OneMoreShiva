@@ -13,7 +13,7 @@
     --muted:var(--si-muted)!important; --line:var(--si-line)!important; --field:var(--si-soft)!important;
     --selected:var(--si-soft)!important; --accent:var(--si-blue)!important; --control:var(--si-soft)!important;
     --top-inset:env(safe-area-inset-top,0px); --bottom-inset:env(safe-area-inset-bottom,0px);
-    --head-height:calc(48px + var(--top-inset)); --rail-height:calc(56px + var(--bottom-inset));
+    --head-height:calc(56px + var(--top-inset)); --rail-height:calc(56px + var(--bottom-inset));
     background:var(--si-bg)!important; color:var(--si-fg)!important; padding:0 0 var(--rail-height)!important;
     font-variant-numeric:tabular-nums; -webkit-tap-highlight-color:transparent;
   }
@@ -24,24 +24,28 @@
     backdrop-filter:none!important; border:0!important; overflow:visible!important;
   }
   .shiva-app .shiva-header-inner {
-    margin:auto!important; display:grid!important; grid-template-columns:44px minmax(0,1fr) 44px!important;
+    margin:auto!important; display:grid!important; grid-template-columns:76px minmax(0,1fr) 76px!important;
     align-items:center!important; justify-items:center!important; gap:0!important; padding:0!important;
-    width:100%!important; max-width:980px!important; height:48px!important; min-height:0!important;
+    width:100%!important; max-width:980px!important; height:56px!important; min-height:0!important;
   }
-  .shiva-header-inner :is(.live-profile,.settings-gear,.shiva-back) {
-    position:static!important; display:grid!important; place-items:center!important; width:44px!important; height:44px!important;
-    margin:0!important; padding:0!important; transform:none!important; border:0!important; background:none!important;
-    color:var(--si-fg)!important; border-radius:50%!important;
+  .shiva-header-inner :is(.shiva-header-settings,.shiva-header-feedback) {
+    position:relative!important; display:flex!important; flex-direction:column!important; align-items:center!important; justify-content:center!important;
+    width:76px!important; min-width:0!important; height:52px!important; min-height:44px!important; gap:3px!important;
+    margin:0!important; padding:4px 0!important; transform:none!important; border:0!important; background:none!important;
+    color:var(--si-fg)!important; border-radius:8px!important; text-decoration:none!important; box-shadow:none!important;
+    font-family:inherit!important; cursor:pointer;
   }
-  .shiva-header-inner .shiva-back { grid-column:1!important; grid-row:1!important }
-  .shiva-header-inner .shiva-back span { font:400 34px/.9 system-ui!important; padding-bottom:5px!important; }
-  .shiva-header-inner .live-profile { grid-column:3!important; grid-row:1!important }
-  .shiva-header-inner .settings-gear svg { width:22px!important; height:22px!important; }
+  .shiva-header-inner .shiva-header-settings { grid-column:1!important; grid-row:1!important; }
+  .shiva-header-inner .shiva-header-feedback { grid-column:3!important; grid-row:1!important; }
+  .shiva-header-inner :is(.shiva-header-settings,.shiva-header-feedback) svg { width:25px!important; height:25px!important; flex:none!important; }
+  .shiva-header-inner :is(.shiva-header-settings,.shiva-header-feedback)>span { font-size:10px!important; font-weight:550!important; line-height:1.2!important; color:var(--si-muted)!important; white-space:nowrap!important; }
+  .shiva-header-inner :is(.shiva-header-settings,.shiva-header-feedback):focus-visible { outline:2px solid var(--si-blue)!important; outline-offset:0; }
+  .shiva-header-inner :is(.shiva-header-settings,.shiva-header-feedback):hover { background:var(--si-soft)!important; }
   .shiva-header-inner :is(h1,.shiva-brand) {
     display:flex!important; align-items:center!important; justify-content:center!important;
     grid-column:2!important; grid-row:1!important; position:static!important; box-sizing:border-box!important;
     min-width:0!important; width:100%!important; max-width:100%!important; margin:0!important; padding:0!important;
-    height:48px!important; min-height:0!important; transform:none!important; color:var(--si-fg)!important;
+    height:56px!important; min-height:0!important; transform:none!important; color:var(--si-fg)!important;
     font-size:17px!important; font-weight:740!important; text-align:center!important; line-height:1.15!important;
   }
   .shiva-header-inner .header-team-picker { white-space:normal!important; overflow-wrap:anywhere; font-size:clamp(13px,4vw,16px)!important; padding:0!important; }
@@ -61,6 +65,16 @@
     /* Remove the line box's bottom leading so the visible Q meets the trophy base. */
     transform:translateY(2px)!important;
   }
+  @media(max-width:360px) {
+    .shiva-header-inner .shiva-lockup { gap:6px!important; }
+    .shiva-header-inner .shiva-lockup-trophy { width:22px!important; height:35px!important; }
+    .shiva-header-inner .iq-header-type { font-size:24px!important; }
+  }
+  .shiva-app .shiva-page-back {
+    display:inline-flex!important; align-items:center!important; gap:5px!important; min-height:36px!important; padding:0 3px!important; margin:0 0 6px!important;
+    border:0!important; background:none!important; color:var(--si-blue)!important; font-family:inherit!important; font-size:12px!important; font-weight:600!important; line-height:1.2!important; box-shadow:none!important; cursor:pointer;
+  }
+  .shiva-app .shiva-page-back>span { font:400 25px/1 system-ui!important; }
   /* Keep the purpose line separate from the trophy/wordmark alignment. */
   .shiva-app .shiva-header:has(.shiva-home-header) { height:auto!important; }
   .shiva-app .shiva-header > .shiva-home-purpose {

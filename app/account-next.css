@@ -70,9 +70,16 @@ body .shiva-account-flow .account-close {
   display: grid; place-items: center; width: 44px; height: 44px; color: var(--si-fg); right: 0; top: 0;
 }
 body .shiva-account-flow .account-close[aria-label=Back] { right: auto; left: 0; }
+body .shiva-account-flow .account-utility-row {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 12px;
+}
+body .shiva-account-flow .account-utility-row .account-close { position: static; flex: 0 0 44px; }
+body .shiva-account-flow .account-feedback-trigger { margin-left: auto; flex: none; }
 body .shiva-account-flow.shiva-account-full { background: var(--si-bg); }
 body .shiva-account-flow.shiva-account-full .account-modal { padding-top: clamp(50px,10dvh,104px) !important; }
+body .shiva-account-flow.shiva-account-full .account-modal.account-modal-with-feedback { padding-top: 12px !important; }
 body .shiva-account-flow:not(.shiva-account-full) .account-brand { margin-top: 20px; }
+body .shiva-account-flow .account-modal-with-feedback .account-brand { margin-top: 0; }
 body .shiva-account-flow .account-league-row { grid-template-columns: minmax(0,1fr) 44px; }
 body .shiva-account-flow :is(.account-league-main,.account-league-remove,.account-private,.shiva-league-found) {
   border-radius: 9px; background: var(--si-soft); border-color: var(--si-line); color: var(--si-fg);

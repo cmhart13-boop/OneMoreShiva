@@ -21,9 +21,10 @@
   font: 16px/1.45 "Inter Variable", system-ui, sans-serif;
   color: var(--ink);
 }
-.preferences-header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 64px; }
+.preferences-header { display: grid; grid-template-columns: 76px minmax(0, 1fr) 76px; align-items: center; min-height: 64px; }
 .preferences-header h1 { text-align: center; font-size: 20px; margin: 0; color: var(--ink); }
 .preferences-header a { display: grid; place-items: center; width: 44px; height: 44px; color: var(--ink); text-decoration: none; font: 34px/1 system-ui; }
+.preferences-header>.feedback-header-trigger { grid-column:3; justify-self:end; }
 .settings-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); margin-bottom: 16px; }
 .settings-tabs button {
   min-height: 46px; padding: 4px; border: 0; border-bottom: 3px solid transparent; background: transparent;
