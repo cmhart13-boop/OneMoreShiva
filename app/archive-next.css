@@ -168,6 +168,7 @@
 }
 .shiva-app .si-archive .hist-card .hist-prize small {
   display: block; margin-top: 4px; font-size: clamp(14px, 3.8cqi, 15px);
+  width: calc(100% - 8px); max-width: 80px; margin-inline: auto;
   line-height: 1.25; font-weight: 700; color: var(--ink);
   white-space: normal; text-wrap: balance; overflow-wrap: anywhere;
 }
