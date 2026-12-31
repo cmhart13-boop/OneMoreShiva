@@ -12,7 +12,7 @@ import { analyzeLineup, eligible } from '../lib/lineup-assist'
 import type { LeagueRosterRow, LeagueState } from '../lib/types'
 
 type Slate = { games: GameWeather[]; byeTeams: string[]; week: number; season: number; checkedAt: string }
-const previewTabs=['Injury & Weather Impact','Start/Sit','Dynasties'] as const
+const previewTabs=['Weather','Injuries','Start/Sit','Dynasties'] as const
 function timeAt(time: string, timeZone?: string) {
   return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short' })
     .format(new Date(time))
@@ -52,7 +52,7 @@ function ForecastRow({ player, game, provider, onSelect, detail = false }: {
         {conditions.split(' · ').map(value => <span key={value}>{value}</span>)}
       </small>}
     </span>
-    <WeatherSymbols kinds={game.alerts}/>
+    <WeatherSymbols kinds={game.alerts} showInactive/>
   </button>
 }
 
@@ -111,11 +111,12 @@ function InjuryRow({ player, designation, provider }: {
   </div>
 }
 
-export default function PlayoffPush({ league, teamId, showAll = false, initialGame, syncError, open }: {
+export default function PlayoffPush({ league, teamId, showAll = false, initialGame, view = 'weather', syncError, open }: {
   league?: LeagueState | null
   teamId?: string | number | null
   initialGame?: string
   showAll?: boolean
+  view?: 'weather' | 'injuries'
   syncError?: string
   open: (target: string) => void
 }) {
@@ -128,7 +129,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
   const [lockTick, updateLocks] = useState(0)
   const [selectedGame, setSelectedGame] = useState<string | null>(initialGame??null)
   const [comparison, compare] = useState('')
-  const [tab,setTab]=useState<typeof previewTabs[number]>('Injury & Weather Impact')
+  const [tab,setTab]=useState<typeof previewTabs[number]>('Weather')
   useEffect(() => {
     if (!week || !season || week < 13 || week > 17) return
     const controller = new AbortController()
@@ -231,8 +232,8 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     .sort((a, b) => ((b.toPoints ?? 0) - (b.fromPoints ?? 0)) - ((a.toPoints ?? 0) - (a.fromPoints ?? 0))) : []
   if (!showAll) {
     const best = moves[0]
-    const target = tab === 'Injury & Weather Impact' ? 'Weather Impact' : tab === 'Dynasties' ? 'Shiva Dynasties' : 'Shiva Assist'
-    const link = tab === 'Injury & Weather Impact' ? 'All injuries, forecasts & lineup options' : tab === 'Dynasties' ? 'All dynasties' : 'Review lineup in Shiva Assist'
+    const target = tab === 'Weather' ? 'Weather Impact' : tab === 'Injuries' ? 'Injury Updates' : tab === 'Dynasties' ? 'Shiva Dynasties' : 'Shiva Assist'
+    const link = tab === 'Weather' ? 'All forecasts & lineup options' : tab === 'Injuries' ? 'All injury updates' : tab === 'Dynasties' ? 'All dynasties' : 'Review lineup in Shiva Assist'
     return <section className="shiva-surface push-card push-preview si-playoffs" aria-label="Playoff Push">
       <header>
         <h2 className="push-wordmark">
@@ -243,20 +244,16 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
       </header>
       <nav className="push-tabs" aria-label="Playoff Push previews">{previewTabs.map(t =>
         <button type="button" key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}</nav>
-      {tab === 'Injury & Weather Impact' && <div className="si-impact-grid">
-        <section aria-label="Injury update">
-          <h3 className="si-impact-heading">Injury update</h3>
-          {injuryRows(true)}
-        </section>
-        <section aria-label="Weather update">
-          <h3 className="si-impact-heading">Weather update</h3>
+      {tab === 'Injuries' && <section className="si-impact-panel" aria-label="Injury update">
+        {injuryRows(true)}
+      </section>}
+      {tab === 'Weather' && <section className="si-impact-panel" aria-label="Weather update">
           {ordered.slice(0,3).map(({game,player}) =>
             <ForecastRow key={player.playerId} game={game} player={player} provider={league?.league.provider}
               onSelect={()=>open(`Weather Impact/${game.id}`)}/>)}
           {!ordered.length && <p className="shiva-note" role="status">{weatherStatus}</p>}
           {failed && current && <p className="shiva-note">Refresh failed. Last forecast shown.</p>}
-        </section>
-      </div>}
+      </section>}
       {tab === 'Dynasties' && <ol className="si-runs">{previewRuns.map((r,i) =>
         <li key={r.manager+r.start}><span>{i+1}</span><div><b>{r.manager}</b><small>{r.start}–{r.end}</small></div>
           <strong>{r.trophies.length} {r.trophies.length===1?'title':'titles'}</strong></li>)}</ol>}
@@ -278,7 +275,7 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
       <button className="push-more" onClick={()=>open(target)}>{link} <span aria-hidden="true">›</span></button>
     </section>
   }
-  if (!league) return <p className="shiva-note">{weatherStatus}</p>
+  if (!league) return <p className="shiva-note">{view === 'injuries' ? injuryStatus : weatherStatus}</p>
   const used = new Set(moves.map(row => row.to?.playerId))
   const rostered = new Set(league.roster.map(row => row.playerId))
   const freeAgents = league.playerPoolAvailable === true ? league.freeAgents.filter(agent =>
@@ -317,15 +314,16 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
     </div>
   }
 
-  return <section className="shiva-surface push-card si-weather" aria-label="Playoff Push">
-
-    <div className="si-impact-grid">
-    <section aria-label="Injury update">
+  if (view === 'injuries') return <section className="shiva-surface push-card si-weather si-injuries" aria-label="Playoff Push">
+    <section className="si-impact-panel" aria-label="Injury update">
       <h3 className="si-impact-heading">Injury update</h3>
       {injuryRows(false)}
       {league.syncedAt && Number.isFinite(Date.parse(league.syncedAt)) && <p className="shiva-note">Roster updated {new Date(league.syncedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
     </section>
-    <section aria-label="Weather update">
+  </section>
+
+  return <section className="shiva-surface push-card si-weather" aria-label="Playoff Push">
+    <section className="si-impact-panel" aria-label="Weather update">
       <h3 className="si-impact-heading">Weather update</h3>
       {ordered.map(({ game, player }) =>
         <ForecastRow key={player.playerId} detail game={game} player={player} provider={league.league.provider}
@@ -341,7 +339,6 @@ export default function PlayoffPush({ league, teamId, showAll = false, initialGa
       {failed && current && <p className="shiva-note">Refresh failed. Showing the last weather check.</p>}
       {current && <p className="shiva-note">Checked {new Date(current.checkedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
     </section>
-    </div>
     {inSeason && <section aria-label="Game forecasts">
       <details className="weather-games" open={!!selectedGame}><summary>Game forecasts</summary>
       {games.map(game => game.hours.length

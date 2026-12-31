@@ -238,6 +238,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
   const inLeague = screen === 'League' || screen === 'Draft Grade'
   const inHistory = screen === 'League History' || screen === 'Shiva Dynasties'
   const inWeather = screen === 'Weather Impact' || screen.startsWith('Weather Impact/')
+  const inInjuries = screen === 'Injury Updates'
   const inTeam = screen === 'Lineup' || screen === 'Matchup'
   const inPlayers = ['Players', 'Player Watch', 'All Players'].includes(screen)
   const navTarget = inLeague || inHistory ? 'League' : inTeam || inPlayers ? 'Lineup' : screen === 'Home' || screen === 'Scores' ? screen : 'More'
@@ -252,7 +253,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
             <ShivaLogo header />
           </button>}
           {inLeague && <h1 className="league-title">My Leagues</h1>}
-          {screen !== 'Home' && !inTeam && !inLeague && <h1 className="si-screen-title">{inWeather?'Injury & Weather Impact':inHistory?'League History':({
+          {screen !== 'Home' && !inTeam && !inLeague && <h1 className="si-screen-title">{inWeather?'Weather Impact':inHistory?'League History':({
             'Trade Analyzer':'Trade Navigator', Guide:'Draft Guide', Scores:'Scores & News', More:'More Shiva', 'All Players':'Players'
           } as Record<string,string>)[screen] || screen}</h1>}
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
@@ -303,9 +304,9 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
             <button onClick={() => open('Players')}>Players</button>
           </nav>}
         </div>}
-        {(screen === 'Playoff Push' || inWeather) && <div className="og-inner-page shiva-page weather-view">
+        {(screen === 'Playoff Push' || inWeather || inInjuries) && <div className="og-inner-page shiva-page weather-view">
           <LeaguePicker account={account} />
-          <PlayoffPush key={active?.id} league={league} teamId={active?.team_id ?? league?.teams[0]?.id} syncError={active?.syncError || account.error} open={open} initialGame={screen.split('/')[1]} showAll />
+          <PlayoffPush key={`${active?.id}-${inInjuries ? 'injuries' : 'weather'}`} league={league} teamId={active?.team_id ?? league?.teams[0]?.id} syncError={active?.syncError || account.error} open={open} initialGame={screen.split('/')[1]} view={inInjuries ? 'injuries' : 'weather'} showAll />
         </div>}
         {screen === 'Shiva Assist' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
@@ -327,7 +328,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
         {screen === 'More' && <div className="og-inner-page shiva-page">
           <div className="si-menu">
             {[
-              {heading:'Lineup', items:[['Ask Shiva','chat'], ['Start / Sit','swap'], ['Shiva Assist','bars'], ['Injury & Weather Impact','calendar','Weather Impact']]},
+              {heading:'Lineup', items:[['Ask Shiva','chat'], ['Start / Sit','swap'], ['Shiva Assist','bars'], ['Weather Impact','calendar'], ['Injury Updates','calendar']]},
               {heading:'Players', items:[['Players','users'], ['Waivers','player-add'], ['Player Watch','calendar'], ['Trade Analyzer','swap'], ['Power Rankings','bars','All Players']]},
               {heading:'League', items:[['Manage Leagues','users','League'], ['League History','trophy'], ['Draft Grade','grade'], ['Draft Guide','document','Guide'], ['Scores & NFL News','news','Scores']]},
             ].map(group=><section key={group.heading}><h2>{group.heading}</h2>

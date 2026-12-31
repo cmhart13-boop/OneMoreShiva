@@ -45,16 +45,32 @@
     font-size:17px!important; font-weight:740!important; text-align:center!important; line-height:1.15!important;
   }
   .shiva-header-inner .header-team-picker { white-space:normal!important; overflow-wrap:anywhere; font-size:clamp(13px,4vw,16px)!important; padding:0!important; }
-  .shiva-header-inner .shiva-lockup { display:flex!important; align-items:center!important; justify-content:center!important; gap:8px!important; height:44px!important; }
-  .shiva-header-inner .shiva-lockup-trophy { width:24px!important; height:38px!important; object-fit:contain!important; }
-  .shiva-header-inner .iq-header-type { font-size:26px!important; line-height:1!important; }
-  /* A compact purpose line on Home; other screens keep their 48px toolbar. */
+  .shiva-header-inner .shiva-lockup {
+    display:flex!important; flex-flow:row nowrap!important; align-items:center!important; justify-content:center!important;
+    gap:9px!important; height:44px!important; margin:0!important; padding:0!important; transform:none!important;
+  }
+  .shiva-header-inner .shiva-lockup-trophy {
+    display:block!important; flex:none!important; align-self:center!important; position:static!important;
+    width:25px!important; height:40px!important; max-width:none!important; margin:0!important; padding:0!important;
+    object-fit:contain!important; object-position:center!important; transform:none!important; mix-blend-mode:normal!important;
+  }
+  .shiva-header-inner .iq-header-type {
+    display:block!important; flex:none!important; align-self:center!important; position:static!important;
+    margin:0!important; padding:0!important; font-size:28px!important; font-weight:850!important;
+    line-height:1!important; letter-spacing:-.045em!important; white-space:nowrap!important;
+    /* Center the visible capital letters against the full trophy, not the font's line box. */
+    transform:translateY(1px)!important;
+  }
+  /* Keep the purpose line separate from the trophy/wordmark alignment. */
   .shiva-app .shiva-header:has(.shiva-home-header) { height:auto!important; }
   .shiva-app .shiva-header > .shiva-home-purpose {
-    box-sizing:border-box; max-width:980px; margin:0 auto!important; padding:0 6px 6px!important;
-    color:var(--si-muted)!important; text-align:center!important; font-size:.8125rem!important;
-    font-weight:450!important; line-height:1.4!important; letter-spacing:0!important;
-    text-wrap:balance; overflow-wrap:anywhere;
+    box-sizing:border-box; width:100%; max-width:34ch; margin:0 auto!important; padding:3px 10px 10px!important;
+    color:color-mix(in srgb,var(--si-fg) 82%,var(--si-muted))!important; text-align:center!important;
+    font-size:.9375rem!important; font-weight:600!important; line-height:1.4!important; letter-spacing:-.015em!important;
+    text-wrap:balance; overflow-wrap:normal;
+  }
+  @media(min-width:480px) {
+    .shiva-app .shiva-header > .shiva-home-purpose { max-width:980px; padding-bottom:9px!important; }
   }
   .shiva-app .shiva-content { margin:0 auto!important; max-width:984px!important; padding:8px max(12px,env(safe-area-inset-left)) 22px max(12px,env(safe-area-inset-right))!important; min-width:0!important; animation:none!important; }
   .shiva-app:has(.shiva-league-tabs,.league-view) .shiva-content { padding-top:0!important; }

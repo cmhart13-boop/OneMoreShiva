@@ -69,24 +69,39 @@ test('Home shows each affected player and only actionable lineup moves', async (
   const push = page.getByRole('region', { name: 'Playoff Push' })
   const wordmark = push.getByRole('heading', { name: 'Playoff Push' })
   await expect(wordmark).toBeVisible()
+  const appLogo = page.locator('.shiva-home-header .shiva-lockup')
+  const trophyBox = (await appLogo.locator('.shiva-lockup-trophy').boundingBox())!
+  const typeBox = (await appLogo.locator('.iq-header-type').boundingBox())!
+  expect(Math.abs((trophyBox.y + trophyBox.height / 2) - (typeBox.y + typeBox.height / 2))).toBeLessThan(3)
+  expect(await page.locator('.shiva-home-purpose').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14)
+  await page.locator('.shiva-header').screenshot({ path: testInfo.outputPath('home-header.png') })
+  const pushBox = (await push.boundingBox())!
   const logoBox = (await wordmark.boundingBox())!
   const weekBox = (await push.getByText('Week 15', { exact: true }).boundingBox())!
-  expect(weekBox.x).toBeGreaterThanOrEqual(logoBox.x + logoBox.width)
-  expect(Math.abs((weekBox.y + weekBox.height / 2) - (logoBox.y + logoBox.height / 2))).toBeLessThan(3)
+  expect(Math.abs((logoBox.x + logoBox.width / 2) - (pushBox.x + pushBox.width / 2))).toBeLessThan(2)
+  expect(Math.abs((weekBox.x + weekBox.width / 2) - (pushBox.x + pushBox.width / 2))).toBeLessThan(2)
+  expect(weekBox.y).toBeGreaterThanOrEqual(logoBox.y + logoBox.height - 1)
   await expect(push.getByText('Snow preview')).toHaveCount(0)
-  await expect(push.getByRole('button', { name: 'Injury & Weather Impact', exact: true })).toHaveAttribute('aria-pressed','true')
+  await expect(push.getByRole('button', { name: 'Weather', exact: true })).toHaveAttribute('aria-pressed','true')
+  await expect(push.getByRole('region', { name: 'Injury update', exact: true })).toHaveCount(0)
   await expect(push.getByRole('button', { name: /^Forecast for / })).toHaveCount(3)
   await expect(push.getByRole('button', { name: /Forecast for .*Fairbairn|Forecast for Jaguars/ })).toHaveCount(0)
   const quarterback = push.getByRole('button', { name: /Forecast for Starting Quarterback/ })
   const receiver = push.getByRole('button', { name: /Forecast for Starting Receiver/ })
   await expect(quarterback.locator('.wx-label')).toHaveText(['Rain', 'Wind', 'Snow', 'Cold'])
-  await expect(receiver.locator('.wx-label')).toHaveText(['Rain', 'Wind'])
+  await expect(receiver.locator('.wx-label')).toHaveText(['Rain', 'Wind', 'Snow'])
+  await expect(receiver.locator('.wx-condition[data-active=true] .wx-label')).toHaveText(['Rain', 'Wind'])
   await expect(quarterback.locator('.conditions')).toContainText('39% rain')
-  await expect(receiver.locator('.wx-snow')).toHaveCount(0)
-  await expect(push.locator('.wx-snow')).toHaveCount(2)
+  await expect(receiver.locator('.wx-snow')).toHaveAttribute('data-active', 'false')
+  await expect(push.locator('.wx-snow[data-active=true]')).toHaveCount(2)
   for (const card of [quarterback, receiver]) {
     expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy()
     const bounds = (await card.boundingBox())!
+    const playerName = (await card.locator('.si-forecast-name').boundingBox())!
+    const rail = (await card.locator('.wx-symbols').boundingBox())!
+    expect(rail.x).toBeGreaterThanOrEqual(playerName.x + playerName.width - 1)
+    expect(rail.y).toBeLessThan(playerName.y + playerName.height)
+    expect(rail.y + rail.height).toBeGreaterThan(playerName.y)
     const icons = await card.locator('.wx-condition').evaluateAll(nodes => nodes.map(node => {
       const { top, right, bottom, left } = node.getBoundingClientRect()
       return { top, right, bottom, left }
@@ -94,53 +109,33 @@ test('Home shows each affected player and only actionable lineup moves', async (
     for (const [index, box] of icons.entries()) {
       expect(box.left).toBeGreaterThanOrEqual(bounds.x)
       expect(box.right).toBeLessThanOrEqual(bounds.x + bounds.width + 1)
+      expect(Math.abs(box.top - icons[0].top)).toBeLessThan(2)
       for (const other of icons.slice(index + 1)) {
-        expect(Math.max(other.left - box.right, other.top - box.bottom)).toBeGreaterThanOrEqual(12)
+        expect(other.left - box.right).toBeGreaterThanOrEqual(2)
       }
     }
   }
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  const rain = quarterback.locator('.wx-rain .wx-falling')
-  const travel = await rain.evaluate(node => {
-    const animation = node.getAnimations()[0]
-    animation.pause()
-    animation.currentTime = Number(animation.effect!.getTiming().duration) / 2
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(node).transform)
-    animation.play()
-    return { x: matrix.e, y: matrix.f }
-  })
-  expect(travel.y).toBeGreaterThan(0)
-  expect(travel.x).toBe(0)
-  // The windsock sways around its fixed mast. Frost grows down over the snowflake.
-  const wind = quarterback.locator('.wx-windsock')
-  const frost = quarterback.locator('.wx-snow clipPath rect')
-  await expect(wind.locator('animateTransform')).toHaveCount(1)
-  await expect(frost.locator('animate')).toHaveCount(1)
-  const angle = await wind.evaluate((sock: SVGGElement) => {
-    const svg = sock.ownerSVGElement!
-    svg.pauseAnimations()
-    svg.setCurrentTime(1.92)
-    const rotation = sock.transform.animVal.getItem(0).angle
-    svg.unpauseAnimations()
-    return rotation
-  })
-  expect(angle).toBeCloseTo(-5, 1)
-  const depth = await frost.evaluate((rect: SVGRectElement) => {
-    const svg = rect.ownerSVGElement!
-    svg.pauseAnimations()
-    svg.setCurrentTime(2.5)
-    const height = rect.height.animVal.value
-    svg.unpauseAnimations()
-    return height
-  })
-  expect(depth).toBeGreaterThan(0)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(wind.locator('animateTransform')).toHaveCount(0)
-  await expect(frost.locator('animate')).toHaveCount(0)
-  await expect(quarterback.locator('.wx-rain .wx-falling')).toHaveCSS('animation-name', 'none')
+  const activeColors = await quarterback.locator('.wx-condition[data-active=true] .wx-symbol')
+    .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).color))
+  expect(new Set(activeColors).size).toBe(1)
+  const activeStyle = await receiver.locator('.wx-rain').evaluate(node => ({
+    color: getComputedStyle(node).color,
+    background: getComputedStyle(node).backgroundColor,
+    shadow: getComputedStyle(node).boxShadow,
+  }))
+  const inactiveStyle = await receiver.locator('.wx-snow').evaluate(node => ({
+    color: getComputedStyle(node).color,
+    background: getComputedStyle(node).backgroundColor,
+    shadow: getComputedStyle(node).boxShadow,
+  }))
+  expect(activeStyle).not.toEqual(inactiveStyle)
+  await expect(quarterback.locator('animate, animateTransform')).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy()
   await push.evaluate(el => el.scrollIntoView({ block:'center' }))
   await push.screenshot({ path: testInfo.outputPath('weather-alerts.png') })
   await push.getByRole('button', { name: /Forecast for Starting Quarterback/ }).click()
+  await expect(page.getByRole('heading', { name: 'Weather Impact', exact: true })).toBeVisible()
+  await expect(push.getByRole('region', { name: 'Injury update', exact: true })).toHaveCount(0)
   const leaguePicker = page.locator('.weather-view .shiva-league-strip .si-choice')
   await expect(leaguePicker).toHaveCSS('clip-path','none')
   await expect(leaguePicker.locator('b')).toBeVisible()
@@ -185,8 +180,9 @@ test('Home shows each affected player and only actionable lineup moves', async (
   games[0].hours[0].temperature = 42
   games[0].hours[0].description = 'Rain'
   await page.getByRole('button',{name:'Go back'}).click()
-  await expect(quarterback.locator('.wx-label')).toHaveText(['Rain','Wind'])
-  await expect(push.locator('.wx-snow')).toHaveCount(0)
+  await expect(quarterback.locator('.wx-condition[data-active=true] .wx-label')).toHaveText(['Rain','Wind'])
+  await expect(push.locator('.wx-snow[data-active=true]')).toHaveCount(0)
+  await expect(quarterback.locator('.wx-snow')).toHaveAttribute('data-active', 'false')
   await push.getByRole('button',{name:'Dynasties',exact:true}).click()
   await expect(push.getByRole('button',{name:'All dynasties'})).toBeVisible()
   await push.getByRole('button',{name:'Start/Sit',exact:true}).click()

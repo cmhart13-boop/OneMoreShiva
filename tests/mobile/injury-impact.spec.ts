@@ -52,11 +52,21 @@ async function injuryRoster(page: Page, weatherFails = false) {
   return page.getByRole('region', { name: 'Playoff Push' })
 }
 
-test('injury and weather updates stay side by side and show only the selected roster', async ({ page }, testInfo) => {
+test('separate full-width injury and weather views show only the selected roster', async ({ page }, testInfo) => {
   const push = await injuryRoster(page)
-  await expect(push.getByRole('button', { name: 'Injury & Weather Impact', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(push.getByRole('button', { name: 'Weather', exact: true })).toHaveAttribute('aria-pressed', 'true')
   const injuries = push.getByRole('region', { name: 'Injury update', exact: true })
   const weather = push.getByRole('region', { name: 'Weather update', exact: true })
+  await expect(injuries).toHaveCount(0)
+  await expect(weather.getByRole('button', { name: /Forecast for Indoor Quarterback|Forecast for Other Team Injury/ })).toHaveCount(0)
+  await expect(weather.getByRole('button', { name: /^Forecast for / }).first()).toBeVisible()
+  const weatherBox = (await weather.boundingBox())!
+  const cardBox = (await push.boundingBox())!
+  expect(weatherBox.width).toBeGreaterThan(cardBox.width - 40)
+  await expect(push.getByRole('button', { name: 'All forecasts & lineup options' })).toBeVisible()
+  await push.getByRole('button', { name: 'Injuries', exact: true }).click()
+  await expect(push.getByRole('button', { name: 'Injuries', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(weather).toHaveCount(0)
   await expect(injuries.locator('.si-injury-row')).toHaveCount(3)
   for (const [name, status] of [
     ['Questionable Receiver', 'Questionable'], ['Doubtful Back', 'Doubtful'], ['Indoor Quarterback', 'Out'],
@@ -64,33 +74,39 @@ test('injury and weather updates stay side by side and show only the selected ro
     const player = injuries.locator('.si-injury-row').filter({ hasText: name })
     await expect(player).toBeVisible()
     await expect(player.locator('.si-injury-status')).toHaveText(status)
+    const nameBox = (await player.locator('.si-injury-name').boundingBox())!
+    const statusBox = (await player.locator('.si-injury-status').boundingBox())!
+    expect(statusBox.x).toBeGreaterThanOrEqual(nameBox.x + nameBox.width - 1)
+    expect(statusBox.y).toBeLessThan(nameBox.y + nameBox.height)
+    expect(statusBox.y + statusBox.height).toBeGreaterThan(nameBox.y)
+    expect(await player.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy()
   }
   await expect(injuries).not.toContainText(/Healthy Active Back|Healthy Receiver|Other Team Injury|Reserve Receiver/)
-  await expect(weather.getByRole('button', { name: /Forecast for Indoor Quarterback|Forecast for Other Team Injury/ })).toHaveCount(0)
-  await expect(weather.getByRole('button', { name: /^Forecast for / }).first()).toBeVisible()
-  const left = (await injuries.boundingBox())!
-  const right = (await weather.boundingBox())!
-  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width)
-  expect(Math.abs(left.y - right.y)).toBeLessThan(2)
+  const injuryBox = (await injuries.boundingBox())!
+  expect(Math.abs(injuryBox.x - weatherBox.x)).toBeLessThan(2)
+  expect(Math.abs(injuryBox.width - weatherBox.width)).toBeLessThan(2)
   expect(await push.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy()
-  await push.screenshot({ path: testInfo.outputPath('injury-weather-impact.png') })
+  await push.screenshot({ path: testInfo.outputPath('injury-updates.png') })
 
-  await push.getByRole('button', { name: 'All injuries, forecasts & lineup options' }).click()
-  await expect(page.getByRole('heading', { name: 'Injury & Weather Impact', exact: true })).toBeVisible()
+  await push.getByRole('button', { name: 'All injury updates' }).click()
+  await expect(page.getByRole('heading', { name: 'Injury Updates', exact: true })).toBeVisible()
   const allInjuries = page.getByRole('region', { name: 'Injury update', exact: true })
   await expect(allInjuries.locator('.si-injury-row')).toHaveCount(4)
   await expect(allInjuries.locator('.si-injury-row').last()).toContainText('Reserve Receiver')
   await expect(allInjuries.locator('.si-injury-row').last().locator('.si-injury-status')).toHaveText('IR')
   await expect(allInjuries).not.toContainText(/Healthy Active Back|Healthy Receiver|Other Team Injury/)
+  await expect(page.getByRole('region', { name: 'Weather update', exact: true })).toHaveCount(0)
 })
 
 test('injury designations remain available when stadium forecasts fail', async ({ page }) => {
   const push = await injuryRoster(page, true)
   const injuries = push.getByRole('region', { name: 'Injury update', exact: true })
   const weather = push.getByRole('region', { name: 'Weather update', exact: true })
-  await expect(injuries.locator('.si-injury-row')).toHaveCount(3)
-  await expect(injuries.locator('.si-injury-row').filter({ hasText: 'Indoor Quarterback' }).locator('.si-injury-status')).toHaveText('Out')
   await expect(weather).toContainText('Weather is temporarily unavailable.')
   await expect(weather.getByRole('button', { name: /^Forecast for / })).toHaveCount(0)
+  await push.getByRole('button', { name: 'Injuries', exact: true }).click()
+  await expect(injuries.locator('.si-injury-row')).toHaveCount(3)
+  await expect(injuries.locator('.si-injury-row').filter({ hasText: 'Indoor Quarterback' }).locator('.si-injury-status')).toHaveText('Out')
+  await expect(weather).toHaveCount(0)
 })
