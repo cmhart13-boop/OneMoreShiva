@@ -1,24 +1,28 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { PlayerAvatar } from './PlayerMedia'
-import type { NewsArticle } from '../lib/types'
+import FootballPortrait from './FootballPortrait'
+import { espnTeam } from '../lib/espnPlayers'
+import type { LeagueProvider, NewsArticle } from '../lib/types'
 
 type StoredRosterRow = {
-  teamId: number
+  teamId: string | number
   player: string
   playerId: string
+  proTeam?: string
+  proTeamId?: number | null
+  position?: string
+  slot?: string
+  provider?: LeagueProvider
   injuryStatus?: string
 }
 
 type StoredLeague = {
+  league?: { provider?: LeagueProvider }
   roster?: StoredRosterRow[]
 }
 
-type RosterUpdate = {
-  player: string
-  playerId: string
-  injuryStatus?: string
+type RosterUpdate = StoredRosterRow & {
   article: NewsArticle
 }
 
@@ -30,8 +34,9 @@ function readRoster() {
     const teamRaw = window.sessionStorage.getItem('shiva-team-id')
     if (!raw || !teamRaw) return [] as StoredRosterRow[]
     const league = JSON.parse(raw) as StoredLeague
-    const teamId = Number(teamRaw)
-    return (league.roster || []).filter((row) => row.teamId === teamId && row.player && row.playerId)
+    return (league.roster || [])
+      .filter((row) => String(row.teamId) === teamRaw && row.player && row.playerId)
+      .map((row) => ({ ...row, provider: league.league?.provider || 'espn' as const }))
   } catch {
     return [] as StoredRosterRow[]
   }
@@ -55,7 +60,9 @@ export default function RosterUpdates() {
     return () => window.clearInterval(timer)
   }, [])
 
-  const rosterKey = useMemo(() => roster.map((row) => `${row.playerId}:${row.injuryStatus || ''}`).join('|'), [roster])
+  const rosterKey = useMemo(() => JSON.stringify(roster.map((row) => [
+    row.provider, row.playerId, row.injuryStatus, row.proTeam, row.proTeamId, row.position, row.slot,
+  ])), [roster])
 
   useEffect(() => {
     if (!roster.length) {
@@ -76,7 +83,7 @@ export default function RosterUpdates() {
           const bInjury = INJURY_TERMS.test(`${b.headline || ''} ${b.description || ''}`) ? 1 : 0
           return bInjury - aInjury || timestamp(b) - timestamp(a)
         })[0]
-        return article ? { player:row.player, playerId:row.playerId, injuryStatus:row.injuryStatus, article } : null
+        return article ? { ...row, article } : null
       } catch {
         return null
       }
@@ -114,7 +121,9 @@ export default function RosterUpdates() {
         const injuryMention = INJURY_TERMS.test(`${update.article.headline || ''} ${update.article.description || ''}`)
         return <article className={`roster-update-card${isOpen ? ' expanded' : ''}`} key={key}>
           <button type="button" className="roster-update-toggle" aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? null : key)}>
-            <PlayerAvatar playerId={update.playerId} name={update.player} />
+            <FootballPortrait className="player-avatar" id={update.playerId} name={update.player}
+              team={update.proTeam || (update.provider === 'espn' ? espnTeam(update.proTeamId) : '')}
+              pos={update.position || update.slot} provider={update.provider} />
             <div className="roster-update-copy">
               <div className="roster-update-player"><b>{update.player}</b>{update.injuryStatus && update.injuryStatus !== 'ACTIVE' ? <span>{update.injuryStatus}</span> : injuryMention ? <span>NEWS</span> : null}</div>
               <p>{update.article.headline}</p>

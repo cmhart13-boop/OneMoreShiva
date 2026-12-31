@@ -14,11 +14,12 @@ export function playerHeadshotUrl(playerId: string, large = false) {
   return `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${encodeURIComponent(playerId)}.png${size}`
 }
 
-export function PlayerAvatar({ playerId, name, large = false, className = '' }: { playerId?: string; name: string; large?: boolean; className?: string }) {
+function PlayerHeroPhoto({ playerId, name }: { playerId?: string; name: string }) {
   const [failed, setFailed] = useState(!playerId)
   useEffect(() => setFailed(!playerId), [playerId])
-  if (failed) return <span className={`player-silhouette ${large ? 'large' : ''} ${className}`} aria-label={`${name} photo unavailable`}><span aria-hidden="true">●</span></span>
-  return <img className={`${large ? 'player-detail-photo' : 'player-avatar'} ${className}`} src={playerHeadshotUrl(playerId || '', large)} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+  // Keep the full team backdrop visible when a headshot is unavailable.
+  if (failed) return null
+  return <img className="player-detail-photo" src={playerHeadshotUrl(playerId || '', true)} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
 }
 
 export type PlayerDetailData = Partial<Player> & {
@@ -119,7 +120,7 @@ export function PlayerDetailOverlay({ player, onClose, season, week, opponentRan
           <h2>{player.name}</h2>
           <div className="player-page-meta">{[team, pos, detail?.injuryStatus || player.injuryStatus].filter(Boolean).join(' · ')}</div>
         </div>
-        {!defense && <PlayerAvatar playerId={player.espnId || player.id} name={player.name} large />}
+        {!defense && <PlayerHeroPhoto playerId={player.espnId || player.id} name={player.name} />}
       </div>
       <div className="player-stat-strip">
         <div><b>{posRank ? `#${posRank}` : player.rank ? `#${player.rank}` : '—'}</b><span>POS RANK</span></div>

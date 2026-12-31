@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { PlayerAvatar, PlayerDetailOverlay, type PlayerDetailData } from './PlayerMedia'
+import { PlayerDetailOverlay, type PlayerDetailData } from './PlayerMedia'
+import FootballPortrait from './FootballPortrait'
 
 type Mode = 'floor' | 'ceiling'
 type EdgePlayer = {
@@ -64,7 +65,7 @@ export default function EdgeRankingsView({ mode, onBack, inline = false, playerN
       {rows.map((player, index) => <button type="button" className="rank-row edge-rank-row has-player-photo clickable-player" key={player.id} onClick={() => setSelectedPlayer({ ...player, id: player.espnId || player.id, ppg: player.ppg })}>
         <span className="rank-number">{index + 1}</span>
         <span className="edge-pos-text">{player.pos}</span>
-        <PlayerAvatar playerId={player.espnId || player.id} name={player.name} />
+        <FootballPortrait className="player-avatar" id={player.espnId || player.id} name={player.name} team={player.team} pos={player.pos} provider="espn" />
         <div><b>{player.name}</b><small>{player.team || '—'} · {player.ppg.toFixed(1)} PPG</small></div>
         <div className="edge-rank-metric"><strong>{mode === 'floor' ? player.floor.toFixed(1) : player.ceiling.toFixed(1)}</strong><span>{mode === 'floor' ? `${Math.round(player.rate15)}% 15+` : `${Math.round(player.boom25)}% 25+`}</span></div>
       </button>)}

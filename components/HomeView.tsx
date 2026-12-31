@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { PlayerAvatar, PlayerDetailOverlay, type PlayerDetailData } from './PlayerMedia'
+import { PlayerDetailOverlay, type PlayerDetailData } from './PlayerMedia'
+import FootballPortrait from './FootballPortrait'
 import type { NewsArticle, Player } from '../lib/types'
 
 export default function HomeView() {
@@ -34,7 +35,7 @@ export default function HomeView() {
         <p className="edge-subtitle">Consistent 15+ scoring</p>
         <div className="metric-row">
           <button className="metric-player clickable-name" type="button" onClick={() => open(drake)}>
-            <PlayerAvatar playerId={drake?.espnId || drake?.id} name="Drake Maye" />
+            <FootballPortrait className="player-avatar" id={drake?.espnId || drake?.id} name="Drake Maye" team={drake?.team} pos={drake?.pos} provider="espn" />
             <div><strong>Drake Maye</strong><span>QB · 20.7 PPG</span></div>
           </button>
           <b>94%</b>
@@ -47,7 +48,7 @@ export default function HomeView() {
         <p className="edge-subtitle">Week-winning upside</p>
         <div className="metric-row">
           <button className="metric-player clickable-name" type="button" onClick={() => open(cmc)}>
-            <PlayerAvatar playerId={cmc?.espnId || cmc?.id} name="Christian McCaffrey" />
+            <FootballPortrait className="player-avatar" id={cmc?.espnId || cmc?.id} name="Christian McCaffrey" team={cmc?.team} pos={cmc?.pos} provider="espn" />
             <div><strong>Christian McCaffrey</strong><span>RB · 24.5 PPG</span></div>
           </button>
           <b>47%</b>
