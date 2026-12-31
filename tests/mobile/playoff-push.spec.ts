@@ -3,6 +3,9 @@ import type { GameWeather } from '../../lib/game-weather'
 import type { LeagueRosterRow, LeagueState } from '../../lib/types'
 
 test('Home shows each affected player and only actionable lineup moves', async ({ page }, testInfo) => {
+  // This covers the weather views, motion preferences, comparison, and lineup handoff.
+  test.setTimeout(60_000)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   const now = Date.now()
   const future = new Date(now + 3_600_000).toISOString()
   const past = new Date(now - 3_600_000).toISOString()
@@ -70,10 +73,38 @@ test('Home shows each affected player and only actionable lineup moves', async (
   const wordmark = push.getByRole('heading', { name: 'Playoff Push' })
   await expect(wordmark).toBeVisible()
   const appLogo = page.locator('.shiva-home-header .shiva-lockup')
-  const trophyBox = (await appLogo.locator('.shiva-lockup-trophy').boundingBox())!
-  const typeBox = (await appLogo.locator('.iq-header-type').boundingBox())!
-  expect(Math.abs((trophyBox.y + trophyBox.height / 2) - (typeBox.y + typeBox.height / 2))).toBeLessThan(3)
+  await page.evaluate(() => document.fonts.ready)
+  const logoAlignment = await appLogo.evaluate(el => {
+    const trophy = el.querySelector('.shiva-lockup-trophy')!
+    const lettering = el.querySelector('.iq-header-type')!
+    const probe = document.createElement('i')
+    probe.style.cssText = 'display:inline-block;width:0;height:0;padding:0;border:0;margin:0;vertical-align:baseline'
+    lettering.append(probe)
+    const baseline = probe.getBoundingClientRect().top
+    probe.remove()
+    const style = getComputedStyle(lettering)
+    const context = document.createElement('canvas').getContext('2d')!
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    const ink = context.measureText('SHIVA IQ')
+    return {
+      trophyBottom: trophy.getBoundingClientRect().bottom,
+      letteringBottom: baseline + ink.actualBoundingBoxDescent,
+      inkHeight: ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent,
+    }
+  })
+  // Match the visible lettering to the trophy base, rather than centering their line boxes.
+  expect(logoAlignment.inkHeight).toBeGreaterThan(0)
+  expect(Math.abs(logoAlignment.trophyBottom - logoAlignment.letteringBottom)).toBeLessThan(3)
   expect(await page.locator('.shiva-home-purpose').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14)
+  await expect(page.locator('.shiva-home-purpose')).toHaveText('Smarter lineup decisions. Deeper league insights.')
+  const phrases = await page.locator('.shiva-purpose-phrase').evaluateAll(nodes => nodes.map(node => {
+    const box = node.getBoundingClientRect()
+    return { top: box.top, left: box.left, right: box.right, fits: node.scrollWidth <= node.clientWidth + 1 }
+  }))
+  expect(phrases).toHaveLength(2)
+  expect(Math.abs(phrases[0].top - phrases[1].top)).toBeLessThan(2)
+  expect(phrases[1].left).toBeGreaterThanOrEqual(phrases[0].right - 1)
+  expect(phrases.every(phrase => phrase.fits)).toBeTruthy()
   await page.locator('.shiva-header').screenshot({ path: testInfo.outputPath('home-header.png') })
   const pushBox = (await push.boundingBox())!
   const logoBox = (await wordmark.boundingBox())!
@@ -129,7 +160,13 @@ test('Home shows each affected player and only actionable lineup moves', async (
     shadow: getComputedStyle(node).boxShadow,
   }))
   expect(activeStyle).not.toEqual(inactiveStyle)
-  await expect(quarterback.locator('animate, animateTransform')).toHaveCount(0)
+  for (const badge of await quarterback.locator('.wx-condition[data-active=true]').all()) {
+    expect(await badge.evaluate(node => node.getAnimations({ subtree: true }).length)).toBeGreaterThan(0)
+  }
+  expect(await receiver.locator('.wx-snow').evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => quarterback.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy()
   await push.evaluate(el => el.scrollIntoView({ block:'center' }))
   await push.screenshot({ path: testInfo.outputPath('weather-alerts.png') })

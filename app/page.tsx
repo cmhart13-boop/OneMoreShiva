@@ -268,7 +268,8 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
       </a></div>
         </div>
         {screen === 'Home' && <p className="shiva-home-purpose muted">
-          Smarter lineup decisions. Deeper league insights.
+          <span className="shiva-purpose-phrase"><strong className="shiva-purpose-lead">Smarter</strong>{' '}lineup decisions.</span>{' '}
+          <span className="shiva-purpose-phrase"><strong className="shiva-purpose-lead">Deeper</strong>{' '}league insights.</span>
         </p>}
       </header>
       <section className="content spec-content og-content shiva-content">

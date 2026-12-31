@@ -23,10 +23,28 @@ async function assertHome(page:any){
   await expect(trophy).toHaveAttribute('src', '/shiva-trophy-header.png')
   await expect(trophy).toBeVisible()
   await expect.poll(() => trophy.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+  await page.evaluate(() => document.fonts.ready)
   const titleBox = (await wordmark.boundingBox())!
   const trophyBox = (await trophy.boundingBox())!
   expect(trophyBox.x + trophyBox.width).toBeLessThanOrEqual(titleBox.x)
-  expect(Math.abs(trophyBox.y + trophyBox.height / 2 - titleBox.y - titleBox.height / 2)).toBeLessThan(1)
+  const lettering = await wordmark.evaluate((element: HTMLElement) => {
+    const probe = document.createElement('i')
+    probe.style.cssText = 'display:inline-block;width:0;height:0;padding:0;border:0;margin:0;vertical-align:baseline'
+    element.append(probe)
+    const baseline = probe.getBoundingClientRect().top
+    probe.remove()
+    const style = getComputedStyle(element)
+    const context = document.createElement('canvas').getContext('2d')!
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    const ink = context.measureText('SHIVA IQ')
+    return {
+      bottom: baseline + ink.actualBoundingBoxDescent,
+      height: ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent,
+    }
+  })
+  // The visible lettering and trophy base share a bottom edge, not a vertical center.
+  expect(lettering.height).toBeGreaterThan(0)
+  expect(Math.abs(trophyBox.y + trophyBox.height - lettering.bottom)).toBeLessThan(3)
   const lockup = (await brand.locator('.shiva-lockup').boundingBox())!
   expect(Math.abs(lockup.x + lockup.width / 2 - (await page.evaluate(() => window.innerWidth)) / 2)).toBeLessThan(2)
   const dashboard = page.getByRole('region', {name:'League dashboard'})

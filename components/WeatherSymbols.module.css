@@ -1,0 +1,209 @@
+/* Scenes sit inside the existing badge; layout and palette stay in the shared stylesheet. */
+.badge {
+  position: relative;
+  isolation: isolate;
+}
+
+.icon {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.label {
+  position: relative;
+  z-index: 2;
+  text-shadow: 0 1px 2px var(--wx-on, transparent);
+}
+
+.cloud { transform-origin: 16px 12px; }
+.gust { transform-origin: 16px 15px; }
+.crystal { transform-origin: 16px 13px; }
+.iceCube { transform-origin: 16px 16px; }
+
+.puddle {
+  transform-origin: 16px 47px;
+  transform: scale(.72, .6);
+  opacity: .55;
+}
+
+.rainTrack[data-particle="0"] { --rain-delay: -.35s; }
+.rainTrack[data-particle="1"] { --rain-delay: -1.4s; }
+.rainTrack[data-particle="2"] { --rain-delay: -.9s; }
+.rainDrop { transform: translateY(5px) scale(.82); }
+.rainTrack[data-particle="1"] .rainDrop { transform: translateY(10px) scale(.7); }
+.rainTrack[data-particle="2"] .rainDrop { transform: translateY(2px) scale(.78); }
+
+.splash,
+.ripple {
+  opacity: 0;
+  transform-origin: 0 0;
+}
+
+.snowbank {
+  transform-origin: 16px 49px;
+  transform: scaleY(.35);
+  opacity: .7;
+}
+
+.snowParticle {
+  transform-origin: 0 0;
+  transform: translate(0, 3px) scale(.8);
+}
+
+.snowParticle[data-particle="0"] { --snow-delay: -.2s; }
+.snowParticle[data-particle="1"] { --snow-delay: -1.9s; transform: translate(1px, 10px) scale(.65); }
+.snowParticle[data-particle="2"] { --snow-delay: -1.1s; transform: translate(-1px, 5px) scale(.75); }
+.snowParticle[data-particle="3"] { --snow-delay: -2.8s; transform: translate(0, 17px) scale(.6); }
+
+.leaf {
+  transform-origin: 0 0;
+  transform: translate(24px, 27px) rotate(-18deg) scale(.72);
+}
+
+.frostGlass,
+.frostLeft,
+.frostRight {
+  transform-origin: 16px 49px;
+}
+
+.frostGlass { opacity: .6; }
+.frostLeft { transform: scaleY(.7); opacity: .8; }
+.frostRight { transform: scaleY(.6); opacity: .8; }
+.frostGlimmer { opacity: .5; }
+
+/* Unflagged weather keeps a quiet still illustration. All motion is transform/opacity only. */
+.badge[data-active="true"] .cloud { animation: cloudFloat 4.8s ease-in-out infinite; }
+.badge[data-active="true"] .rainDrop { animation: rainFall 1.8s linear var(--rain-delay) infinite; }
+.badge[data-active="true"] .splash { animation: rainSplash 1.8s ease-out var(--rain-delay) infinite; }
+.badge[data-active="true"] .ripple { animation: rainRipple 1.8s ease-out var(--rain-delay) infinite; }
+.badge[data-active="true"] .puddle { animation: puddleBuild 7.2s ease-in-out infinite; }
+.badge[data-active="true"] .crystal { animation: crystalRock 7.8s ease-in-out infinite; }
+.badge[data-active="true"] .snowParticle { animation: snowFall 3.6s linear var(--snow-delay) infinite; }
+.badge[data-active="true"] .snowbank { animation: snowBuild 10.8s ease-in-out infinite; }
+.badge[data-active="true"] .gust { animation: windBreathe 5.6s ease-in-out infinite; }
+.badge[data-active="true"] .leaf { animation: leafLoop 5.6s ease-in-out infinite; }
+.badge[data-active="true"] .iceCube { animation: iceFloat 8.4s ease-in-out infinite; }
+.badge[data-active="true"] .frostGlass { animation: glassFreeze 8.4s ease-in-out infinite; }
+.badge[data-active="true"] .frostLeft { animation: frostGrow 8.4s ease-in-out infinite; }
+.badge[data-active="true"] .frostRight { animation: frostGrow 8.4s ease-in-out -.7s infinite; }
+.badge[data-active="true"] .frostGlimmer { animation: frostShine 8.4s ease-in-out infinite; }
+
+.badge[data-active="false"] .puddle,
+.badge[data-active="false"] .snowbank,
+.badge[data-active="false"] .snowParticle[data-particle="3"] {
+  opacity: 0;
+}
+
+@keyframes cloudFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-.7px); }
+}
+
+@keyframes rainFall {
+  0% { transform: translateY(-1px) scale(.72); opacity: 0; }
+  12% { opacity: .95; }
+  67% { transform: translateY(23px) scale(.85, 1.08); opacity: .95; }
+  73%, 100% { transform: translateY(25px) scale(1.1, .35); opacity: 0; }
+}
+
+@keyframes rainSplash {
+  0%, 64% { transform: translateY(0) scale(.25); opacity: 0; }
+  72% { transform: translateY(-.4px) scale(.8); opacity: .95; }
+  90%, 100% { transform: translateY(-2px) scale(1.25); opacity: 0; }
+}
+
+@keyframes rainRipple {
+  0%, 65% { transform: scale(.3); opacity: 0; }
+  74% { transform: scale(.85); opacity: .65; }
+  100% { transform: scale(1.6, 1.1); opacity: 0; }
+}
+
+@keyframes puddleBuild {
+  0%, 100% { transform: scale(.3, .25); opacity: 0; }
+  15% { transform: scale(.5, .45); opacity: .4; }
+  65%, 78% { transform: scale(1, 1); opacity: .8; }
+  93% { transform: scale(.7, .3); opacity: 0; }
+}
+
+@keyframes crystalRock {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  50% { transform: rotate(4deg) translateY(-.5px); }
+}
+
+@keyframes snowFall {
+  0% { transform: translate(-1px, -1px) rotate(-15deg) scale(.6); opacity: 0; }
+  12% { opacity: .9; }
+  48% { transform: translate(1.7px, 10px) rotate(30deg) scale(.85); opacity: .9; }
+  85% { opacity: .8; }
+  100% { transform: translate(-.8px, 26px) rotate(80deg) scale(.65); opacity: 0; }
+}
+
+@keyframes snowBuild {
+  0%, 100% { transform: scaleY(.05); opacity: 0; }
+  12% { transform: scaleY(.12); opacity: .6; }
+  68%, 80% { transform: scaleY(1); opacity: .9; }
+  95% { transform: scaleY(.75); opacity: 0; }
+}
+
+@keyframes windBreathe {
+  0%, 100% { transform: translateX(-.6px) scaleX(.98); opacity: .85; }
+  45% { transform: translateX(.8px) scaleX(1.025); opacity: 1; }
+  75% { transform: translateX(.1px) scaleX(1); opacity: .94; }
+}
+
+@keyframes leafLoop {
+  0% { transform: translate(24px, 27px) rotate(-18deg) scale(.72); }
+  22% { transform: translate(26px, 17px) rotate(45deg) scale(.63); }
+  44% { transform: translate(19px, 7px) rotate(115deg) scale(.66); }
+  63% { transform: translate(6px, 14px) rotate(200deg) scale(.68); }
+  82% { transform: translate(7px, 27px) rotate(280deg) scale(.78); }
+  100% { transform: translate(24px, 27px) rotate(342deg) scale(.72); }
+}
+
+@keyframes iceFloat {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-.8px) rotate(2deg); }
+}
+
+@keyframes glassFreeze {
+  0%, 100% { transform: scaleY(.12); opacity: 0; }
+  20% { transform: scaleY(.3); opacity: .3; }
+  65%, 82% { transform: scaleY(1); opacity: .95; }
+  95% { transform: scaleY(1); opacity: 0; }
+}
+
+@keyframes frostGrow {
+  0%, 100% { transform: scaleY(.08); opacity: 0; }
+  18% { transform: scaleY(.2); opacity: .4; }
+  65%, 82% { transform: scaleY(1); opacity: 1; }
+  96% { transform: scaleY(1); opacity: 0; }
+}
+
+@keyframes frostShine {
+  0%, 45%, 92%, 100% { opacity: 0; }
+  60%, 75% { opacity: .85; }
+}
+
+/* Static scenes remain descriptive without timers, animation frames, or animated filters. */
+@media (prefers-reduced-motion: reduce) {
+  .badge[data-active="true"] :is(.cloud, .rainDrop, .splash, .ripple, .puddle, .crystal,
+    .snowParticle, .snowbank, .gust, .leaf, .iceCube, .frostGlass, .frostLeft, .frostRight, .frostGlimmer) {
+    animation: none;
+  }
+}
