@@ -4,12 +4,12 @@ import type { LeagueState, Player } from './types'
 
 export const leaderTabs = ['Top Performers', 'Top Waiver Pickups'] as const
 export type LeaderTab = typeof leaderTabs[number]
-export type LeaderRow = { id: string; name: string; position?: string; team: string; value: number | null; unit: string }
+export type LeaderRow = { id: string; name: string; position?: string; team: string; value: number | null }
 
 export function scoringLeaders(players: Player[]): LeaderRow[] {
   return players.filter(player => player.scoredPoints != null && Number.isFinite(player.scoredPoints) && player.scoredPoints > 0)
     .map(player => ({ id: player.espnId || player.id, name: player.name, position: player.pos, team: player.team,
-      value: player.scoredPoints!, unit: 'pts' }))
+      value: player.scoredPoints! }))
     .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name))
 }
 
@@ -24,5 +24,5 @@ export function waiverLeaders(league: LeagueState | null | undefined, players: P
   })
   return candidates.sort((a, b) => (b.change ?? -Infinity) - (a.change ?? -Infinity)
     || (b.owned ?? -1) - (a.owned ?? -1) || a.name.localeCompare(b.name))
-    .map(row => ({ ...row, value: row.change ?? row.owned ?? null, unit: row.change != null ? 'pp' : '% rostered' }))
+    .map(({ id, name, position, team }) => ({ id, name, position, team, value: null }))
 }

@@ -21,10 +21,10 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
   const rows = useMemo(() => performers ? scoringLeaders(players) : waiverLeaders(league, players), [performers, players, league])
   const visible = expanded ? rows : rows.slice(0, 4)
   const caption = performers ? [week && `Week ${week}`, previous ? 'Last scored week' : 'PPR scoring'].filter(Boolean).join(' · ')
-    : [league?.league.name, 'ESPN roster trends'].filter(Boolean).join(' · ')
+    : [league?.league.name, 'Available pickups'].filter(Boolean).join(' · ')
   const empty = performers ? (error || (week ? 'No fantasy points reported for this week yet.' : 'Waiting for weekly fantasy scores.'))
     : !league ? 'Connect your league to see available pickups.' : 'No waiver pickups available.'
-  return <><section className={`shiva-surface shiva-top-performers${expanded ? ' shiva-leaders-expanded' : ''}`} aria-label={tab}>
+  return <><section className={`shiva-surface shiva-top-performers${performers ? '' : ' shiva-waiver-pickups'}${expanded ? ' shiva-leaders-expanded' : ''}`} aria-label={tab}>
     {!expanded && <div className="shiva-leader-tabs" role="group" aria-label="Player rankings">
       {leaderTabs.map(item => <button key={item} type="button" aria-pressed={item === tab} onClick={() => select(item)}>{item}</button>)}
     </div>}
@@ -47,12 +47,10 @@ export default function HomeLeaders({ tab, select, expanded = false, open, playe
           {expanded && <span className="shiva-leader-rank">{index + 1}</span>}
           <FootballPortrait id={row.id} name={row.name} team={row.team} pos={row.position}/>
           <div className="shiva-leader-name"><b>{row.name}</b><small>{[row.position, row.team].filter(Boolean).join(' · ')}</small></div>
-          {row.unit === 'pp' ? <strong className="iq-trend">{(row.value ?? 0) > 0 ? '+' : ''}{formatPoints(row.value)}<span aria-label="percentage points"> pp</span></strong>
-            : <strong>{formatPoints(row.value)} <span>{performers ? 'PTS' : row.unit}</span></strong>}
+          {performers && <strong>{formatPoints(row.value)} <span>PTS</span></strong>}
         </li>)}
       </ol> : <p className="shiva-note">{empty}</p>}
     </div>
-    {!performers && visible.some(row => row.unit === 'pp') && <small>pp = change in ESPN roster percentage points.</small>}
     {!expanded && <footer className="shiva-leader-footer">
       <div className="shiva-leader-dots" aria-hidden="true">{leaderTabs.map(item => <i key={item} data-active={item === tab} />)}</div>
       <button type="button" className="shiva-link" aria-label={`See more ${tab.toLowerCase()}`} onClick={() => open(tab)}>See more</button>

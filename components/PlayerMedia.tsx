@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { NewsArticle, Player, LeagueState } from '../lib/types'
 import type { LivePlayerDetail } from '../lib/player-detail-types'
+import { normalizeClub, teamLogoUrl } from '../lib/team-logos'
+import TeamLogo from './TeamLogo'
 
 export const TEAM_COLOR: Record<string, string> = {
   ARI:'#97233f', ATL:'#a71930', BAL:'#241773', BUF:'#00338d', CAR:'#0085ca', CHI:'#0b162a', CIN:'#fb4f14', CLE:'#311d00', DAL:'#003594', DEN:'#fb4f14', DET:'#0076b6', GB:'#203731', HOU:'#03202f', IND:'#002c5f', JAX:'#006778', KC:'#e31837', LV:'#000000', LAC:'#0080c6', LAR:'#003594', MIA:'#008e97', MIN:'#4f2683', NE:'#002244', NO:'#d3bc8d', NYG:'#0b2265', NYJ:'#125740', PHI:'#004c54', PIT:'#101820', SEA:'#002244', SF:'#aa0000', TB:'#d50a0a', TEN:'#0c2340', WAS:'#5a1414'
@@ -17,7 +19,7 @@ export function playerHeadshotUrl(playerId: string, large = false) {
 function PlayerHeroPhoto({ playerId, name }: { playerId?: string; name: string }) {
   const [failed, setFailed] = useState(!playerId)
   useEffect(() => setFailed(!playerId), [playerId])
-  // Keep the full team backdrop visible when a headshot is unavailable.
+  // The separate team mark remains visible when a headshot is unavailable.
   if (failed) return null
   return <img className="player-detail-photo" src={playerHeadshotUrl(playerId || '', true)} alt={name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
 }
@@ -98,11 +100,10 @@ export function PlayerDetailOverlay({ player, onClose, season, week, opponentRan
   const ppg = detail?.ppg
   const seasonPoints = detail?.seasonPoints
   const posRank = player.posRank ?? null
-  const team = detail?.team || player.team || ''
+  const team = normalizeClub(detail?.team || player.team || '')
   const pos = detail?.pos || player.pos || ''
   const teamColor = TEAM_COLOR[team] || '#12344a'
-  const logoCode = ({WAS:'wsh',WSH:'wsh',JAC:'jax',JAX:'jax'} as Record<string,string>)[team] || team.toLowerCase()
-  const logo = /^[a-z]{2,3}$/.test(logoCode) ? 'https://a.espncdn.com/i/teamlogos/nfl/500/' + logoCode + '.png' : ''
+  const logo = teamLogoUrl(team)
   const defense = /DST|D\/ST|DEF/i.test(pos)
   const projection = detail?.projectedPoints ?? player.projectedPoints
   const oppCode = detail?.currentOpponent?.replace(/^(@|vs )/, '') || ''
@@ -115,12 +116,14 @@ export function PlayerDetailOverlay({ player, onClose, season, week, opponentRan
     <section className="player-page" role="dialog" aria-modal="true" aria-label={`${player.name} player page`} onClick={(event) => event.stopPropagation()}>
       <button ref={closeButton} className="player-page-close" type="button" aria-label="Close player page" onClick={onClose}><span aria-hidden="true">‹</span></button>
       <div className="player-page-hero" style={{ '--team-color': teamColor } as React.CSSProperties}>
-        {logo && !logoFailed && <img className={defense ? 'player-page-team-logo player-page-defense-logo' : 'player-page-team-logo'} src={logo} alt="" aria-hidden="true" onError={() => setLogoFailed(true)} />}
         <div className="player-page-copy">
           <h2>{player.name}</h2>
           <div className="player-page-meta">{[team, pos, detail?.injuryStatus || player.injuryStatus].filter(Boolean).join(' · ')}</div>
         </div>
-        {!defense && <PlayerHeroPhoto playerId={player.espnId || player.id} name={player.name} />}
+        <div className="player-page-media">
+          {logo && !logoFailed && <TeamLogo className={defense ? 'player-page-team-logo player-page-defense-logo' : 'player-page-team-logo'} team={team} placement={defense ? 'centered' : 'portrait'} onError={() => setLogoFailed(true)} />}
+          {!defense && <PlayerHeroPhoto playerId={player.espnId || player.id} name={player.name} />}
+        </div>
       </div>
       <div className="player-stat-strip">
         <div><b>{posRank ? `#${posRank}` : player.rank ? `#${player.rank}` : '—'}</b><span>POS RANK</span></div>
