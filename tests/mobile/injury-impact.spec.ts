@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type { GameWeather } from '../../lib/game-weather'
 import type { LeagueRosterRow, LeagueState } from '../../lib/types'
 
-async function injuryRoster(page: Page, weatherFails = false, weatherPayload?: unknown) {
+async function injuryRoster(page: Page, weatherFails = false) {
   const kickoff = new Date(Date.now() + 3_600_000).toISOString()
   const row = (playerId: string, player: string, slot: string, position: string, proTeam: string,
     injuryStatus: string, teamId = 1): LeagueRosterRow => ({
@@ -43,7 +43,7 @@ async function injuryRoster(page: Page, weatherFails = false, weatherPayload?: u
   } }))
   await page.route('**/api/game-weather?*', route => weatherFails
     ? route.fulfill({ status: 503, json: { error: 'Forecast temporarily unavailable' } })
-    : route.fulfill({ json: weatherPayload ?? { season: 2026, week: 15, games, byeTeams: [], checkedAt: new Date().toISOString() } }))
+    : route.fulfill({ json: { season: 2026, week: 15, games, byeTeams: [], checkedAt: new Date().toISOString() } }))
   for (const path of ['rankings', 'news', 'defense-matchups', 'scoreboard']) {
     await page.route(`**/api/${path}*`, route => route.fulfill({ json: { games: [], players: [], articles: [] } }))
   }
@@ -54,9 +54,7 @@ async function injuryRoster(page: Page, weatherFails = false, weatherPayload?: u
 
 test('separate full-width injury and weather views show only the selected roster', async ({ page }, testInfo) => {
   const push = await injuryRoster(page)
-  await expect(push.getByRole('button', { name: 'Injuries', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(push.locator('.si-insight-context')).toContainText('Injury Test League')
-  await push.getByRole('button', { name: 'Weather', exact: true }).click()
+  await expect(push.getByRole('button', { name: 'Weather', exact: true })).toHaveAttribute('aria-pressed', 'true')
   const injuries = push.getByRole('region', { name: 'Injury update', exact: true })
   const weather = push.getByRole('region', { name: 'Weather update', exact: true })
   await expect(injuries).toHaveCount(0)
@@ -105,64 +103,10 @@ test('injury designations remain available when stadium forecasts fail', async (
   const push = await injuryRoster(page, true)
   const injuries = push.getByRole('region', { name: 'Injury update', exact: true })
   const weather = push.getByRole('region', { name: 'Weather update', exact: true })
-  await expect(injuries.locator('.si-injury-row')).toHaveCount(3)
-  await push.getByRole('button', { name: 'Weather', exact: true }).click()
   await expect(weather).toContainText('Weather is temporarily unavailable.')
   await expect(weather.getByRole('button', { name: /^Forecast for / })).toHaveCount(0)
   await push.getByRole('button', { name: 'Injuries', exact: true }).click()
   await expect(injuries.locator('.si-injury-row')).toHaveCount(3)
   await expect(injuries.locator('.si-injury-row').filter({ hasText: 'Indoor Quarterback' }).locator('.si-injury-status')).toHaveText('Out')
   await expect(weather).toHaveCount(0)
-})
-
-test('full injury statuses fit beside readable names at narrow widths in preview and detail', async ({ page }) => {
-  const push = await injuryRoster(page)
-  const height = page.viewportSize()?.height ?? 850
-  for (const view of ['preview', 'detail']) {
-    if (view === 'detail') {
-      await push.getByRole('button', { name: 'All injury updates' }).click()
-      await expect(page.getByRole('heading', { name: 'Injury Updates', exact: true })).toBeVisible()
-    }
-    for (const width of [320, 360, 393, 430]) {
-      await page.setViewportSize({ width, height })
-      const player = page.getByRole('region', { name: 'Injury update', exact: true })
-        .locator('.si-injury-row').filter({ hasText: 'Questionable Receiver' })
-      await expect(player.locator('.si-injury-status')).toHaveText('Questionable')
-      const geometry = await player.evaluate(row => {
-        const name = row.querySelector('.si-injury-name')!.getBoundingClientRect()
-        const status = row.querySelector('.si-injury-status')!
-        const badge = status.getBoundingClientRect()
-        const text = document.createRange()
-        text.selectNodeContents(status)
-        const lines = Array.from(text.getClientRects()).filter(rect => rect.width > 0)
-        return {
-          lines: lines.length,
-          textRight: text.getBoundingClientRect().right,
-          badgeRight: badge.right,
-          rowRight: row.getBoundingClientRect().right,
-          gap: badge.left - name.right,
-          nameWidth: name.width,
-        }
-      })
-      expect(geometry.lines, `${view} at ${width}px keeps the full status on one line`).toBe(1)
-      expect(geometry.textRight).toBeLessThanOrEqual(geometry.badgeRight)
-      expect(geometry.badgeRight).toBeLessThanOrEqual(geometry.rowRight + 1)
-      expect(geometry.gap).toBeGreaterThanOrEqual(6)
-      expect(geometry.nameWidth).toBeGreaterThanOrEqual(100)
-    }
-  }
-})
-
-test('a sparse weather response stays pending and leaves the injury workflow usable', async ({ page }) => {
-  const errors: string[] = []
-  page.on('pageerror', error => errors.push(error.message))
-  const push = await injuryRoster(page, false, { games: [] })
-  await expect(push.locator('.si-injury-row')).toHaveCount(3)
-  await push.getByRole('button', { name: 'Weather', exact: true }).click()
-  await expect(push.getByRole('region', { name: 'Weather update', exact: true })).toContainText('Some stadium forecasts are pending.')
-  await expect(push.getByRole('button', { name: /^Forecast for / })).toHaveCount(0)
-  await expect(push).not.toContainText(/No weather alerts|Invalid Date|Forecasts checked/)
-  await push.getByRole('button', { name: 'Injuries', exact: true }).click()
-  await expect(push.locator('.si-injury-row')).toHaveCount(3)
-  expect(errors).toEqual([])
 })

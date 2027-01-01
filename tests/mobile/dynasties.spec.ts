@@ -71,7 +71,7 @@ test('The first repeat and the first sweep both belong to the 2015–2018 run', 
   expect(dynastyRuns('1465338')[0].highlights.join(' ')).not.toContain('both leagues')
 })
 
-test('Home League insights opens both leagues and History filters records, trophies and draft rounds', async ({
+test('Home preview opens both leagues and History filters records, trophies and draft rounds', async ({
   page,
 }, testInfo) => {
   await page.route('**/api/shiva-history', (route) => route.fulfill({ json: { latest: [] } }))
@@ -81,9 +81,10 @@ test('Home League insights opens both leagues and History filters records, troph
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  const insights = page.getByRole('region', { name: 'League insights' })
-  await expect(insights.getByRole('heading', { name: 'League insights' })).toBeVisible()
-  await insights.getByRole('button', { name: /Dynasties Championship runs, by league/ }).click()
+  const home = page.getByRole('region', { name: 'Playoff Push' })
+  await home.getByRole('button', { name: 'Dynasties', exact: true }).click()
+  await expect(home.locator('li')).toHaveCount(3)
+  await home.getByRole('button', { name: 'All dynasties' }).click()
   await expect(page.getByRole('heading', { name: 'Dynasty Runs', exact: true })).toBeVisible()
   await expect(page.locator('.hist-meta')).toContainText('two to four years')
   await expect(page.locator('.hist-method')).toHaveCount(0)

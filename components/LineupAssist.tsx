@@ -5,7 +5,7 @@ import { espnTeam } from '../lib/espnPlayers'
 import { nflAbbreviation } from '../lib/game-weather'
 import type { ScoreGame } from './GameBoard'
 import { analyzeLineup } from '../lib/lineup-assist'
-import { openAddLeague, selectedLeagueTeamId } from '../lib/league-client'
+import { openAddLeague } from '../lib/league-client'
 import type { LeagueState, LeagueRosterRow, Player } from '../lib/types'
 import { currentMatchup, formatPoints } from './MatchupScore'
 
@@ -40,16 +40,10 @@ export default function LineupAssist({ league, teamId, players, week, open }: {
     const timer = window.setInterval(load, 60000)
     return () => { controller.abort(); window.clearInterval(timer) }
   }, [season, scoreWeek])
-  const selectedTeamId = selectedLeagueTeamId(league, teamId)
-  const team = selectedTeamId == null ? undefined : league?.teams.find(item => String(item.id) === String(selectedTeamId))
-  if (!league) return <section className="shiva-surface">
+  const team = league?.teams.find(item => String(item.id) === String(teamId)) ?? league?.teams[0]
+  if (!league || !team) return <section className="shiva-surface">
     <p className="shiva-note">Connect your league to compare your starters with your highest-projected lineup.</p>
     <button className="shiva-primary" onClick={openAddLeague}>Connect League</button>
-  </section>
-  if (!team) return <section className="shiva-surface">
-    <h2>Choose your team</h2>
-    <p className="shiva-note">Choose your team in Leagues to compare your starters and review lineup options.</p>
-    {open && <button type="button" className="shiva-primary" onClick={() => open('League')}>Choose your team</button>}
   </section>
 
   const roster = league.roster.filter(row => String(row.teamId) === String(team.id))
@@ -82,7 +76,7 @@ export default function LineupAssist({ league, teamId, players, week, open }: {
     : undefined
   const changes = analysis?.rows.filter(row => row.from?.playerId !== row.to?.playerId) ?? []
   const espnLineupUrl = league.league.provider === 'espn'
-    && selectedTeamId != null && String(team.id) === String(selectedTeamId)
+    && (teamId == null || String(team.id) === String(teamId))
     && /^\d+$/.test(league.league.id) && /^\d+$/.test(String(team.id))
     ? `https://fantasy.espn.com/football/team?${new URLSearchParams({
       leagueId: league.league.id,

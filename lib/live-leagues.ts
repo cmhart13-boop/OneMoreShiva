@@ -2,7 +2,7 @@
 
 import { getSession } from './client-session'
 import { useEffect, useRef, useState } from 'react'
-import { activateLeague, clearActiveLeague, readActiveLeague, selectedLeagueTeamId } from './league-client'
+import { activateLeague, clearActiveLeague, readActiveLeague } from './league-client'
 import { homeLeagueRank, orderHomeLeagues } from './home-league-order'
 import type { SavedLeague } from './types'
 
@@ -31,23 +31,15 @@ export function useLiveLeagues(initialLeagues?: SavedLeague[]) {
         ?? rows.find(row => row.provider === selection?.league.league.provider
           && row.league_id === selection.league.league.id && row.season === selection.league.league.season)
         ?? openingLeague(rows)
-      setLeagues(rows.map(row => {
-        if (!row.league_data) return row
-        const remembered = row.id === selected?.id && selection?.savedId === row.id
-          ? selectedLeagueTeamId(row.league_data, selection.teamId) : null
-        const teamId = remembered ?? selectedLeagueTeamId(row.league_data, row.team_id)
-        return { ...row, team_id: teamId, team_name: teamId == null ? null
-          : row.league_data.teams.find(team => String(team.id) === String(teamId))?.name ?? null }
-      }))
+      setLeagues(rows.map(row => row.id===selected?.id && selection?.savedId===row.id && selection.teamId!=null && row.league_data?.teams.some(t=>String(t.id)===String(selection.teamId))
+        ? { ...row, team_id:selection.teamId, team_name:row.league_data.teams.find(t=>String(t.id)===String(selection.teamId))?.name ?? row.team_name } : row))
       setActiveId(selected?.id ?? '')
       if (!rows.length || rows.some(row => row.league_data)) setReady(true)
       if (selected?.league_data) {
         const currentSelection = readActiveLeague()
-        const preferredTeam = (selected.id === currentSelection?.savedId
-          ? selectedLeagueTeamId(selected.league_data, currentSelection.teamId) : null)
-          ?? selectedLeagueTeamId(selected.league_data, selected.team_id)
+        const preferredTeam = selected.id === currentSelection?.savedId
+          ? currentSelection.teamId ?? selected.team_id : selected.team_id
         if (selected.id !== currentSelection?.savedId
-          || String(preferredTeam) !== String(currentSelection?.teamId)
           || JSON.stringify(selected.league_data) !== JSON.stringify(currentSelection?.league)) {
           try { activateLeague(selected.league_data, preferredTeam, selected.id) } catch { /* Storage may be unavailable. */ }
         }
@@ -129,12 +121,8 @@ export function useLiveLeagues(initialLeagues?: SavedLeague[]) {
       const id = readActiveLeague()?.savedId
       setLeagues(rows => {
         const context = readActiveLeague()
-        return rows.map(row => {
-          if (row.id !== id || !context) return row
-          const teamId = selectedLeagueTeamId(context.league, context.teamId)
-          return { ...row, league_data: context.league, team_id: teamId, team_name: teamId == null ? null
-            : context.league.teams.find(team => String(team.id) === String(teamId))?.name ?? null }
-        })
+        return rows.map(row => row.id === id && context
+          ? { ...row, league_data: context.league, team_id:context.teamId, team_name:context.league.teams.find(t=>String(t.id)===String(context.teamId))?.name ?? row.team_name } : row)
       })
     }
     // AccountGate already authenticated and fetched the saved snapshots. Avoid a second empty-list boot.

@@ -146,13 +146,10 @@ body :is(.shiva-welcome-brand,.account-brand) .shiva-auth-wordmark .shiva-wordma
 body :is(.shiva-welcome-brand,.account-brand) .shiva-auth-wordmark .shiva-wordmark > span { display:inline!important; font:inherit!important; letter-spacing:inherit!important; color:#488CFF!important; margin:0!important; }
 body .account-brand:has(.shiva-auth-wordmark) { flex-direction:column!important; align-items:center!important; text-align:center!important; gap:12px!important; }
 
-/* Keep the complete team mark above a recognizable face. The wide ESPN source
-   includes shoulders and transparent margins: contain shrinks the face to fit
-   that entire canvas. Top-aligned cover instead frames the face in its own
-   lower zone; the two image boxes remain separated by a small clear gap. */
-.shiva-app .iq-athlete .iq-athlete-club{z-index:0;left:50%!important;top:9%!important;transform:translateX(-50%) scale(var(--team-logo-scale,1));transform-origin:center bottom;width:80%!important;height:33%!important;object-fit:contain!important;opacity:1;filter:drop-shadow(0 1px 1px #07111b66)!important}
-.shiva-app .iq-athlete .iq-cutout{z-index:1;left:50%!important;transform:translateX(-50%);width:100%!important;height:58%!important;object-fit:cover!important;object-position:center top!important;bottom:-1%!important;filter:drop-shadow(0 0 1px #07111b80)}
-.shiva-app .iq-athlete.iq-athlete-photo-only .iq-cutout{height:100%!important;bottom:0!important;object-position:center 15%!important}
+/* Full marks sit above centered player photos. True artwork bounds avoid the
+   inconsistent padding in source PNGs; shape-specific insets protect the rim. */
+.shiva-app .iq-athlete .iq-athlete-club{z-index:0;left:50%!important;top:6%!important;transform:translateX(-50%) scale(var(--team-logo-scale,1));transform-origin:center bottom;width:80%!important;height:44%!important;object-fit:contain!important;opacity:1;filter:drop-shadow(0 1px 1px #07111b66)!important}
+.shiva-app .iq-athlete .iq-cutout{z-index:1;left:50%!important;transform:translateX(-50%);width:100%!important;height:50%!important;object-fit:contain!important;object-position:center bottom!important;bottom:-1%!important;filter:drop-shadow(0 0 1px #07111b80)}
 .shiva-app .shiva-top-performers li[role=button]{cursor:pointer;touch-action:pan-y}
 .shiva-app .shiva-top-performers li[role=button]:focus-visible{outline:2px solid #488cff;outline-offset:2px}
 .player-page-hero{isolation:isolate}

@@ -15,12 +15,6 @@ export const ACTIVE_SAVED_LEAGUE_KEY = 'shiva-active-saved-league-id'
 
 export type LeagueImportRequest = { provider:LeagueProvider; leagueId:string; season:number; nickname?:string; swid?:string; espnS2?:string; connectionId?:string }
 
-/** A connected league does not identify its manager's team until a valid choice exists. */
-export function selectedLeagueTeamId(leagueData: LeagueState | null | undefined, teamId?: string | number | null) {
-  if (teamId == null || String(teamId).trim() === '' || !Array.isArray(leagueData?.teams)) return null
-  return leagueData.teams.find(team => String(team.id) === String(teamId))?.id ?? null
-}
-
 export async function importLeague(input: LeagueImportRequest): Promise<LeagueState> {
   const response = await fetch('/api/league-import', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(input) })
   const data = await response.json()
@@ -29,8 +23,7 @@ export async function importLeague(input: LeagueImportRequest): Promise<LeagueSt
 }
 
 export async function saveLeague(input: LeagueImportRequest, leagueData: LeagueState, teamId?: string | number | null): Promise<SavedLeague> {
-  const selected = selectedLeagueTeamId(leagueData, teamId)
-  const team = selected == null ? null : leagueData.teams.find(item => String(item.id) === String(selected)) ?? null
+  const team = leagueData.teams.find((item) => String(item.id) === String(teamId)) || leagueData.teams[0] || null
   const response = await fetch('/api/leagues', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({
     provider:input.provider, leagueId:leagueData.league.id, season:leagueData.league.season || input.season, nickname:input.nickname, connectionId:input.connectionId,
     swid:input.swid, espnS2:input.espnS2, teamId:team?.id ?? null, leagueName:leagueData.league.name, teamName:team?.name || null, leagueData,
@@ -41,16 +34,13 @@ export async function saveLeague(input: LeagueImportRequest, leagueData: LeagueS
 }
 
 export function activateLeague(leagueData: LeagueState, teamId?: string | number | null, savedId?: string | null) {
-  const selected = selectedLeagueTeamId(leagueData, teamId)
+  const selected = leagueData.teams.find(team => String(team.id) === String(teamId))?.id ?? leagueData.teams[0]?.id ?? null
   const serialized = JSON.stringify(leagueData)
   sessionStorage.setItem('shiva-league', serialized)
   localStorage.setItem(ACTIVE_LEAGUE_KEY, serialized)
   if (selected !== null) {
     sessionStorage.setItem('shiva-team-id', String(selected))
     localStorage.setItem(ACTIVE_TEAM_KEY, String(selected))
-  } else {
-    sessionStorage.removeItem('shiva-team-id')
-    localStorage.removeItem(ACTIVE_TEAM_KEY)
   }
   if (savedId) localStorage.setItem(ACTIVE_SAVED_LEAGUE_KEY, savedId)
   else localStorage.removeItem(ACTIVE_SAVED_LEAGUE_KEY)
@@ -65,8 +55,7 @@ export async function importSaveActivate(input: LeagueImportRequest) {
   const account = await fetch('/api/leagues', { cache:'no-store' }).then(response => response.ok ? response.json() : null)
   const existing: SavedLeague | undefined = account?.leagues?.find((row: SavedLeague) =>
     row.provider === input.provider && row.league_id === leagueData.league.id && row.season === leagueData.league.season)
-  const teamId = selectedLeagueTeamId(leagueData, existing?.team_id)
-    ?? (sameLeague ? selectedLeagueTeamId(leagueData, active?.teamId) : null)
+  const teamId = existing?.team_id ?? (sameLeague ? active?.teamId : null) ?? leagueData.teams[0]?.id ?? null
   const saved = await saveLeague(input, leagueData, teamId)
   activateLeague(leagueData, saved?.team_id ?? teamId, saved?.id)
   localStorage.removeItem(PENDING_LEAGUE_KEY)
@@ -79,11 +68,9 @@ export function readActiveLeague(): { league: LeagueState; teamId: string | null
   try {
     const raw = sessionStorage.getItem('shiva-league') || localStorage.getItem(ACTIVE_LEAGUE_KEY)
     if (!raw) return null
-    const league = JSON.parse(raw)
-    const teamId = selectedLeagueTeamId(league, sessionStorage.getItem('shiva-team-id') || localStorage.getItem(ACTIVE_TEAM_KEY))
     return {
-      league,
-      teamId: teamId == null ? null : String(teamId),
+      league: JSON.parse(raw),
+      teamId: sessionStorage.getItem('shiva-team-id') || localStorage.getItem(ACTIVE_TEAM_KEY),
       savedId: localStorage.getItem(ACTIVE_SAVED_LEAGUE_KEY),
     }
   } catch {

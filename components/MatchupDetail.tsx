@@ -77,7 +77,7 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
   const playerGame = (row?: LeagueRosterRow) => row && gameByTeam.get(nflAbbreviation(row.proTeam || espnTeam(row.proTeamId)))
   const [left, right] = sides
   const chance = winProbability(left.projection, right.projection)
-  const probabilityLabel = chance === null ? 'Win probability unavailable' : `Projection-based win estimate. ${left.name} ${chance}%. ${right.name} ${100 - chance}%.`
+  const probabilityLabel = chance === null ? 'Win probability unavailable' : `Estimated win probability. ${left.name} ${chance}%. ${right.name} ${100 - chance}%.`
   return <div className="shiva-matchup-detail matchup-live" onTouchStart={event => {
     const touch = event.touches[0]
     touchStart.current = matches.length > 1 && event.touches.length === 1
@@ -114,7 +114,7 @@ export default function MatchupDetail({ league, teamId, games, onPlayerOpen }: {
       <div className="matchup-win" aria-label={probabilityLabel}>
         <div>
           {chance !== null && <strong className={chance >= 50 ? 'favored' : 'underdog'}>{chance}%</strong>}
-          <span title="Estimate based on team projections">{chance == null ? 'Win probability unavailable' : 'Projection-based estimate'}</span>
+          <span title="Estimate based on team projections">{chance == null ? 'Win probability unavailable' : 'Est. Win Probability'}</span>
           {chance !== null && <strong className={chance <= 50 ? 'favored' : 'underdog'}>{100 - chance}%</strong>}
         </div>
         {chance !== null && <div className="matchup-win-track" aria-hidden="true">

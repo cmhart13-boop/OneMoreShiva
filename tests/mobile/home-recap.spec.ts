@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('keeps all leagues’ Tuesday scores and both full home lists until Wednesday at 3 a.m. Eastern', async ({ page }) => {
+test('keeps Tuesday scores and both full home lists until Wednesday at 3 a.m. Eastern', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-08T16:00:00Z') })
   const week14 = Date.parse('2026-12-09T08:00:00Z')
   const weeks = [13, 14].map(week => ({ week, start: week14 + (week - 14) * 604800000, end: week14 + (week - 13) * 604800000 }))
@@ -13,17 +13,10 @@ test('keeps all leagues’ Tuesday scores and both full home lists until Wednesd
     matchupPeriod: 14, rosterSlots: [], scoringSettings: {} }, teams, matchups, freeAgents,
     roster: [{ teamId: 1, playerId: '5', player: 'Pickup 5', slot: 'BE' }] }
   const saved = { id: 'saved', team_id: 1, league_id: '123', season: 2026, provider: 'espn', league_data: league }
-  const secondLeague = { ...league, league: { ...league.league, id: '456', name: 'Second league' },
-    teams: ['Other managed team', 'Other Tuesday opponent', 'Other new opponent'].map((name, index) => ({ ...teams[index], name })),
-    matchups: matchups.map((matchup, index) => ({ ...matchup, homeScore: index ? 0 : 108.4, awayScore: index ? 0 : 95.3 })) }
-  const secondSaved = { ...saved, id: 'second-saved', league_id: '456', league_data: secondLeague }
   await page.route('**/api/auth/session', route => route.fulfill({ json: { user: { id: 'test' } } }))
   await page.route('**/api/leagues*', route => {
-    const query = new URL(route.request().url()).searchParams
-    const selected = query.get('id') === secondSaved.id ? secondLeague : league
-    return route.fulfill({ json: query.get('week') === '13'
-      ? { league: { ...selected, league: { ...selected.league, scoringPeriod: 13, matchupPeriod: 13 } } }
-      : { leagues: [saved, secondSaved] } })
+    const isRecap = new URL(route.request().url()).searchParams.get('week') === '13'
+    return route.fulfill({ json: isRecap ? { league: { ...league, league: { ...league.league, scoringPeriod: 13, matchupPeriod: 13 } } } : { leagues: [saved] } })
   })
   await page.route('**/api/scoreboard*', route => route.fulfill({ json: { season: 2026, weeks, games: [] } }))
   await page.route('**/api/rankings*', route => {
@@ -38,17 +31,12 @@ test('keeps all leagues’ Tuesday scores and both full home lists until Wednesd
   await page.route('https://a.espncdn.com/**', route => route.abort())
   await page.goto('/')
   await page.clock.fastForward(3000)
-  const myTeam = page.getByRole('article', { name: 'My league matchup', exact: true })
-  const otherTeam = page.getByRole('article', { name: 'Second league matchup', exact: true })
+  const myTeam = page.getByRole('article', { name: 'My Teams' })
   const performers = page.getByRole('region', { name: 'Top Performers', exact: true })
   const waivers = page.getByRole('region', { name: 'Top Waiver Pickups', exact: true })
   await expect(myTeam).toContainText('Week 13')
   await expect(myTeam).toContainText('Tuesday opponent')
   await expect(myTeam).toContainText('127.62')
-  await expect(otherTeam).toContainText('Week 13')
-  await expect(otherTeam).toContainText('Other Tuesday opponent')
-  await expect(otherTeam).toContainText('108.4')
-  await expect(page.getByRole('article', { name: / matchup$/ })).toHaveCount(2)
   await expect(performers.getByRole('listitem')).toHaveCount(4)
   await expect(performers.getByRole('listitem').first()).toContainText('Scorer 4')
   for (const card of await performers.getByRole('listitem').all()) {
@@ -91,13 +79,10 @@ test('keeps all leagues’ Tuesday scores and both full home lists until Wednesd
   await page.getByRole('button', { name: 'Go back' }).click()
   await page.clock.fastForward(week14 - 5000 - await page.evaluate(() => Date.now()))
   await expect(myTeam).toContainText('Week 13')
-  await expect(otherTeam).toContainText('Week 13')
   await expect(performers.getByRole('listitem').first()).toContainText('Scorer 4')
   await page.clock.fastForward(5000)
   await expect(myTeam).toContainText('Week 14')
   await expect(myTeam).toContainText('New opponent')
-  await expect(otherTeam).toContainText('Week 14')
-  await expect(otherTeam).toContainText('Other new opponent')
   await expect(performers.getByRole('button', { name: 'Top Performers', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await expect(performers).toContainText('Last scored week')
   await expect(performers).toContainText('Scorer 4')

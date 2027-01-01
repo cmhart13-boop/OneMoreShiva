@@ -92,9 +92,6 @@ async function gameForecast(event: any, now: number): Promise<GameWeather> {
     teams: (competition?.competitors ?? []).map((side: any) => nflAbbreviation(String(side.team?.abbreviation ?? ''))),
     venue: venue?.fullName || 'Venue pending',
     roof: known ? known[2] ?? 'outdoor' : venue?.indoor === true ? 'indoor' : 'unknown',
-    // The schedule identifies the building, not the operating roof state.
-    // Do not turn an unconfirmed retractable roof into an indoor forecast.
-    ...(known?.[2] === 'retractable' ? { roofState: 'unknown' as const } : {}),
     timeZone: known?.[1],
     status: 'pending', hours: [], alerts: [],
   }
@@ -117,14 +114,7 @@ async function gameForecast(event: any, now: number): Promise<GameWeather> {
       hours = forecast.hours.filter(duringWindow)
     }
     if (!hours.length || !forecast) return game
-    // Retain pregame hours for context; only the four-hour game window flags a
-    // roster impact. A storm that clears before kickoff should not create one.
-    const gameHours = hours.filter(item => {
-      const time = Date.parse(item.time)
-      return time + hour > kickoff && time < kickoff + 4 * hour
-    })
-    return { ...game, status: gameHours.length ? 'forecast' : 'pending', hours,
-      alerts: weatherAlerts(gameHours), source: forecast.source, issuedAt: forecast.issuedAt }
+    return { ...game, status: 'forecast', hours, alerts: weatherAlerts(hours), source: forecast.source, issuedAt: forecast.issuedAt }
   } catch {
     return { ...game, status: 'unavailable' }
   }

@@ -444,8 +444,7 @@ export default function AccountGate({ settingsPage = false, children }: { settin
         </div> : closeControl}
         <div className="account-brand">
           <span className="shiva-auth-wordmark"><ShivaLogo wordmarkOnly /></span>
-          <h2>{needsLeague && user ? "Connect your first league" : addRequested && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</h2>
-          {needsLeague && user && <p className="account-connect-purpose">Bring your matchups, lineup checks, and league insights into one home. Choose a provider to connect your first team.</p>}
+          <h2>{(addRequested || needsLeague) && user ? "Add a League" : user ? "Your Account" : mode === "signin" ? "Log In to Shiva" : "Create Your Account"}</h2>
         </div>
 
         {checkingSession ? <p role="status">Checking your account…</p> : addRequested && sessionCheckFailed ? <>

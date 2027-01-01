@@ -1,7 +1,7 @@
 import { lineupGain } from './best-lineup'
 import { espnTeam } from './espnPlayers'
 import { nflAbbreviation } from './game-weather'
-import { isHomeStarter } from './home-overview'
+import { isHomeStarter } from './home-starters'
 import { availablePool } from './lineup-context'
 import { buildSignals, isOut, type Signals } from './live-signals'
 import { matchupPeriodForWeek } from './matchup-week'

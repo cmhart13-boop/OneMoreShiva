@@ -3,9 +3,8 @@ import type { GameWeather } from '../../lib/game-weather'
 import type { LeagueRosterRow, LeagueState } from '../../lib/types'
 
 test('Home shows each affected player and only actionable lineup moves', async ({ page }, testInfo) => {
-  // This spans weather views, motion preferences, comparison, and lineup handoff;
-  // mobile WebKit needs time for each real scroll, stable click, and screenshot.
-  test.setTimeout(90_000)
+  // This covers the weather views, motion preferences, comparison, and lineup handoff.
+  test.setTimeout(60_000)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const now = Date.now()
   const future = new Date(now + 3_600_000).toISOString()
@@ -40,8 +39,7 @@ test('Home shows each affected player and only actionable lineup moves', async (
       roof: 'outdoor', status: 'forecast', alerts: ['rain', 'wind', 'cold', 'snow'], source: 'National Weather Service',
       hours: [{ time: future, temperature: 30, rainChance: 39, snow: true, wind: 20, gust: 31, description: 'Wintry mix' }] },
     { id: '3', name: 'ARI at SEA', kickoff: future, state: 'pre', teams: ['ARI', 'SEA'], venue: 'Lumen Field',
-      roof: 'outdoor', status: 'forecast', alerts: ['rain', 'wind'],
-      hours: [{ time: future, temperature: 45, rainChance: 60, snow: false, wind: 20, gust: 25, description: 'Rain' }] },
+      roof: 'outdoor', status: 'forecast', alerts: ['rain', 'wind'], hours: [] },
     { id: '2', name: 'GB at DET', kickoff: past, state: 'in', teams: ['GB', 'DET'], venue: 'Ford Field',
       roof: 'indoor', status: 'indoor', alerts: [], hours: [] },
     // A cached forecast from before retractable roofs were excluded.
@@ -74,13 +72,46 @@ test('Home shows each affected player and only actionable lineup moves', async (
   const push = page.getByRole('region', { name: 'Playoff Push' })
   const wordmark = push.getByRole('heading', { name: 'Playoff Push' })
   await expect(wordmark).toBeVisible()
-  const titleSize = await wordmark.evaluate(el => parseFloat(getComputedStyle(el).fontSize))
-  expect(titleSize).toBeGreaterThanOrEqual(18)
-  expect(titleSize).toBeLessThanOrEqual(20)
-  await expect(push.locator('.si-insight-context')).toContainText('Test League')
-  await expect(push.getByRole('navigation', { name: 'Weekly guidance' }).getByRole('button')).toHaveText(['Injuries', 'Weather', 'Start/Sit'])
-  await expect(push.getByRole('button', { name: 'Injuries', exact: true })).toHaveAttribute('aria-pressed','true')
-  await push.getByRole('button', { name: 'Weather', exact: true }).click()
+  const appLogo = page.locator('.shiva-home-header .shiva-lockup')
+  await page.evaluate(() => document.fonts.ready)
+  const logoAlignment = await appLogo.evaluate(el => {
+    const trophy = el.querySelector('.shiva-lockup-trophy')!
+    const lettering = el.querySelector('.iq-header-type')!
+    const probe = document.createElement('i')
+    probe.style.cssText = 'display:inline-block;width:0;height:0;padding:0;border:0;margin:0;vertical-align:baseline'
+    lettering.append(probe)
+    const baseline = probe.getBoundingClientRect().top
+    probe.remove()
+    const style = getComputedStyle(lettering)
+    const context = document.createElement('canvas').getContext('2d')!
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    const ink = context.measureText('SHIVA IQ')
+    return {
+      trophyBottom: trophy.getBoundingClientRect().bottom,
+      letteringBottom: baseline + ink.actualBoundingBoxDescent,
+      inkHeight: ink.actualBoundingBoxAscent + ink.actualBoundingBoxDescent,
+    }
+  })
+  // Match the visible lettering to the trophy base, rather than centering their line boxes.
+  expect(logoAlignment.inkHeight).toBeGreaterThan(0)
+  expect(Math.abs(logoAlignment.trophyBottom - logoAlignment.letteringBottom)).toBeLessThan(3)
+  expect(await page.locator('.shiva-home-purpose').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14)
+  await expect(page.locator('.shiva-home-purpose')).toHaveText('Smarter lineup decisions. Deeper league insights.')
+  const phrases = await page.locator('.shiva-purpose-phrase').evaluateAll(nodes => nodes.map(node => {
+    const box = node.getBoundingClientRect()
+    return { top: box.top, left: box.left, right: box.right, fits: node.scrollWidth <= node.clientWidth + 1 }
+  }))
+  expect(phrases).toHaveLength(2)
+  expect(Math.abs(phrases[0].top - phrases[1].top)).toBeLessThan(2)
+  expect(phrases[1].left).toBeGreaterThanOrEqual(phrases[0].right - 1)
+  expect(phrases.every(phrase => phrase.fits)).toBeTruthy()
+  await page.locator('.shiva-header').screenshot({ path: testInfo.outputPath('home-header.png') })
+  const pushBox = (await push.boundingBox())!
+  const logoBox = (await wordmark.boundingBox())!
+  const weekBox = (await push.getByText('Week 15', { exact: true }).boundingBox())!
+  expect(Math.abs((logoBox.x + logoBox.width / 2) - (pushBox.x + pushBox.width / 2))).toBeLessThan(2)
+  expect(Math.abs((weekBox.x + weekBox.width / 2) - (pushBox.x + pushBox.width / 2))).toBeLessThan(2)
+  expect(weekBox.y).toBeGreaterThanOrEqual(logoBox.y + logoBox.height - 1)
   await expect(push.getByText('Snow preview')).toHaveCount(0)
   await expect(push.getByRole('button', { name: 'Weather', exact: true })).toHaveAttribute('aria-pressed','true')
   await expect(push.getByRole('region', { name: 'Injury update', exact: true })).toHaveCount(0)
@@ -89,10 +120,10 @@ test('Home shows each affected player and only actionable lineup moves', async (
   const quarterback = push.getByRole('button', { name: /Forecast for Starting Quarterback/ })
   const receiver = push.getByRole('button', { name: /Forecast for Starting Receiver/ })
   await expect(quarterback.locator('.wx-label')).toHaveText(['Rain', 'Wind', 'Snow', 'Cold'])
-  await expect(receiver.locator('.wx-label')).toHaveText(['Rain', 'Wind'])
+  await expect(receiver.locator('.wx-label')).toHaveText(['Rain', 'Wind', 'Snow'])
   await expect(receiver.locator('.wx-condition[data-active=true] .wx-label')).toHaveText(['Rain', 'Wind'])
   await expect(quarterback.locator('.conditions')).toContainText('39% rain')
-  await expect(receiver.locator('.wx-snow')).toHaveCount(0)
+  await expect(receiver.locator('.wx-snow')).toHaveAttribute('data-active', 'false')
   await expect(push.locator('.wx-snow[data-active=true]')).toHaveCount(2)
   for (const card of [quarterback, receiver]) {
     expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy()
@@ -109,19 +140,30 @@ test('Home shows each affected player and only actionable lineup moves', async (
     for (const [index, box] of icons.entries()) {
       expect(box.left).toBeGreaterThanOrEqual(bounds.x)
       expect(box.right).toBeLessThanOrEqual(bounds.x + bounds.width + 1)
+      expect(Math.abs(box.top - icons[0].top)).toBeLessThan(2)
       for (const other of icons.slice(index + 1)) {
-        const separated = other.left >= box.right + 2 || box.left >= other.right + 2 || other.top >= box.bottom + 2 || box.top >= other.bottom + 2
-        expect(separated).toBeTruthy()
+        expect(other.left - box.right).toBeGreaterThanOrEqual(2)
       }
     }
   }
   const activeColors = await quarterback.locator('.wx-condition[data-active=true] .wx-symbol')
     .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).color))
   expect(new Set(activeColors).size).toBe(1)
-  await expect(push.locator('.wx-condition[data-active=false]')).toHaveCount(0)
+  const activeStyle = await receiver.locator('.wx-rain').evaluate(node => ({
+    color: getComputedStyle(node).color,
+    background: getComputedStyle(node).backgroundColor,
+    shadow: getComputedStyle(node).boxShadow,
+  }))
+  const inactiveStyle = await receiver.locator('.wx-snow').evaluate(node => ({
+    color: getComputedStyle(node).color,
+    background: getComputedStyle(node).backgroundColor,
+    shadow: getComputedStyle(node).boxShadow,
+  }))
+  expect(activeStyle).not.toEqual(inactiveStyle)
   for (const badge of await quarterback.locator('.wx-condition[data-active=true]').all()) {
     expect(await badge.evaluate(node => node.getAnimations({ subtree: true }).length)).toBeGreaterThan(0)
   }
+  expect(await receiver.locator('.wx-snow').evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect.poll(() => quarterback.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -142,8 +184,8 @@ test('Home shows each affected player and only actionable lineup moves', async (
   await expect(push.getByText(/Locked Receiver|Waivers Pending/)).toHaveCount(0)
   await expect(push.getByRole('link', { name: 'Open lineup in ESPN ↗' })).toHaveAttribute('href', /teamId=1/)
   await expect(page.getByText('GB at DET · Ford Field · Indoors')).toBeVisible()
-  await expect(push.getByText('JAX at HOU · Reliant Stadium · Roof status unconfirmed; outdoor impact withheld')).toBeVisible()
-  await expect(push.getByText(/Fairbairn|Jaguars D\/ST|99% rain/i)).toHaveCount(0)
+  await expect(push.getByText('JAX at HOU · Reliant Stadium · Retractable roof')).toBeVisible()
+  await expect(push.getByText(/Fairbairn|Jaguars D\/ST|unconfirmed|99% rain/i)).toHaveCount(0)
   await page.evaluate(() => window.scrollTo(0,0))
   await page.screenshot({path:testInfo.outputPath('weather.png')})
   await expect(push.locator('.conditions').first()).toContainText('39% rain')
@@ -175,11 +217,11 @@ test('Home shows each affected player and only actionable lineup moves', async (
   games[0].hours[0].temperature = 42
   games[0].hours[0].description = 'Rain'
   await page.getByRole('button',{name:'Go back'}).click()
-  await push.getByRole('button', { name: 'Weather', exact: true }).click()
   await expect(quarterback.locator('.wx-condition[data-active=true] .wx-label')).toHaveText(['Rain','Wind'])
   await expect(push.locator('.wx-snow[data-active=true]')).toHaveCount(0)
-  await expect(quarterback.locator('.wx-snow')).toHaveCount(0)
-  await expect(push.getByRole('button',{name:'Dynasties',exact:true})).toHaveCount(0)
+  await expect(quarterback.locator('.wx-snow')).toHaveAttribute('data-active', 'false')
+  await push.getByRole('button',{name:'Dynasties',exact:true}).click()
+  await expect(push.getByRole('button',{name:'All dynasties'})).toBeVisible()
   await push.getByRole('button',{name:'Start/Sit',exact:true}).click()
   await push.getByRole('button',{name:'Compare & ask Shiva'}).click()
   await expect(comparison.getByLabel('First player')).toHaveValue('a')

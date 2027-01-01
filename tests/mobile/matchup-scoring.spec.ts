@@ -70,9 +70,9 @@ test('updates actual points and possession while the matchup stays open', async 
     { state: 'pre', status: 'Monday', teams: [{ abbreviation: 'DAL', homeAway: 'away' }] },
   ] } }))
   await page.route('**/api/rankings*', route => route.fulfill({ json: { week: 13, players: [
-    { id: 'leader', name: 'Actual Leader', team: 'DET', pos: 'WR', scoredPoints: 32.5, projectedPoints: 3 },
-    { id: 'runner-up', name: 'Actual Runner Up', team: 'KC', pos: 'QB', scoredPoints: 16, projectedPoints: 30 },
-    { id: 'projection', name: 'Future Player', team: 'DAL', pos: 'RB', projectedPoints: 70 },
+    { id: 'leader', name: 'Actual Leader', pos: 'WR', scoredPoints: 32.5, projectedPoints: 3 },
+    { id: 'runner-up', name: 'Actual Runner Up', pos: 'QB', scoredPoints: 16, projectedPoints: 30 },
+    { id: 'projection', name: 'Future Player', pos: 'RB', projectedPoints: 70 },
   ] } }))
   for (const path of ['news', 'game-weather', 'defense-matchups']) {
     await page.route(`**/api/${path}*`, route => route.fulfill({ json: { games: [], players: [], articles: [] } }))
@@ -83,7 +83,7 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(performers.getByRole('listitem')).toHaveCount(2)
   await expect(performers.getByRole('listitem').first()).toContainText('Actual Leader')
   await expect(performers.getByRole('listitem').first()).toContainText('32.5')
-  await page.getByRole('article', { name: 'Sunday League matchup', exact: true }).getByRole('button', { name: 'Matchup', exact: true }).click()
+  await page.getByRole('article', { name: 'My Teams' }).getByRole('button', { name: 'Matchup' }).click()
   const rows = page.getByRole('region', { name: 'Starting lineups' })
   const score = page.getByRole('region', { name: 'Matchup score' })
   await expect(rows.getByRole('button', { name: /Live QB/ })).toHaveAttribute('data-drive', 'red-zone')
@@ -95,18 +95,13 @@ test('updates actual points and possession while the matchup stays open', async 
   await expect(rows.getByRole('button', { name: /Live QB/ })
     .locator('[aria-label="Estimated live fantasy projection"]')).toHaveText('20.25 PRJ')
   await expect(score).toContainText('19.96')
-  await expect(score).toContainText('Projection-based estimate')
+  await expect(score).toContainText('Win Prob')
   await expect(score.getByText('Live',{exact:true})).toHaveCount(0)
   await expect(score).toHaveCSS('background-image','none')
-  const headerBounds = (await page.locator('.shiva-matchup-screen .shiva-header-inner').boundingBox())!
-  expect(headerBounds.height).toBeGreaterThanOrEqual(44)
-  expect(headerBounds.height).toBeLessThanOrEqual(56)
-  const tabsBounds = (await page.getByRole('navigation', {name:'League views'}).boundingBox())!
+  await expect(page.locator('.shiva-matchup-screen .shiva-header-inner')).toHaveCSS('height','48px')
+  const headerBounds = (await page.locator('.shiva-matchup-screen .shiva-header').boundingBox())!
   const scoreBounds = (await score.boundingBox())!
-  expect(scoreBounds.y).toBeGreaterThanOrEqual(tabsBounds.y + tabsBounds.height)
-  expect(scoreBounds.y - tabsBounds.y - tabsBounds.height).toBeLessThanOrEqual(16)
-  const winColors=await score.locator('.matchup-win-track i').evaluateAll(parts=>parts.map(part=>getComputedStyle(part).backgroundColor))
-  expect(winColors).toEqual(['rgb(128, 183, 255)','rgb(89, 98, 115)'])
+  expect(scoreBounds.y - headerBounds.y - headerBounds.height).toBeLessThan(60)
   await expect(rows.locator('.matchup-position').first()).toHaveCSS('background-color','rgba(0, 0, 0, 0)')
   await expect(rows.locator('[data-drive="red-zone"]')).not.toHaveCSS('background-image','none')
   await expect(rows.locator('[data-difficulty=favorable]')).toContainText('(20)')
