@@ -1,3 +1,4 @@
+import { opponentSummary } from './matchup-facts'
 import type { FreeAgent, LeagueState, Player, SavedLeague } from './types'
 
 export function availablePool(league: LeagueState | null | undefined, players: Player[]): FreeAgent[] {
@@ -31,7 +32,8 @@ export function lineupContext(rows: SavedLeague[], players: Player[], playerWeek
         'Week: ' + (data?.league.scoringPeriod ?? 'unknown'),
         'Sync: ' + (row.syncError ? 'stale' : data?.syncedAt || 'unknown'),
         'Roster: ' + roster.map(r => [r.slot,r.player,r.proTeam,r.injuryStatus,r.projectedPoints ?? ''].filter(v => v != null).join(' ')).join(', '),
+        opponentSummary(row),
         'Available pool sample: ' + (options.map(p => [p.player,p.position,p.status,p.injuryStatus,p.projectedPoints].join(' ')).join(', ') || 'unavailable'),
-      ].join('\n').slice(0,budget)
+      ].filter(Boolean).join('\n').slice(0,budget)
     })].join('\n')
 }

@@ -77,6 +77,7 @@ export function normalizeSleeperLeague({ league, users, rosters, players, matchu
       id:String(league.league_id || ''), provider:'sleeper', season:Number(league.season || new Date().getFullYear()),
       name:String(league.name || 'Sleeper League'), scoringPeriod:Number(league.settings?.leg || 0) || null,
       matchupPeriod:Number(league.settings?.leg || 0) || null, rosterSlots,
+      playoffStart:Number(league.settings?.playoff_week_start || 0) || null,
       scoringSettings:Object.fromEntries(Object.entries(league.scoring_settings || {}).map(([key, value]) => [key, Number(value) || 0])),
     },
     teams, roster:rosterRows, freeAgents:[], matchups:normalizedMatchups,

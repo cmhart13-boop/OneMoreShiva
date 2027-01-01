@@ -7,6 +7,7 @@ import { orderHomeLeagues } from '../lib/home-league-order'
 import TeamOverview from './TeamOverview'
 import WeeklyRankings from './WeeklyRankings'
 import PlayoffPush from './PlayoffPush'
+import ShivaMoves from './ShivaMoves'
 import type { Player, SavedLeague } from '../lib/types'
 
 export default function HomeDashboard({ open, openLeague, leagues, activeId, players, playerWeek, playerError, leagueError, leaders, period, children }: {
@@ -30,6 +31,7 @@ export default function HomeDashboard({ open, openLeague, leagues, activeId, pla
 
   return <section className="shiva-dashboard" aria-label="League dashboard">
     <div className="shiva-dashboard-grid og-snapshot-page si-dashboard">
+      <ShivaMoves leagues={orderedLeagues} openLeague={openLeague} />
       <TeamOverview period={period} leagues={orderedLeagues} activeId={activeId} open={open} openLeague={openLeague} error={leagueError} />
       {leagues.length > 0 && <>
       <section className="home-weekly-section" aria-label="Advice for selected league">

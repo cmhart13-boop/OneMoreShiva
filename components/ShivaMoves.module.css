@@ -1,0 +1,11 @@
+/* Self-contained on purpose: nothing here reaches, or depends on, the shared stylesheets. */
+.card { width: 100%; box-sizing: border-box; padding: 16px; border-radius: 14px; background: #488cff; color: #0b0c0e; }
+.card h2 { margin: 0 0 4px; font-size: 22px; line-height: 1.2; font-weight: 800; letter-spacing: -.03em; color: #0b0c0e !important; }
+.move { padding: 12px 0; border-top: 1px solid rgb(11 12 14 / 25%); }
+.move:first-of-type { border-top: 0; }
+.move:last-child { padding-bottom: 0; }
+.league { margin: 0; font-size: 14px; line-height: 1.35; font-weight: 600; color: inherit; }
+.title { margin: 2px 0 4px; font-size: 18px; line-height: 1.25; font-weight: 750; letter-spacing: -.015em; color: #0b0c0e !important; }
+.why { margin: 0; font-size: 15px; line-height: 1.45; color: inherit; }
+.open { min-height: 44px; margin-top: 10px; padding: 0 16px; border: 0; border-radius: 10px; background: #0b0c0e; color: #fff; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+.open:focus-visible { outline: 3px solid #0b0c0e; outline-offset: 2px; }

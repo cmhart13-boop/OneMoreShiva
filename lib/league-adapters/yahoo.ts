@@ -82,6 +82,7 @@ export function normalizeYahooLeague(metadata: any, rosters: any, scoreboard: an
       homeTeamId: String(sides[0].team_key), awayTeamId: String(sides[1].team_key),
       homeScore: number(yahooObject(sides[0].team_points).total), awayScore: number(yahooObject(sides[1].team_points).total),
       homeProjected: number(yahooObject(sides[0].team_projected_points).total), awayProjected: number(yahooObject(sides[1].team_projected_points).total),
+      tier: String(matchup.is_playoffs) === '1' ? String(matchup.is_consolation) === '1' ? 'CONSOLATION' : 'WINNERS_BRACKET' : undefined,
     })
   }
   const scoringSettings: Record<string, number> = {}
@@ -97,7 +98,7 @@ export function normalizeYahooLeague(metadata: any, rosters: any, scoreboard: an
     league: {
       id: String(league.league_key || ''), provider: 'yahoo', name: String(league.name || 'Yahoo League'),
       season: number(league.season) || new Date().getFullYear(), scoringPeriod: week, matchupPeriod: week,
-      rosterSlots, scoringSettings,
+      rosterSlots, scoringSettings, playoffStart: number(settings.playoff_start_week) || null,
     }, teams: [...teams.values()], roster, matchups, freeAgents: [], playerPoolAvailable: false,
   }
 }

@@ -81,6 +81,7 @@ export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeas
       homeScore:numberOrNull(live?.home?.totalPointsLive ?? live?.home?.totalPoints ?? matchup.home?.totalPointsLive ?? matchup.home?.totalPoints), awayScore:numberOrNull(live?.away?.totalPointsLive ?? live?.away?.totalPoints ?? matchup.away?.totalPointsLive ?? matchup.away?.totalPoints),
       homeProjected:numberOrNull(live?.home?.totalProjectedPointsLive ?? matchup.home?.totalProjectedPointsLive ?? matchup.home?.totalProjectedPoints),
       awayProjected:numberOrNull(live?.away?.totalProjectedPointsLive ?? matchup.away?.totalProjectedPointsLive ?? matchup.away?.totalProjectedPoints),
+      tier:typeof matchup.playoffTierType === 'string' ? matchup.playoffTierType : undefined,
     }]
   })
   return {
@@ -88,6 +89,7 @@ export function normalizeEspnLeague(raw: any, requestedId: string, requestedSeas
       id:String(raw.id || requestedId), provider:'espn', season:Number(raw.seasonId || requestedSeason),
       name:String(raw.settings?.name || 'ESPN League'), scoringPeriod,
       matchupPeriod, matchupPeriods: raw.settings?.scheduleSettings?.matchupPeriods, rosterSlots,
+      playoffStart: Number(raw.settings?.scheduleSettings?.matchupPeriodCount) > 0 ? Number(raw.settings.scheduleSettings.matchupPeriodCount) + 1 : null,
       scoringSettings:raw.settings?.scoringSettings?.scoringItems?.reduce((acc: Record<string, number>, item: any) => {
         if (item?.statId !== undefined && Number.isFinite(Number(item.points))) acc[String(item.statId)] = Number(item.points)
         return acc

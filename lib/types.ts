@@ -51,6 +51,8 @@ export type LeagueMatchup = {
   awayScore: number | null
   homeProjected: number | null
   awayProjected: number | null
+  /** Playoff bracket when the provider states it, such as ESPN's WINNERS_BRACKET. */
+  tier?: string
 }
 export type LeagueRosterRow = {
   teamId: string | number
@@ -94,6 +96,8 @@ export type LeagueState = {
     scoringPeriod: number | null
     matchupPeriod: number | null
     matchupPeriods?: Record<string, number[]>
+    /** First matchup period of the fantasy playoffs. */
+    playoffStart?: number | null
     rosterSlots: string[]
     scoringSettings: Record<string, number>
   }
