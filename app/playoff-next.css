@@ -3,33 +3,41 @@
   --wx-accent:#85deeb; --wx-muted:#63848e; --wx-on:#13313a; --wx-edge:#387c8a;
 }
 .shiva-app .push-card.push-preview.si-playoffs {
-  display:block; width:100%; min-width:0; margin:0; padding:0 14px !important;
-  background:var(--si-panel) !important; border:0 !important; border-radius:14px; box-shadow:none;
+  display:block; width:100%; min-width:0; margin:0; padding:0 16px;
+  background:var(--si-panel) !important; border:1px solid var(--si-line) !important; border-radius:16px; box-shadow:none;
 }
 .shiva-app .si-playoffs.push-card.push-preview > header {
-  display:flex; flex-direction:column; justify-content:center; align-items:center;
-  flex-wrap:nowrap; gap:5px; padding:18px 0 10px; text-align:center;
+  display:flex; flex-direction:row; justify-content:center; align-items:center;
+  flex-wrap:wrap; gap:6px 9px; padding:16px 0 8px; text-align:center;
 }
 .shiva-app .si-playoffs.push-preview h2.push-wordmark {
-  display:flex; justify-content:center; align-items:center; width:100%; max-width:100%;
-  font-size:clamp(24px,6.7vw,30px); font-weight:850; line-height:1.1;
-  letter-spacing:-.04em; gap:9px; margin:0;
+  display:flex; justify-content:center; align-items:center; width:auto; max-width:100%;
+  font-size:20px; font-weight:750; font-style:normal; line-height:1.2; text-transform:none;
+  letter-spacing:-.025em; gap:7px; margin:0;
 }
 .shiva-app .si-playoffs.push-preview h2.push-wordmark :is(svg,span) {
   color:var(--si-gold) !important; -webkit-text-fill-color:var(--si-gold) !important;
 }
 .shiva-app .si-playoffs.push-preview h2.push-wordmark svg { display:block; width:1.05em; height:1.05em; flex:none; }
 .shiva-app .si-playoffs.push-card.push-preview > header > small {
-  position:static; color:var(--si-muted); font-size:.75rem; line-height:1.3; font-weight:550; letter-spacing:.025em;
+  position:static; color:var(--si-muted); font-size:12px; line-height:1.3; font-weight:550; letter-spacing:0;
+  padding:3px 6px; border:1px solid var(--si-line); border-radius:5px;
+}
+.shiva-app .si-playoffs .si-insight-context {
+  flex:0 0 100%; min-width:0; margin:0; color:var(--si-muted); font-size:12px; line-height:1.45;
+  font-weight:450; overflow-wrap:anywhere;
+}
+.shiva-app .push-card .si-insight-updated {
+  margin:8px 0 2px; color:var(--si-muted); font-size:12px; line-height:1.4;
 }
 .shiva-app .si-playoffs.push-preview .push-tabs {
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:100%; gap:0;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%; gap:0;
   border-bottom:1px solid var(--si-line); margin:0;
 }
 .shiva-app .si-playoffs.push-preview .push-tabs button {
   display:block; min-width:0; min-height:44px; padding:10px 2px; color:var(--si-muted);
   background:transparent; border:0; border-radius:0; box-shadow:none; white-space:nowrap;
-  line-height:1.2; letter-spacing:-.02em; font-weight:650; font-size:clamp(.75rem,3.3vw,.875rem);
+  line-height:1.2; letter-spacing:-.01em; font-weight:650; font-size:13px;
 }
 .shiva-app .si-playoffs.push-preview .push-tabs button::after,
 .shiva-app .si-playoffs.push-preview .push-tabs button::before { content:none !important; }
@@ -39,38 +47,46 @@
 .shiva-app .push-card .si-impact-panel { min-width:0; width:100%; margin:0; padding:0; border:0; }
 .shiva-app .push-card button.si-forecast-row,
 .shiva-app .push-card .si-injury-row {
-  display:grid !important; grid-template-columns:38px minmax(0,1fr) auto;
+  display:grid !important; grid-template-columns:42px minmax(0,1fr) auto;
   align-items:center; gap:10px; padding:12px 0; width:100%; min-width:0; margin:0;
   text-align:left; color:var(--si-fg); background:none; border:0;
   border-bottom:1px solid var(--si-line); border-radius:0; box-shadow:none;
 }
 .shiva-app .push-card button.si-forecast-row:active { background:var(--si-soft); }
 .shiva-app .push-card :is(.si-forecast-row,.si-injury-row,.si-swap) .iq-athlete {
-  grid-area:auto; width:38px; height:38px; margin:0;
+  grid-area:auto; width:42px; height:42px; margin:0;
 }
 .shiva-app .push-card :is(.si-forecast-name,.si-injury-name),
 .shiva-app .si-playoffs .si-swap > span:not(.iq-athlete) { min-width:0; overflow-wrap:anywhere; white-space:normal; }
 .shiva-app .push-card :is(.si-forecast-name,.si-injury-name,.si-swap,.si-runs) b {
-  display:block; font-size:.9375rem; color:var(--si-fg); font-weight:700; letter-spacing:-.025em; line-height:1.25;
+  display:block; font-size:16px; color:var(--si-fg); font-weight:650; letter-spacing:-.02em; line-height:1.3;
 }
 .shiva-app .push-card :is(.si-forecast-name,.si-injury-name,.si-swap,.si-runs) small {
   display:block; font-size:.75rem; line-height:1.35; font-weight:480; color:var(--si-muted); margin:3px 0 0;
 }
-.shiva-app .push-card .si-forecast-name small.conditions {
-  display:flex; flex-wrap:wrap; column-gap:.85em; color:var(--wx-accent);
-  font-size:.6875rem; line-height:1.4; margin-top:3px; overflow:hidden;
+.shiva-app .push-card .si-forecast-context {
+  display:block; grid-column:2 / -1; min-width:0; margin-top:-3px; overflow-wrap:anywhere;
 }
+.shiva-app .push-card .si-forecast-context small {
+  display:block; margin:3px 0 0; font-size:12px; font-weight:450; line-height:1.45; color:var(--si-muted);
+}
+.shiva-app .push-card .si-forecast-context .si-game-context { color:var(--si-fg); font-weight:500; }
+.shiva-app .push-card .si-forecast-context small.conditions {
+  display:flex; flex-wrap:wrap; column-gap:.85em; color:var(--wx-accent);
+  font-size:12px; line-height:1.4; margin-top:4px; overflow:hidden;
+}
+.shiva-app .push-card .si-forecast-context small.si-weather-outlook { margin-top:5px; }
 .shiva-app .push-card .conditions > span { position:relative; max-width:100%; }
 .shiva-app .push-card .conditions > span + span::before {
   position:absolute; right:100%; text-align:center; width:.85em; content:"·";
 }
 .shiva-app .push-card .wx-symbols {
-  display:flex; flex-flow:row nowrap; align-items:center; justify-content:flex-end;
-  gap:5px; width:auto; max-width:none; padding:0; margin:0;
+  display:flex; flex-flow:row wrap; align-items:center; justify-content:flex-end;
+  gap:4px; width:auto; max-width:72px; padding:0; margin:0;
 }
 .shiva-app .push-card .si-forecast-row .wx-symbols { grid-column:3; grid-row:1; justify-self:end; }
 .shiva-app .push-card .wx-condition {
-  box-sizing:border-box; display:flex; flex:0 0 32px; width:32px;
+  box-sizing:border-box; display:flex; flex:0 0 34px; width:34px;
   flex-direction:column; align-items:center; justify-content:center; gap:4px;
   color:var(--wx-muted); padding:6px 2px 5px; border:1px solid transparent;
   border-radius:8px; background:transparent; box-shadow:none;
@@ -84,12 +100,15 @@
   background:none; box-shadow:none; border:0; border-radius:0; overflow:visible;
 }
 .shiva-app .push-card .wx-condition .wx-label {
-  color:inherit; font-size:.5625rem; font-weight:650; line-height:1; letter-spacing:0;
+  color:inherit; font-size:10px; font-weight:650; line-height:1; letter-spacing:0;
 }
 .shiva-app .push-card .si-injury-status {
-  grid-column:3; grid-row:1; justify-self:end; max-width:110px; padding:5px 7px;
+  grid-column:3; grid-row:1; justify-self:end; width:max-content; max-width:none; padding:5px 6px;
   border:1px solid currentColor; border-radius:6px; color:var(--si-muted);
-  font-size:.6875rem; font-weight:700; line-height:1.25; white-space:normal; overflow-wrap:anywhere;
+  font-size:12px; font-weight:650; line-height:1.25; white-space:nowrap; overflow-wrap:normal; word-break:normal;
+}
+.shiva-app .push-card .si-injury-other {
+  max-width:110px; white-space:normal; overflow-wrap:anywhere;
 }
 .shiva-app .push-card .si-injury-out { color:#ff929b; background:#ff647012; }
 .shiva-app .push-card .si-injury-doubtful { color:#ffb87b; background:#fa9b4912; }
@@ -121,7 +140,7 @@
 .shiva-app .si-playoffs .compare-move :is(select,label) { min-width:0; max-width:100%; }
 .shiva-app .si-weather .push-forecast { scroll-margin:72px 0 98px; border-top:1px solid var(--si-line); }
 .shiva-app .si-weather .push-forecast summary { padding:8px 0; font-size:.9375rem; }
-.shiva-app .si-weather .push-forecast .wx-symbols { justify-content:flex-start; margin:8px 0 2px; }
+.shiva-app .si-weather .push-forecast .wx-symbols { justify-content:flex-start; max-width:none; margin:8px 0 2px; }
 .shiva-app .si-weather .push-moves li { border-color:var(--si-line); }
 .shiva-app .si-weather .push-moves li > b { color:var(--si-fg); font-size:1rem; }
 .shiva-app .si-weather .push-moves li > small { margin-top:4px; color:var(--si-muted); line-height:1.45; }
@@ -136,12 +155,13 @@ html[data-theme=light] .shiva-app .push-card .si-injury-out { color:#ad2335; }
 html[data-theme=light] .shiva-app .push-card .si-injury-doubtful { color:#9b430b; }
 html[data-theme=light] .shiva-app .push-card .si-injury-questionable { color:#795900; }
 @media(max-width:355px) {
-  .shiva-app .push-card.push-preview.si-playoffs { padding:0 10px !important; }
+  .shiva-app .push-card.push-preview.si-playoffs { padding:0 12px; }
   .shiva-app .push-card button.si-forecast-row,
   .shiva-app .push-card .si-injury-row { gap:7px; grid-template-columns:32px minmax(0,1fr) auto; }
   .shiva-app .push-card :is(.si-forecast-row,.si-injury-row) .iq-athlete { width:32px; height:32px; }
-  .shiva-app .push-card .wx-symbols { gap:3px; }
-  .shiva-app .push-card .wx-condition { flex-basis:28px; width:28px; padding-inline:1px; }
+  .shiva-app .push-card .wx-symbols { gap:3px; max-width:67px; }
+  .shiva-app .push-card .wx-condition { flex-basis:32px; width:32px; padding-inline:1px; }
   .shiva-app .push-card .wx-condition .wx-symbol { width:21px; height:21px; }
-  .shiva-app .push-card .si-injury-status { max-width:96px; padding-inline:5px; font-size:.625rem; }
+  .shiva-app .push-card .si-injury-status { padding-inline:5px; font-size:11px; }
+  .shiva-app .push-card .si-injury-other { max-width:86px; }
 }

@@ -13,9 +13,9 @@ export function clubStyle(team:string):CSSProperties{
 export default function FootballPortrait({id,name,team='',pos='',provider='espn',className=''}:{id?:string;name:string;team?:string;pos?:string;provider?:'espn'|'sleeper'|'yahoo';className?:string}){
  const [bad,B]=useState(''),[badLogo,L]=useState('')
  const src=provider!=='yahoo'&&id&&/^\d+$/.test(id)&&!/DST|D\/ST|DEF/i.test(pos)?(provider==='espn'?'https://a.espncdn.com/i/headshots/nfl/players/full/':'https://sleepercdn.com/content/nfl/players/thumb/')+id+(provider==='espn'?'.png':'.jpg'):''
- const logo=teamLogoUrl(team),photo=!!src&&src!==bad
- return <span className={`iq-athlete${className ? ' '+className : ''}`} style={clubStyle(team)} aria-hidden="true">
- {photo&&logo&&logo!==badLogo&&<TeamLogo className="iq-athlete-club" team={team} placement="portrait" onError={()=>L(logo)}/>}
+ const logo=teamLogoUrl(team),photo=!!src&&src!==bad,showLogo=!!logo&&logo!==badLogo
+ return <span className={`iq-athlete${photo&&!showLogo ? ' iq-athlete-photo-only' : ''}${className ? ' '+className : ''}`} style={clubStyle(team)} aria-hidden="true">
+ {photo&&showLogo&&<TeamLogo className="iq-athlete-club" team={team} placement="portrait" onError={()=>L(logo)}/>}
  {photo?<img className="iq-cutout" src={src} alt="" loading="lazy" onError={()=>B(src)}/>:logo&&logo!==badLogo?<TeamLogo className="iq-backup-logo" team={team} onError={()=>L(logo)}/>:<img className="iq-backup-helmet" alt="" src="/helmet-gold-3d.webp"/>}
  </span>
 }

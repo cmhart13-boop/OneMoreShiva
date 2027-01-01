@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import FootballPortrait from './FootballPortrait'
 import { espnTeam } from '../lib/espnPlayers'
+import { selectedLeagueTeamId } from '../lib/league-client'
 import { PlayerDetailOverlay } from './PlayerMedia'
 import type { LeagueState, Player } from '../lib/types'
 
@@ -43,7 +44,13 @@ export default function TradeNavigator({ league, teamId, players, playerError, o
   const [detail, setDetail] = useState<TradePlayer | null>(null)
 
   const teams = league?.teams || []
-  const mine = teams.find(team => String(team.id) === String(teamId))
+  const selectedTeamId = selectedLeagueTeamId(league, teamId)
+  const mine = selectedTeamId == null ? undefined : teams.find(team => String(team.id) === String(selectedTeamId))
+  if (league && !mine) return <section className="shiva-surface">
+    <h2>Choose your team</h2>
+    <p className="shiva-note">Choose your team in Leagues to analyze trades with your roster and find trade partners.</p>
+    <button type="button" className="shiva-primary" onClick={() => open('League')}>Choose your team</button>
+  </section>
   const others = teams.filter(team => String(team.id) !== String(teamId))
   const partner = others.find(team => String(team.id) === partnerId) ?? others[0]
   const week = league?.league.scoringPeriod

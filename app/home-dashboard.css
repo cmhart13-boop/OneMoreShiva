@@ -1,0 +1,141 @@
+/* Home uses one type scale and spacing rhythm. Utilities stay secondary to teams. */
+@layer frame {
+  .shiva-app.shiva-home-screen .shiva-header { position:relative!important; padding-inline:8px!important; }
+  .shiva-app .shiva-header-inner { grid-template-columns:72px minmax(0,1fr) 72px!important; }
+  .shiva-app .shiva-header-inner :is(.shiva-header-settings,.shiva-header-feedback) { width:72px!important; color:var(--si-muted)!important; gap:3px!important; }
+  .shiva-app .shiva-header-inner :is(.shiva-header-settings,.shiva-header-feedback) svg { width:20px!important; height:20px!important; }
+  .shiva-app .shiva-header-inner .shiva-lockup { height:38px!important; gap:7px!important; }
+  .shiva-app .shiva-header-inner .shiva-lockup-trophy { width:22px!important; height:35px!important; }
+  .shiva-app .shiva-header-inner .iq-header-type { font-size:25px!important; }
+  .shiva-app .shiva-header > .shiva-home-purpose {
+    display:block!important; width:100%!important; max-width:540px!important; margin:0 auto!important;
+    padding:1px 12px 14px!important; color:var(--si-muted)!important; font-size:13px!important;
+    font-weight:450!important; line-height:1.45!important; letter-spacing:0!important;
+    white-space:normal!important; text-wrap:pretty!important; border:0!important;
+  }
+  .shiva-app .shiva-nav button:not(.active) { color:var(--si-muted)!important; }
+  .shiva-app .shiva-nav button.active { color:var(--si-blue)!important; background:color-mix(in srgb,var(--si-blue) 7%,transparent)!important; }
+  .shiva-app .shiva-nav button.active::before { display:block!important; content:""!important; height:3px!important; inset:0 28% auto!important; }
+  .shiva-app .shiva-nav button:focus-visible { outline:2px solid var(--si-blue)!important; outline-offset:-4px!important; }
+  .shiva-app .shiva-nav button span { font-size:12px!important; }
+  .shiva-app.shiva-home-screen .shiva-content { padding-top:8px!important; padding-bottom:26px!important; }
+  .shiva-app .shiva-home .shiva-dashboard-grid.si-dashboard { display:flex!important; flex-direction:column!important; gap:24px!important; }
+  .shiva-app .shiva-home { gap:24px!important; }
+
+  .shiva-app :is(.home-overview,.home-team-list,.home-connect,.home-weekly-section,.home-history-section) { min-width:0!important; width:100%!important; margin:0!important; box-sizing:border-box!important; }
+  .shiva-app .home-overview { display:grid!important; gap:12px!important; }
+  .shiva-app .home-overview-heading { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; padding:0 2px!important; margin:0!important; }
+  .shiva-app .home-overview-heading h2,.shiva-app .home-history-section h2 { font-size:20px!important; line-height:1.25!important; letter-spacing:-.025em!important; font-weight:730!important; color:var(--si-fg)!important; margin:0!important; }
+  .shiva-app .home-overview-heading p { color:var(--si-muted)!important; font-size:12px!important; line-height:1.4!important; margin:4px 0 0!important; }
+  .shiva-app .home-overview-heading>button { padding:0 4px!important; min-height:44px!important; background:none!important; border:0!important; color:var(--si-blue)!important; font-size:13px!important; font-weight:600!important; flex:none!important; box-shadow:none!important; }
+  .shiva-app .home-sync-note { margin:0!important; font-size:13px!important; color:var(--si-muted)!important; line-height:1.45!important; }
+  .shiva-app .home-team-list { display:grid!important; grid-template-columns:minmax(0,1fr)!important; gap:10px!important; }
+  .shiva-app .home-team-card { border:1px solid var(--si-line)!important; border-radius:16px!important; background:var(--si-panel)!important; padding:13px 14px 0!important; box-shadow:none!important; min-width:0!important; overflow:hidden!important; margin:0!important; }
+  .shiva-app .home-team-card-heading { display:flex!important; align-items:flex-start!important; justify-content:space-between!important; gap:10px!important; margin:0!important; padding:0!important; }
+  .shiva-app .home-team-card-heading h3 { font-size:14px!important; font-weight:680!important; line-height:1.35!important; margin:0!important; color:var(--si-blue)!important; letter-spacing:0!important; overflow-wrap:anywhere!important; }
+  .shiva-app .home-game-state { color:var(--si-muted)!important; background:var(--si-soft)!important; border-radius:5px!important; padding:3px 6px!important; font-size:10px!important; font-weight:650!important; line-height:1.25!important; flex:none!important; white-space:nowrap!important; }
+  .shiva-app .home-game-state[data-state=live] { color:var(--si-blue)!important; }
+  .shiva-app .home-game-state[data-state=live]::before { content:""; display:inline-block; width:5px; height:5px; border-radius:50%; background:currentColor; margin:0 4px 1px 0; }
+  .shiva-app .home-match-period { font-size:11px!important; color:var(--si-muted)!important; line-height:1.4!important; margin:4px 0 9px!important; }
+  .shiva-app .home-score-pair { display:grid!important; gap:8px!important; padding-bottom:11px!important; }
+  .shiva-app .home-team-score { display:grid!important; grid-template-columns:30px minmax(0,1fr) auto!important; gap:9px!important; align-items:center!important; min-width:0!important; }
+  .shiva-app .home-team-badge { display:grid!important; place-items:center!important; width:30px!important; height:30px!important; border-radius:50%!important; overflow:hidden!important; background:var(--si-soft)!important; color:var(--si-blue)!important; font-size:11px!important; font-weight:700!important; line-height:1!important; }
+  .shiva-app .home-team-badge img { width:100%!important; height:100%!important; object-fit:contain!important; }
+  .shiva-app .home-team-identity { min-width:0!important; display:grid!important; gap:2px!important; }
+  .shiva-app .home-team-identity b { font-size:15px!important; line-height:1.25!important; font-weight:650!important; color:var(--si-fg)!important; overflow-wrap:anywhere!important; }
+  .shiva-app .home-team-identity small { font-size:11px!important; line-height:1.25!important; color:var(--si-muted)!important; }
+  .shiva-app .home-team-score>strong { font-size:27px!important; font-weight:760!important; line-height:1.05!important; color:var(--si-fg)!important; letter-spacing:-.04em!important; white-space:nowrap!important; text-align:right!important; font-variant-numeric:tabular-nums!important; }
+  .shiva-app .home-team-score[data-own=false]>strong { color:var(--si-muted)!important; font-size:24px!important; font-weight:650!important; }
+  .shiva-app .home-team-score[data-own=false] .home-team-identity b { color:var(--si-muted)!important; font-weight:550!important; }
+  .shiva-app .home-team-actions { display:grid!important; grid-template-columns:1fr 1fr 1fr!important; gap:0!important; border-top:1px solid var(--si-line)!important; margin:0!important; }
+  .shiva-app .home-team-actions>button,.shiva-app .home-score-details>summary { display:flex!important; align-items:center!important; justify-content:center!important; gap:6px!important; min-height:44px!important; padding:0 4px!important; background:none!important; border:0!important; box-shadow:none!important; color:var(--si-blue)!important; border-radius:6px!important; font-size:12px!important; font-weight:620!important; line-height:1.25!important; cursor:pointer!important; list-style:none!important; margin:0!important; }
+  .shiva-app .home-score-details>summary { color:var(--si-muted)!important; }
+  .shiva-app .home-score-details>summary::-webkit-details-marker { display:none; }
+  .shiva-app .home-score-details { min-width:0!important; }
+  .shiva-app .home-score-details[open] { grid-column:1/-1!important; }
+  .shiva-app .home-score-details[open]>summary { justify-content:flex-end!important; }
+  .shiva-app .home-score-details[open]>summary>span { transform:rotate(180deg); }
+  .shiva-app .home-score-details>div { border-top:1px solid var(--si-line)!important; padding:12px 0!important; display:grid!important; gap:12px!important; }
+  .shiva-app .home-score-details p { display:grid!important; gap:3px!important; margin:0!important; font-size:12px!important; line-height:1.4!important; color:var(--si-muted)!important; }
+  .shiva-app .home-score-details p b { color:var(--si-fg)!important; font-weight:600!important; font-size:13px!important; }
+  .shiva-app .home-score-details small { display:block!important; font-size:11px!important; line-height:1.4!important; color:var(--si-muted)!important; margin-top:7px!important; }
+  .shiva-app .matchup-win>div:first-child>strong:first-child { color:var(--si-blue)!important; }
+  .shiva-app .matchup-win>div:first-child>strong:last-child { color:var(--si-muted)!important; }
+  .shiva-app .matchup-win-track>i:first-child { background:var(--si-blue)!important; }
+  .shiva-app .matchup-win-track>i:last-child { background:#596273!important; }
+  .shiva-app .home-win-track { height:5px!important; margin-top:8px!important; background:#596273!important; border-radius:4px!important; overflow:hidden!important; }
+  .shiva-app .home-win-track i { display:block!important; height:100%!important; background:var(--si-blue)!important; }
+  .shiva-app .home-card-message { color:var(--si-muted)!important; font-size:13px!important; line-height:1.45!important; padding:8px 0 14px!important; margin:0!important; }
+
+  .shiva-app .home-attention { background:color-mix(in srgb,var(--si-gold) 5%,var(--si-panel))!important; border:1px solid color-mix(in srgb,var(--si-gold) 24%,var(--si-line))!important; border-radius:16px!important; padding:12px 13px 4px!important; margin:0!important; }
+  .shiva-app .home-attention>header { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:8px!important; margin-bottom:5px!important; }
+  .shiva-app .home-attention h3 { font-size:14px!important; line-height:1.3!important; font-weight:700!important; color:var(--si-fg)!important; margin:0!important; }
+  .shiva-app .home-attention>header>span { font-size:11px!important; color:var(--si-muted)!important; }
+  .shiva-app .home-attention ul { list-style:none!important; margin:0!important; padding:0!important; }
+  .shiva-app .home-attention li+li { border-top:1px solid var(--si-line)!important; }
+  .shiva-app .home-attention li button { display:grid!important; grid-template-columns:30px minmax(0,1fr) auto!important; align-items:center!important; gap:9px!important; width:100%!important; min-height:56px!important; padding:9px 0!important; border:0!important; background:none!important; text-align:left!important; box-shadow:none!important; }
+  .shiva-app .home-injury-flag { display:grid!important; place-items:center!important; min-width:28px!important; height:27px!important; padding:0 3px!important; border-radius:6px!important; background:var(--si-soft)!important; color:var(--si-gold)!important; font-size:11px!important; font-weight:800!important; }
+  .shiva-app .home-injury-flag[data-severity=urgent] { color:#ff939c!important; background:#ff667515!important; }
+  html[data-theme=light] .shiva-app .home-injury-flag[data-severity=urgent] { color:#a41732!important; }
+  .shiva-app .home-attention-copy { display:grid!important; gap:3px!important; min-width:0!important; }
+  .shiva-app .home-attention-copy b { font-size:14px!important; line-height:1.3!important; color:var(--si-fg)!important; overflow-wrap:anywhere!important; font-weight:650!important; }
+  .shiva-app .home-attention-copy small { font-size:11px!important; line-height:1.35!important; color:var(--si-muted)!important; overflow-wrap:anywhere!important; }
+  .shiva-app .home-attention-action { color:var(--si-blue)!important; font-size:11px!important; font-weight:650!important; }
+  .shiva-app .home-attention-more { display:block!important; min-height:44px!important; width:100%!important; text-align:center!important; font-size:12px!important; color:var(--si-blue)!important; background:none!important; border:0!important; padding:6px!important; box-shadow:none!important; }
+
+  .shiva-app .home-insight-scope { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; margin:0 0 10px!important; padding:0 2px!important; }
+  .shiva-app .home-insight-scope>span { font-size:13px!important; line-height:1.3!important; color:var(--si-muted)!important; flex:none!important; }
+  .shiva-app .home-insight-scope select { font-family:inherit!important; font-size:13px!important; font-weight:600!important; line-height:1.3!important; color:var(--si-fg)!important; background:var(--si-soft)!important; border:1px solid var(--si-line)!important; border-radius:10px!important; min-height:44px!important; max-width:70%!important; min-width:0!important; width:auto!important; padding:8px 28px 8px 10px!important; }
+  .shiva-app .shiva-home :is(.shiva-top-performers,.shiva-home-insights) { width:100%!important; max-width:none!important; min-width:0!important; box-sizing:border-box!important; }
+  .shiva-app .shiva-home .shiva-top-performers { border:1px solid var(--si-line)!important; border-radius:16px!important; padding:14px!important; }
+  .shiva-app .shiva-home .shiva-leader-tabs button { min-height:44px!important; }
+  .shiva-app .shiva-home .shiva-home-insights>summary { display:flex!important; align-items:center!important; justify-content:space-between!important; gap:12px!important; min-height:52px!important; padding:12px 14px!important; border:1px solid var(--si-line)!important; border-radius:14px!important; font-size:15px!important; line-height:1.3!important; font-weight:650!important; list-style:none!important; }
+  .shiva-app .shiva-home .shiva-home-insights>summary::-webkit-details-marker { display:none; }
+  .shiva-app .shiva-home .shiva-home-insights>summary::after { content:"⌄"; color:var(--si-muted); font-size:20px; }
+  .shiva-app .shiva-home .shiva-home-insights[open]>summary::after { transform:rotate(180deg); }
+  .shiva-app .shiva-home .shiva-insights-grid { grid-template-columns:minmax(0,1fr)!important; }
+  .shiva-app .shiva-home :is(.si-tools h2,.si-ask h2) { font-size:20px!important; font-weight:730!important; letter-spacing:-.025em!important; }
+  .shiva-app .shiva-home .si-grid>button:last-child:nth-child(odd) { grid-column:1/-1!important; }
+  .shiva-app .shiva-home .si-ask { border:1px solid var(--si-line)!important; border-radius:16px!important; }
+  .shiva-app .shiva-home .si-ask button { min-height:44px!important; }
+  .shiva-app .shiva-home .si-ask .og-home-composer button { width:44px!important; height:44px!important; flex:none!important; }
+  .shiva-app .home-ask-context { margin:0 0 10px!important; color:var(--si-muted)!important; font-size:12px!important; line-height:1.45!important; overflow-wrap:anywhere!important; }
+  .shiva-app .home-history-section { display:grid!important; gap:12px!important; }
+  .shiva-app .home-history-section>p { margin:-6px 0 0!important; font-size:12px!important; line-height:1.4!important; color:var(--si-muted)!important; }
+  .shiva-app .home-history-links { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px!important; }
+  .shiva-app .home-history-links button { background:var(--si-panel)!important; border:1px solid var(--si-line)!important; border-radius:14px!important; padding:13px!important; min-height:92px!important; display:grid!important; gap:5px!important; text-align:left!important; color:var(--si-fg)!important; box-shadow:none!important; }
+  .shiva-app .home-history-links button>b { font-size:15px!important; line-height:1.3!important; color:var(--si-fg)!important; font-weight:650!important; }
+  .shiva-app .home-history-links button>span { font-size:12px!important; line-height:1.4!important; color:var(--si-muted)!important; }
+  .shiva-app .home-history-links button>small { color:var(--si-blue)!important; font-size:12px!important; line-height:1.3!important; }
+  .shiva-app .home-connect { background:var(--si-panel)!important; border:1px solid var(--si-line)!important; border-radius:18px!important; padding:24px 20px!important; display:grid!important; gap:14px!important; }
+  .shiva-app .home-eyebrow { color:var(--si-blue)!important; font-size:11px!important; letter-spacing:.12em!important; font-weight:650!important; }
+  .shiva-app .home-connect h2 { font-size:26px!important; letter-spacing:-.035em!important; font-weight:750!important; line-height:1.15!important; margin:0!important; color:var(--si-fg)!important; }
+  .shiva-app .home-connect p { margin:0!important; color:var(--si-muted)!important; font-size:14px!important; line-height:1.55!important; }
+  .shiva-app .home-connect>button { background:var(--si-blue)!important; color:#10213b!important; font-size:15px!important; font-weight:700!important; padding:13px 16px!important; min-height:48px!important; border:0!important; border-radius:10px!important; margin-top:4px!important; }
+  .shiva-app .home-connect>small { font-size:12px!important; color:var(--si-muted)!important; text-align:center!important; }
+  .shiva-account-flow .account-connect-purpose { color:var(--si-muted)!important; font-size:14px!important; line-height:1.5!important; max-width:38ch!important; margin:10px auto 0!important; }
+  .shiva-app :is(.home-overview,.home-weekly-section,.home-history-section,.home-connect) :is(button,summary,select):focus-visible { outline:2px solid var(--si-blue)!important; outline-offset:3px!important; }
+  .shiva-app :is(.home-team-actions>button,.home-score-details>summary,.home-attention li button,.home-history-links button):hover { background:var(--si-soft)!important; }
+  @media(max-width:350px) {
+    .shiva-app .shiva-header-inner { grid-template-columns:68px minmax(0,1fr) 68px!important; }
+    .shiva-app .shiva-header-inner :is(.shiva-header-settings,.shiva-header-feedback) { width:68px!important; }
+    .shiva-app .shiva-header-inner .shiva-lockup { gap:5px!important; }
+    .shiva-app .shiva-header-inner .iq-header-type { font-size:23px!important; }
+    .shiva-app .home-team-card { padding-inline:11px!important; }
+    .shiva-app .home-team-score { grid-template-columns:26px minmax(0,1fr) auto!important; gap:7px!important; }
+    .shiva-app .home-team-badge { width:26px!important; height:26px!important; }
+    .shiva-app .home-team-score>strong { font-size:24px!important; }
+    .shiva-app .home-team-score[data-own=false]>strong { font-size:22px!important; }
+    .shiva-app .home-team-identity b { font-size:14px!important; }
+  }
+  @media(min-width:740px) {
+    .shiva-app .shiva-home .si-grid>button:last-child:nth-child(odd) { grid-column:span 2!important; }
+    .shiva-app .home-team-list { grid-template-columns:repeat(2,minmax(0,1fr))!important; align-items:start!important; }
+    .shiva-app .home-team-list:has(> :nth-child(3):last-child) { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+    .shiva-app .home-overview-heading h2 { font-size:23px!important; }
+    .shiva-app .home-team-card { height:100%!important; display:flex!important; flex-direction:column!important; }
+    .shiva-app .home-team-actions { margin-top:auto!important; }
+    .shiva-app .home-team-score>strong { font-size:24px!important; }
+    .shiva-app .home-team-score[data-own=false]>strong { font-size:22px!important; }
+  }
+}

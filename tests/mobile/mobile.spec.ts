@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { signedInAccount } from './account-fixture'
+import { savedLeague, signedInAccount } from './account-fixture'
 
 test.beforeEach(async ({ page }) => {
   await signedInAccount(page)
@@ -48,10 +48,12 @@ async function assertHome(page:any){
   const lockup = (await brand.locator('.shiva-lockup').boundingBox())!
   expect(Math.abs(lockup.x + lockup.width / 2 - (await page.evaluate(() => window.innerWidth)) / 2)).toBeLessThan(2)
   const dashboard = page.getByRole('region', {name:'League dashboard'})
-  await expect(dashboard.getByRole('article',{name:'My Teams'})).toBeVisible()
+  const matchup = dashboard.getByRole('article',{name:'Test League matchup',exact:true})
+  await expect(matchup).toBeVisible()
+  await expect(dashboard.getByRole('region',{name:'Weekly rankings'})).toBeHidden()
   await dashboard.getByText('Player insights', {exact:true}).click()
-  await expect(dashboard.getByRole('heading',{name:'Key Players'})).toBeVisible()
-  await expect(dashboard.getByRole('article',{name:'My Teams'})).toContainText('Test League')
+  await expect(dashboard.getByRole('heading',{name:'Weekly Rankings',exact:true})).toBeVisible()
+  await expect(matchup.getByRole('heading')).toHaveText('Test League')
   const features = page.getByRole('navigation',{name:'Shiva features'})
   for (const label of ['Start / Sit','Waivers','Trade Analyzer','Draft Guide','Power Rankings','Draft Grade']) {
     await expect(features.getByRole('button',{name:label,exact:true})).toBeVisible()
@@ -90,7 +92,8 @@ async function heroAuthIsViewportSafe(page:any){
   await page.getByRole('link',{name:'Back to Home'}).click()
 }
 
-test('selected league team drives personalized Key Players and roster start sit',async({page})=>{
+test('the named home card opens the selected roster and Start / Sit uses its eligible players',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-09-12T12:00:00Z'))
   const leagueData={league:{id:'12345',provider:'espn',season:2026,name:'Shiva One',scoringPeriod:1,matchupPeriod:1,rosterSlots:['QB','RB','WR','TE','RB'],scoringSettings:{}},teams:[{id:'1',name:'My Selected Team',owners:[],wins:0,losses:0},{id:'2',name:'Other Team',owners:[],wins:0,losses:0}],roster:[
     {teamId:'1',team:'My Selected Team',playerId:'a',player:'Starter Back',slotId:'2',slot:'RB',proTeamId:1,proTeam:'ATL',position:'RB',eligibleSlots:['RB','FLEX'],injuryStatus:'',percentOwned:90,percentStarted:70,projectedPoints:8},
     {teamId:'1',team:'My Selected Team',playerId:'b',player:'Bench Back',slotId:'20',slot:'BE',proTeamId:2,proTeam:'BUF',position:'RB',eligibleSlots:['RB','FLEX'],injuryStatus:'',percentOwned:80,percentStarted:55,projectedPoints:14},
@@ -103,7 +106,7 @@ test('selected league team drives personalized Key Players and roster start sit'
   await page.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u1',email:'owner@example.com'}})}))
   await page.route('**/api/leagues*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'espn',league_id:'12345',season:2026,team_id:'1',league_name:'Shiva One',team_name:'My Selected Team',league_data:leagueData}]})}))
   await page.route('**/api/scoreboard*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({games:[{id:'g1',name:'ATL at CAR',date:'',status:'',teams:[{abbreviation:'ATL',homeAway:'away'},{abbreviation:'CAR',homeAway:'home'}]},{id:'g2',name:'BUF vs NYJ',date:'',status:'',teams:[{abbreviation:'BUF',homeAway:'home'},{abbreviation:'NYJ',homeAway:'away'}]}]})}))
-  await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[
+  await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({season:2026,week:1,players:[
     {id:'a',espnId:'a',name:'Starter Back',team:'ATL',pos:'RB',rank:50,percentStarted:70,projectedPoints:8},
     {id:'b',espnId:'b',name:'Bench Back',team:'BUF',pos:'RB',rank:40,percentStarted:55,projectedPoints:14},
     {id:'c',espnId:'c',name:'Alpha Receiver',team:'KC',pos:'WR',rank:10,percentStarted:86,projectedPoints:18},
@@ -113,26 +116,87 @@ test('selected league team drives personalized Key Players and roster start sit'
   ]})}))
   await page.route('**/api/news*', route => route.fulfill({json:{articles:[]}}))
   await page.route('**/api/defense-matchups*', route => route.fulfill({json:{defenses:{}}}))
+  await page.route('**/api/game-weather*', route => route.fulfill({json:{season:2026,week:1,byeTeams:[],games:[
+    {id:'g1',name:'ATL at CAR',teams:['ATL','CAR'],kickoff:'2026-09-13T17:00:00Z',state:'pre',venue:'Test outdoor stadium',roof:'outdoor',status:'pending',hours:[],alerts:[]},
+    {id:'g2',name:'BUF vs NYJ',teams:['BUF','NYJ'],kickoff:'2026-09-13T17:00:00Z',state:'pre',venue:'Test outdoor stadium',roof:'outdoor',status:'pending',hours:[],alerts:[]}
+  ]}}))
+  await page.route('**/api/start-sit-trends*', route => route.fulfill({json:{groups:{}}}))
   await page.goto('/', {waitUntil:'domcontentloaded'})
-  await page.getByText('Player insights', {exact:true}).click()
-  const dashboard=page.locator('.og-snapshot-page').first();await expect(dashboard.getByRole('article',{name:'My Teams'}).getByText('My Selected Team',{exact:true})).toBeVisible();const keyPlayers=dashboard.locator('.og-key-players');await expect(keyPlayers.getByText('Wrong Team Star',{exact:true})).toHaveCount(0);for(const name of ['Starter Back','Bench Back','Alpha Receiver','Alpha Tight End','Alpha Quarterback'])await expect(keyPlayers.getByText(name,{exact:true})).toBeVisible();const starterRow=keyPlayers.locator('.og-key-list>div').filter({hasText:'Starter Back'});const benchRow=keyPlayers.locator('.og-key-list>div').filter({hasText:'Bench Back'});await expect(starterRow).toHaveAttribute('data-recommendation','sit');await expect(starterRow.getByText('SIT',{exact:true})).toBeVisible();await expect(benchRow).toHaveAttribute('data-recommendation','start');await expect(benchRow.getByText('START',{exact:true})).toBeVisible();await expect(benchRow).toContainText('vs NYJ');await expect(starterRow).toContainText('@ CAR')
+  const card=page.getByRole('article',{name:'Shiva One matchup',exact:true})
+  await expect(card.getByText('My Selected Team',{exact:true})).toBeVisible()
+  await card.getByRole('button',{name:'My Team',exact:true}).click()
+  await expect(page.getByRole('combobox',{name:'Active team',exact:true})).toHaveValue('1')
+  const starters=page.getByRole('region',{name:'Starting roster',exact:true})
+  const bench=page.getByRole('region',{name:'Bench and injured reserve',exact:true})
+  for(const name of ['Starter Back','Alpha Receiver','Alpha Tight End','Alpha Quarterback']) {
+    await expect(starters.getByRole('button',{name:`View ${name}`,exact:true})).toBeVisible()
+  }
+  await expect(bench.getByRole('button',{name:'View Bench Back',exact:true})).toBeVisible()
+  await expect(starters).not.toContainText('Wrong Team Star')
+  await expect(bench).not.toContainText('Wrong Team Star')
+
+  await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Home',exact:true}).click()
+  await page.getByRole('navigation',{name:'Shiva features'}).getByRole('button',{name:'Start / Sit',exact:true}).click()
+  const comparison=page.getByRole('region',{name:'Start or sit comparison',exact:true})
+  await expect(comparison.getByLabel('First player')).toHaveValue('a')
+  await expect(comparison.getByLabel('Second player')).toHaveValue('b')
+  await expect(comparison.getByRole('heading',{name:'Start Bench Back',exact:true})).toBeVisible()
+  await expect(comparison).not.toContainText('Wrong Team Star')
+  await comparison.getByText('Weather, availability & matchups',{exact:true}).click()
+  await expect(comparison.getByRole('heading',{name:'Starter Back vs CAR',exact:true})).toBeVisible()
+  await expect(comparison.getByRole('heading',{name:'Bench Back vs NYJ',exact:true})).toBeVisible()
 })
 
 test('Ask Shiva scope, composer and answer actions are interactive',async({page})=>{
-  await page.route('**/api/ask',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:'Start Jeanty. Better volume and matchup.'})}))
+  const second={...savedLeague,id:'second',league_id:'456',team_id:'2',league_name:'Second League',team_name:'Second Team',
+    league_data:{...savedLeague.league_data,league:{...savedLeague.league_data.league,id:'456',name:'Second League'},
+      teams:[{...savedLeague.league_data.teams[0],id:'2',name:'Second Team'}]}}
+  const unselected={...savedLeague,id:'unselected',league_id:'789',team_id:'',league_name:'Unselected League',team_name:'',
+    league_data:{...savedLeague.league_data,league:{...savedLeague.league_data.league,id:'789',name:'Unselected League'}}}
+  await page.route('**/api/leagues*',route=>route.fulfill({json:{leagues:[savedLeague,second,unselected]}}))
+  await page.route('**/api/scoreboard*',route=>route.fulfill({json:{season:2026,week:1,games:[]}}))
+  await page.route('**/api/rankings*',route=>route.fulfill({json:{season:2026,week:1,players:[]}}))
+  await page.route('**/api/news*',route=>route.fulfill({json:{articles:[]}}))
+  await page.route('**/api/game-weather*',route=>route.fulfill({json:{season:2026,week:1,byeTeams:[],games:[]}}))
+  const requests:Array<{question:string;context:string;season:number;week:number}>=[]
+  await page.route('**/api/ask',route=>{
+    requests.push(route.request().postDataJSON())
+    return route.fulfill({json:{answer:'Start Jeanty. Better volume and matchup.'}})
+  })
   await page.goto('/',{waitUntil:'domcontentloaded'})
-  const ask=page.locator('.og-home-ask')
-  await ask.getByRole('button',{name:'All My Leagues',exact:true}).click()
-  await expect(ask.getByRole('button',{name:'All My Leagues',exact:true})).toHaveClass(/active/)
+  const ask=page.getByRole('region',{name:'Ask Shiva',exact:true})
+  await expect(ask).toContainText('Test League · Test Team')
+  await expect(ask.getByRole('button',{name:'This League',exact:true})).toHaveAttribute('aria-pressed','true')
   await ask.getByLabel('Ask Shiva home question').fill('Jeanty or Skattebo?')
   await ask.getByRole('button',{name:'Send home question to Shiva',exact:true}).click()
   await expect(ask.getByText('Start Jeanty. Better volume and matchup.',{exact:true})).toBeVisible()
+  expect(requests).toHaveLength(1)
+  expect(requests[0]).toMatchObject({question:'Jeanty or Skattebo?',season:2026,week:1})
+  expect(requests[0].context).toContain('League: Test League\nTeam: Test Team')
+  expect(requests[0].context).not.toContain('Second League')
+  await ask.getByRole('button',{name:'Open my lineup',exact:true}).click()
+  await expect(page.getByRole('combobox',{name:'Active league',exact:true})).toHaveValue('test-league')
+  await expect(page.getByRole('combobox',{name:'Active team',exact:true})).toHaveValue('1')
+  await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Home',exact:true}).click()
+  await ask.getByRole('button',{name:'All My Leagues',exact:true}).click()
+  await expect(ask.getByRole('button',{name:'All My Leagues',exact:true})).toHaveAttribute('aria-pressed','true')
+  await expect(ask).toContainText('2 selected teams across 3 connected leagues')
+  await ask.getByLabel('Ask Shiva home question').fill('Jeanty or Skattebo?')
+  await ask.getByRole('button',{name:'Send home question to Shiva',exact:true}).click()
+  await expect(ask.getByText('Start Jeanty. Better volume and matchup.',{exact:true})).toBeVisible()
+  expect(requests).toHaveLength(2)
+  expect(requests[1].context).toContain('League: Test League\nTeam: Test Team')
+  expect(requests[1].context).toContain('League: Second League\nTeam: Second Team')
+  expect(requests[1].context).not.toContain('Unselected League')
   await ask.getByRole('button',{name:/Ask Why/}).click()
   await expect(ask.getByLabel('Ask Shiva home question')).toHaveValue(/^Why\? /)
   await ask.getByRole('button',{name:'Send home question to Shiva',exact:true}).click()
   await expect(ask.getByText('Start Jeanty. Better volume and matchup.',{exact:true})).toBeVisible()
-  await ask.getByRole('button',{name:/Fix Lineup/}).click()
-  await expect(page.getByText(/My Team|Lineup/i).first()).toBeVisible()
+  expect(requests).toHaveLength(3)
+  expect(requests[2].question).toBe('Why? Jeanty or Skattebo?')
+  expect(requests[2].context).toContain('League: Second League\nTeam: Second Team')
+  await ask.getByRole('button',{name:'Choose league',exact:true}).click()
+  await expect(page.getByRole('heading',{name:'My Leagues',exact:true})).toBeVisible()
 })
 
 test('login form fits the viewport and returns to the splash', async ({page}) => {

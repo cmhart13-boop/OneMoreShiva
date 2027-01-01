@@ -20,7 +20,7 @@ import LineupAssist from '../components/LineupAssist'
 import PlayoffPush from '../components/PlayoffPush'
 import ShivaHistory from '../components/ShivaHistory'
 import { lineupContext } from '../lib/lineup-context'
-import { activateLeague } from '../lib/league-client'
+import { activateLeague, readActiveLeague } from '../lib/league-client'
 import { useLiveLeagues, type LiveLeagues } from '../lib/live-leagues'
 import { useLivePlayers } from '../lib/live-players'
 import type { Player, SavedLeague } from '../lib/types'
@@ -75,6 +75,10 @@ function AskHome({open,leagues,active,players,week,initialQuestion=''}:{
   const [status,setStatus]=useState('')
   const input=useRef<HTMLInputElement>(null)
   const request=useRef<AbortController | null>(null)
+  const league=active?.league_data
+  const team=league?.teams.find(row=>String(row.id)===String(active?.team_id))
+  const selectedTeams=leagues.filter(row=>row.league_data?.teams.some(team=>String(team.id)===String(row.team_id)))
+  const needsTeamSelection=scope==='league' ? !team : selectedTeams.length===0
   useEffect(()=>()=>request.current?.abort(),[])
   const edit=(value:string)=>{
     request.current?.abort()
@@ -84,11 +88,12 @@ function AskHome({open,leagues,active,players,week,initialQuestion=''}:{
   }
   async function ask(){
     if (!question.trim() || status==='Thinking…') return input.current?.focus()
+    if (needsTeamSelection) {setStatus('Choose your team in Leagues to get advice for your roster.'); return}
     const controller = new AbortController()
     request.current = controller
     setStatus('Thinking…')
     setAnswer('')
-    const context=lineupContext(scope==='all' ? leagues : active ? [active] : [],players,week)
+    const context=lineupContext(scope==='all' ? selectedTeams : active ? [active] : [],players,week)
     try{
       const response=await fetch('/api/ask',{method:'POST',signal:controller.signal,
         headers:{'Content-Type':'application/json'},body:JSON.stringify({question:question.trim(),context,season:active?.league_data?.league.season,week:active?.league_data?.league.scoringPeriod})})
@@ -99,14 +104,17 @@ function AskHome({open,leagues,active,players,week,initialQuestion=''}:{
       if (!controller.signal.aborted) setStatus(error instanceof Error ? error.message : 'Shiva is unavailable.')
     }
   }
-  const league=active?.league_data
-  const flag=league?.roster.find(r=>String(r.teamId)===String(active?.team_id) && !['IR','BE','BN'].includes(r.slot) && /^(OUT|DOUBTFUL|QUESTIONABLE|IR)$/i.test(r.injuryStatus))
+  const flag=league?.roster.find(r=>String(r.teamId)===String(team?.id) && !['IR','BE','BN','TAXI','RES','IR+'].includes(r.slot.toUpperCase()) && /^(OUT|DOUBTFUL|QUESTIONABLE|IR)$/i.test(r.injuryStatus))
   return <section className="og-home-ask si-ask" aria-label="Ask Shiva">
     <header><div className="og-home-ask-title"><span><ShivaMark /></span><h2>Ask Shiva</h2></div>
       <div className="og-home-scope">{(['league','all'] as const).map(s=>
         <button key={s} type="button" aria-pressed={scope===s} className={scope===s?'active':''}
           onClick={()=>{if(s!==scope){setScope(s);edit(question)}}}>{s==='league'?'This League':'All My Leagues'}</button>)}</div>
     </header>
+    <p className="home-ask-context">{scope==='all'
+      ? `${selectedTeams.length} selected ${selectedTeams.length===1?'team':'teams'} across ${leagues.length} connected ${leagues.length===1?'league':'leagues'}`
+      : `${active?.nickname || active?.league_name || league?.league.name || 'Selected league'} · ${team?.name || 'Choose your team'}`}</p>
+    {needsTeamSelection && <button type="button" className="shiva-link" onClick={()=>open('League')}>Choose your team →</button>}
     {initialQuestion && question && <p className="si-prompt">{question}</p>}
     <form className="og-home-composer" onSubmit={e=>{e.preventDefault();void ask()}}>
       <input ref={input} aria-label="Ask Shiva home question" value={question} onChange={e=>edit(e.target.value)} placeholder="Ask about a player or your lineup…"/>
@@ -118,7 +126,7 @@ function AskHome({open,leagues,active,players,week,initialQuestion=''}:{
       <button onClick={()=>edit('Which available player would improve my lineup most this week?')}>Find a pickup</button>
     </div>}
     {(answer||status)&&<div className="og-home-answer"><p aria-live="polite">{status||answer}</p>
-      {answer && <div className="og-home-answer-actions"><button onClick={()=>open('Lineup')}>Fix Lineup</button>
+      {answer && <div className="og-home-answer-actions"><button onClick={()=>open(scope==='all'?'League':'Lineup')}>{scope==='all'?'Choose league':'Open my lineup'}</button>
         <button onClick={()=>{edit('Why? '+question);input.current?.focus()}}>Ask Why</button>
         <button onClick={()=>open('Players')}>See Options</button></div>}
     </div>}
@@ -207,21 +215,27 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
     navigate(previous?.screen ?? 'Home', previous?.scroll ?? 0)
   }
 
-  function open(target: string, question='') {
+  function open(target: string, question='', selectedLeague?: SavedLeague) {
+    if (target === 'Refresh') {
+      window.dispatchEvent(new CustomEvent('shiva:refresh-leagues'))
+      return
+    }
+    if (selectedLeague && !selectedLeague.league_data) return
+    if (selectedLeague?.league_data) activateLeague(selectedLeague.league_data, selectedLeague.team_id, selectedLeague.id)
     if (target === 'Waivers') target='Players'
     setPrompt(question)
     if(question) setPromptLeague(active?.id ?? '')
     if (target === 'Matchup' && screen !== 'Matchup') setHomeMatchup(screen === 'Home')
     if (target === 'Home') trail.current = []
     else if (target !== screen) trail.current.push({ screen, scroll: window.scrollY, prompt })
-    navigate(target, 0)
+    navigate(target, 0, selectedLeague?.id ?? readActiveLeague()?.savedId)
   }
 
-  function navigate(target: string, scroll: number) {
+  function navigate(target: string, scroll: number, openingLeagueId?: string) {
     if (target === 'Draft Grade' || target === 'League') setLeagueSection(target)
     if (target === 'Matchup' || target === 'Lineup') {
       if (screen !== 'Matchup' && screen !== 'Lineup') {
-        setOpeningTeamLeague(active?.id ?? '')
+        setOpeningTeamLeague(openingLeagueId ?? active?.id ?? '')
         setTeamVisit(visit => visit + 1)
       }
       setTeamSection(target)
@@ -247,7 +261,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
   if (!revealed) return <Loading />
 
   return (
-    <main className={`app-shell spec-shell og-shell shiva-app${inTeam ? ' shiva-team-screen' : ''}${screen === 'Lineup' ? ' shiva-roster-screen' : ''}${screen === 'Matchup' ? ' shiva-matchup-screen' : ''}`}>
+    <main className={`app-shell spec-shell og-shell shiva-app${screen === 'Home' ? ' shiva-home-screen' : ''}${inTeam ? ' shiva-team-screen' : ''}${screen === 'Lineup' ? ' shiva-roster-screen' : ''}${screen === 'Matchup' ? ' shiva-matchup-screen' : ''}`}>
       <FeedbackPageContext pageName={inWeather ? 'Weather Impact' : screen} provider={active?.provider}
         leagueId={active?.league_id} leagueName={active?.nickname || active?.league_name || league?.league.name} />
       <header className="shiva-header">
@@ -269,26 +283,26 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
           <FeedbackTrigger className="shiva-header-feedback" />
         </div>
-        {screen === 'Home' && <p className="shiva-home-purpose muted">
-          <span className="shiva-purpose-phrase"><strong className="shiva-purpose-lead">Smarter</strong>{' '}lineup decisions.</span>{' '}
-          <span className="shiva-purpose-phrase"><strong className="shiva-purpose-lead">Deeper</strong>{' '}league insights.</span>
-        </p>}
+        {screen === 'Home' && <p className="shiva-home-purpose muted">Lineup advice and league insights for all your teams.</p>}
       </header>
       <section className="content spec-content og-content shiva-content">
         {screen !== 'Home' && <button className="shiva-page-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span> Back</button>}
         {active?.provider === 'yahoo' && <p className="provider-attribution"><a href="https://sports.yahoo.com/fantasy/" target="_blank" rel="noreferrer">Fantasy data provided by Yahoo Fantasy</a></p>}
         {screen === 'Home' && <div className="og-home shiva-home">
           <HomeDashboard open={open} leagues={account.leagues} activeId={account.activeId} players={livePlayers.players}
+            openLeague={(saved, target) => open(target, '', saved)}
             playerWeek={livePlayers.playerWeek} playerError={livePlayers.playerError} leagueError={account.error} period={period} leaders={leaders}>
             <section className="shiva-tools si-tools" aria-label="Shiva tools">
               <h2>Fantasy Tools</h2>
               <nav className="og-shortcuts si-grid" aria-label="Shiva features">
-                {tools.map(item => <button aria-label={item.label} aria-describedby={item.target==='Start / Sit' ? 'compare-starters' : undefined} data-feature={item.target} key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b>{item.target==='Start / Sit'&&<small id="compare-starters">Compare two starters →</small>}</button>)}
+                {tools.filter(item => item.target !== 'League History').map(item => <button aria-label={item.label} aria-describedby={item.target==='Start / Sit' ? 'compare-starters' : undefined} data-feature={item.target} key={item.target} onClick={() => open(item.target)}><AppIcon name={item.icon} /><b>{item.label}</b>{item.target==='Start / Sit'&&<small id="compare-starters">Compare two starters →</small>}</button>)}
               </nav>
             </section>
           </HomeDashboard>
-          <AskHome key={String(active?.id)+active?.team_id} open={open} active={active} players={livePlayers.players} week={livePlayers.playerWeek} leagues={account.leagues} initialQuestion={promptLeague===active?.id ? prompt : ''} />
-          <HomeFantasyNews />
+          {account.leagues.length > 0 && <>
+            <AskHome key={String(active?.id)+active?.team_id} open={open} active={active} players={livePlayers.players} week={livePlayers.playerWeek} leagues={account.leagues} initialQuestion={promptLeague===active?.id ? prompt : ''} />
+            <HomeFantasyNews />
+          </>}
         </div>}
         {expandedTab && <div className="og-inner-page shiva-page">{leaders}</div>}
         {(inLeague || inTeam || inPlayers) && <div className={`og-inner-page shiva-page${inLeague ? " league-view" : ""}`}>
@@ -314,7 +328,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
         </div>}
         {(screen === 'Playoff Push' || inWeather || inInjuries) && <div className="og-inner-page shiva-page weather-view">
           <LeaguePicker account={account} />
-          <PlayoffPush key={`${active?.id}-${inInjuries ? 'injuries' : 'weather'}`} league={league} teamId={active?.team_id ?? league?.teams[0]?.id} syncError={active?.syncError || account.error} open={open} initialGame={screen.split('/')[1]} view={inInjuries ? 'injuries' : 'weather'} showAll />
+          <PlayoffPush key={`${active?.id}-${inInjuries ? 'injuries' : 'weather'}`} league={league} teamId={active?.team_id} syncError={active?.syncError || account.error} open={open} initialGame={screen.split('/')[1]} view={inInjuries ? 'injuries' : 'weather'} showAll />
         </div>}
         {screen === 'Shiva Assist' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
@@ -326,7 +340,7 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
         </div>}
         {screen === 'Trade Analyzer' && <div className="og-inner-page shiva-page">
           <LeaguePicker account={account} />
-          <TradeNavigator key={`${active?.id || ''}:${active?.team_id || ''}`} league={league} teamId={active?.team_id ?? league?.teams[0]?.id ?? null}
+          <TradeNavigator key={`${active?.id || ''}:${active?.team_id || ''}`} league={league} teamId={active?.team_id ?? null}
             players={livePlayers.players} playerError={livePlayers.playerError} open={open} showLeaguePicker={Boolean(active)} />
         </div>}
         {screen === 'Start / Sit' && <div className="og-inner-page shiva-page"><CoachView {...coachProps} showTabs={false} activeTab={screen} openScreen={open} /></div>}

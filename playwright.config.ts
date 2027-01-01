@@ -7,7 +7,7 @@ export default defineConfig({
   retries: 1,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   webServer: process.env.SHIVA_BASE_URL ? undefined : {
-    command: 'npx next dev -H 127.0.0.1',
+    command: process.env.SHIVA_TEST_PRODUCTION ? 'npm run start -- -H 127.0.0.1' : 'npx next dev -H 127.0.0.1',
     url: 'http://127.0.0.1:3000',
     reuseExistingServer: true,
     timeout: 120_000,
@@ -24,6 +24,7 @@ export default defineConfig({
       use: {
         ...devices['iPhone 15 Pro'],
         browserName: 'webkit',
+        ...(process.env.SHIVA_WEBKIT_EXECUTABLE ? { launchOptions: { executablePath: process.env.SHIVA_WEBKIT_EXECUTABLE } } : {}),
       },
     },
     {

@@ -42,12 +42,13 @@ import './lineup-next.css'
 import './archive-next.css'
 import './playoff-next.css'
 import './feedback.css'
+import './home-dashboard.css'
 import FeedbackProvider from '../components/FeedbackProvider'
 import type { Metadata, Viewport } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Shiva',
-  description: 'Fantasy Football Intelligence',
+  title: 'Shiva IQ',
+  description: 'Lineup advice and league insights for all your fantasy football teams.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: '/shiva-trophy.png',

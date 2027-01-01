@@ -39,7 +39,7 @@ test('league refresh updates standings and the starting lineup from any tab', as
   await page.route('**/api/defense-matchups*', route => route.fulfill({json:{defenses:{}}}))
   await page.route('**/api/rankings*', route => route.fulfill({json:{players:[]}}))
   await page.goto('/')
-  await page.getByRole('article', { name: 'My Teams' }).getByRole('button', { name: 'Matchup', exact: true }).click()
+  await page.getByRole('article', { name: 'Shiva One matchup', exact: true }).getByRole('button', { name: 'Matchup', exact: true }).click()
   const starters = page.getByRole('region', { name: 'Starting lineups' })
   const quarterbackRow = starters.locator('.shiva-match-row').filter({ hasText: 'Old Quarterback' })
   await expect(quarterbackRow.getByRole('button', {name:/Opponent Quarterback/})).toBeVisible()
@@ -112,20 +112,37 @@ test('My Team fits all nine starters above the fold and scrolls into the bench',
   const navTop = (await navigation.boundingBox())!.y
   expect((await bench.boundingBox())!.y).toBeGreaterThanOrEqual(navTop - 1)
 
-  const tabs = (await rosterTabs.boundingBox())!
+  const header = page.locator('.shiva-roster-screen > .shiva-header')
+  const bottomOf = async (element: typeof quarterback) => {
+    const bounds = (await element.boundingBox())!
+    return bounds.y + bounds.height
+  }
+  // The Back row scrolls away before the tabs pin directly below the header.
+  // Their initial document position is therefore not their sticky position.
+  expect((await rosterTabs.boundingBox())!.y).toBeGreaterThanOrEqual(await bottomOf(header) - 1)
   const scrollPast = async (player: typeof quarterback) => {
     const bounds = (await player.boundingBox())!
-    const distance = bounds.y + bounds.height - (tabs.y + tabs.height) + 1
+    const stickyBottom = await bottomOf(header) + (await rosterTabs.boundingBox())!.height
+    const distance = bounds.y + bounds.height - stickyBottom + 1
     await page.evaluate(top => window.scrollBy({top, behavior:'instant'}), distance)
+    await expect.poll(async () => (await rosterTabs.boundingBox())!.y - await bottomOf(header)).toBeCloseTo(0, 0)
     await expect.poll(async () => {
-      const row = (await player.boundingBox())!
-      return row.y + row.height
-    }).toBeLessThanOrEqual(tabs.y + tabs.height + 1)
+      return await bottomOf(player) - await bottomOf(rosterTabs)
+    }).toBeLessThanOrEqual(1)
+  }
+  const expectNextRowUnobscured = async (player: typeof quarterback) => {
+    const row = (await player.boundingBox())!
+    expect(row.y).toBeGreaterThanOrEqual(await bottomOf(rosterTabs) - 2)
+    expect(row.y + row.height).toBeLessThanOrEqual((await navigation.boundingBox())!.y + 1)
+    expect(await player.evaluate(element => {
+      const bounds = element.getBoundingClientRect()
+      const visible = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2)
+      return visible != null && element.contains(visible)
+    })).toBe(true)
   }
   await scrollPast(quarterback)
   expect((await bench.boundingBox())!.y).toBeLessThan(navTop)
-  expect((await rosterTabs.boundingBox())!.y).toBeCloseTo(tabs.y, 0)
-  expect((await players.nth(1).boundingBox())!.y + geometry[1].height).toBeGreaterThan(tabs.y + tabs.height)
+  await expectNextRowUnobscured(players.nth(1))
   await scrollPast(players.nth(2))
-  expect((await players.nth(3).boundingBox())!.y + geometry[3].height).toBeGreaterThan(tabs.y + tabs.height)
+  await expectNextRowUnobscured(players.nth(3))
 })

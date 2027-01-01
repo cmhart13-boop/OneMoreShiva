@@ -36,8 +36,8 @@ const LOGOS: Record<string, TeamLogoSpec> = {
   WAS: { bounds: [19, 122, 462, 256], portraitScale: .82 },
 }
 
-export function normalizeClub(team: string) {
-  const code = team.trim().toUpperCase()
+export function normalizeClub(team?: string | null) {
+  const code = typeof team === 'string' ? team.trim().toUpperCase() : ''
   return ({ WSH: 'WAS', JAC: 'JAX', LA: 'LAR', STL: 'LAR', OAK: 'LV', SD: 'LAC' } as Record<string, string>)[code] || code
 }
 

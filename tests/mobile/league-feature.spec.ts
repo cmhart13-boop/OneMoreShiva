@@ -29,7 +29,10 @@ test('signed-out Add League asks for sign-in before showing the form', async ({p
   await expect(page.getByLabel('League ID', {exact:true})).toHaveCount(0)
 })
 
-test('welcome, choose teams, swipe through leagues and restore sign-in on reopen', async ({page}, testInfo) => {
+test('welcome, choose teams, view every league and restore sign-in on reopen', async ({page}, testInfo) => {
+  // This full account journey imports two leagues, reloads, signs out, and signs in again.
+  // Give the complete flow room on mobile WebKit without relaxing individual assertions.
+  test.setTimeout(90_000)
   const user = {id:'u', email:'u@test.dev', firstName:'Chris'}
   const leagues: Array<Record<string, unknown>> = []
   let signedIn = false
@@ -108,28 +111,34 @@ test('welcome, choose teams, swipe through leagues and restore sign-in on reopen
   expect(imports).toBe(2)
 
   await page.getByRole('navigation',{name:'Primary navigation'}).getByRole('button',{name:'Home',exact:true}).click()
-  const first = page.getByRole('button',{name:'Select Sleeper Test'})
-  const second = page.getByRole('button',{name:'Select Second League'})
-  await first.click()
-  await expect(first).toHaveAttribute('aria-current','true')
-  const card = page.getByRole('article', {name:'My Teams', exact:true})
-  await expect(card.getByRole('heading')).toHaveText('Sleeper Test')
+  const scope = page.getByRole('combobox',{name:'League for weekly advice',exact:true})
+  const first = page.getByRole('article',{name:'Sleeper Test matchup',exact:true})
+  const second = page.getByRole('article',{name:'Second League matchup',exact:true})
+  await scope.selectOption('sl-1')
+  await expect(scope).toHaveValue('sl-1')
+  await expect(first).toHaveAttribute('data-selected','true')
+  await expect(first.getByRole('heading')).toHaveText('Sleeper Test')
+  await expect(second.getByRole('heading')).toHaveText('Second League')
+  await expect(page.getByRole('article',{name:/ matchup$/})).toHaveCount(2)
   const viewport = page.viewportSize()!
-  const bounds = (await card.boundingBox())!
-  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1)
+  for (const card of [first,second]) {
+    const bounds = (await card.boundingBox())!
+    expect(bounds.x).toBeGreaterThanOrEqual(0)
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1)
+  }
   await page.screenshot({path:testInfo.outputPath('shiva-teams.png')})
-  await card.evaluate(element => {
-    element.dispatchEvent(Object.assign(new Event('touchstart', {bubbles:true}), {touches:[{clientX:280,clientY:170}]}))
-    element.dispatchEvent(Object.assign(new Event('touchend', {bubbles:true}), {changedTouches:[{clientX:75,clientY:173}]}))
-  })
-  await expect(second).toHaveAttribute('aria-current','true')
-  await expect(card.getByRole('heading')).toHaveText('Second League')
-  await first.click()
-  await expect(first).toHaveAttribute('aria-current','true')
+  await scope.selectOption('sl-2')
+  await expect(second).toHaveAttribute('data-selected','true')
+  await expect(first).toBeVisible()
+  await expect(second).toBeVisible()
+  await scope.selectOption('sl-1')
+  await expect(first).toHaveAttribute('data-selected','true')
 
   await page.reload()
   await expect(welcome).toHaveCount(0)
-  await expect(first).toHaveAttribute('aria-current','true')
+  await expect(scope).toHaveValue('sl-1')
+  await expect(first).toHaveAttribute('data-selected','true')
+  await expect(second).toBeVisible()
   await page.getByRole('link', {name:'Settings',exact:true}).click()
   const manage = async () => {
     await page.getByRole('button', {name:'Leagues',exact:true}).click()
@@ -158,15 +167,15 @@ test('signed-in import saves, activates real roster and switches to team view',a
   await page.route('**/api/auth/session',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:{id:'u',email:'u@test.dev'}})}));await page.route('**/api/leagues*',async route=>{const query = new URL(route.request().url()).searchParams
     if (query.has('week')) return route.fulfill({json:{league:query.get('id') === 'saved-2' ? sleeperTwo : sleeper}})
     if(route.request().method()==='GET')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({leagues:[{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_name:'Sleeper Test',league_data:sleeper},{id:'saved-2',provider:'sleeper',league_id:'sl-2',season:2026,team_id:'2',league_name:'Second League',league_data:sleeperTwo}]})});if(route.request().method()==='PATCH')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{}})});return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({league:{id:'saved',provider:'sleeper',league_id:'sl-1',season:2026,team_id:'1',league_data:sleeper}})})});await page.route('**/api/league-import',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(sleeper)}));await page.route('**/api/rankings*',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({players:[{id:'p2',name:'Test Runner',team:'DET',bye:null,pos:'RB',posRank:10,adp:20,consensusAdp:20,rank:20,projectedPoints:15,percentStarted:75},{id:'p3',name:'Test Receiver',team:'MIN',bye:null,pos:'WR',posRank:11,adp:22,consensusAdp:22,rank:22,projectedPoints:14,percentStarted:68}]})}));await page.goto('/');
-  const first = page.getByRole('button',{name:'Select Sleeper Test'})
-  const second = page.getByRole('button',{name:'Select Second League'})
-  await expect(first).toHaveAttribute('aria-current','true')
-  await second.click()
-  await expect(second).toHaveAttribute('aria-current','true')
-  await expect(page.locator('.og-my-matchup')).toContainText('Second Team')
-  await first.click()
-  await expect(first).toHaveAttribute('aria-current','true')
-  await openTeam(page)
+  const scope = page.getByRole('combobox',{name:'League for weekly advice',exact:true})
+  const first = page.getByRole('article',{name:'Sleeper Test matchup',exact:true})
+  const second = page.getByRole('article',{name:'Second League matchup',exact:true})
+  await expect(scope).toHaveValue('saved')
+  await scope.selectOption('saved-2')
+  await expect(second).toHaveAttribute('data-selected','true')
+  await expect(second).toContainText('Second Team')
+  await expect(first).toBeVisible()
+  await first.getByRole('button',{name:'My Team',exact:true}).click()
   const active = page.getByLabel('Active league',{exact:true})
   await expect(active).toHaveValue('saved')
   await active.selectOption('saved-2')
