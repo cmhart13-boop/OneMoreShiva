@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { unstable_cache } from 'next/cache'
 import { NextRequest, NextResponse } from 'next/server'
 import { getEspnFantasyPlayers } from '../../../lib/espnPlayers'
+import { loadSignals } from '../../../lib/live-signals'
 import { matchupFacts, type Move } from '../../../lib/matchup-facts'
 import { fetchNflScoreboard } from '../../../lib/nfl-scoreboard'
 import { sessionUser } from '../../../lib/server-session'
@@ -79,7 +80,8 @@ export async function GET(request: NextRequest) {
       fetchNflScoreboard(week, saved.season, 60),
       getEspnFantasyPlayers(saved.season, week).catch(() => []),
     ])
-    const facts = matchupFacts(saved, players.map((player, index) => ({ ...player, espnId: player.id, bye: null, posRank: null, adp: null, consensusAdp: null, rank: index + 1 })) as Player[], board)
+    const signals = await loadSignals(saved.season, week, players)
+    const facts = matchupFacts(saved, players.map((player, index) => ({ ...player, espnId: player.id, bye: null, posRank: null, adp: null, consensusAdp: null, rank: index + 1 })) as Player[], board, signals)
     if (!facts?.actionable) return quiet()
 
     const send = (moves: Move[]) => NextResponse.json({ moves, leagueName: facts.leagueName }, { headers: { 'Cache-Control': 'no-store' } })
@@ -89,7 +91,7 @@ export async function GET(request: NextRequest) {
 
     // One AI call per matchup situation, reused for 3 hours. A lineup, injury, waiver or game change starts a new one.
     const hash = createHash('sha256').update(facts.signature + saved.league_id + saved.team_id).digest('hex')
-    const moves = await unstable_cache(() => think(facts.text), ['shiva-moves-v1', hash], { revalidate: 10800 })().catch(() => free)
+    const moves = await unstable_cache(() => think(facts.text), ['shiva-moves-v2', hash], { revalidate: 10800 })().catch(() => free)
     // Checked again on every request, because a player can be gone minutes after the advice was written.
     const safe = moves.filter(facts.allowed).slice(0, 2).map(move => ({ ...move, title: String(move.title).slice(0, 90), why: String(move.why).slice(0, 320) }))
     return send(safe)

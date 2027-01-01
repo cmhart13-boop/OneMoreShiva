@@ -97,3 +97,43 @@ test('the free checks find both plays without any AI, and stay quiet otherwise',
   more.league_data.roster.find(item => item.player === 'Star Receiver').proTeam = 'DET'
   assert.deepEqual(matchupFacts(more, [], board(monday)).freeMoves(), [], 'another starter still to play')
 })
+
+const { buildSignals } = require('../../lib/live-signals.ts')
+const pro = (id, name, team, pos, projectedPoints, percentOwned, injuryStatus = 'ACTIVE', percentStarted = 50) => ({ id, name, team, pos, projectedPoints, percentOwned, percentStarted, injuryStatus, rosterChange: 0 })
+const log = (...pairs) => pairs.map(([scored, projected], index) => ({ week: 12 + index, scored, projected }))
+
+test('a hot player beats a bigger name with a higher projection, and the opponent bench counts', () => {
+  const data = saved({ mine: 0, theirs: 0 })
+  data.league_data.roster = data.league_data.roster.filter(item => item.player !== 'Shaky Receiver')
+  data.league_data.roster.push(row(2, 'Big Name', 'WR', 'WR', 'ATL', 13))
+  data.league_data.freeAgents = [free('Breakout Kid', 'WR', 11, 18)]
+  const form = { bigname: log([6, 12], [8, 11], [12, 11], [2, 10]), breakoutkid: log([31, 7], [18, 10], [21, 12], [27, 13]) }
+  const facts = matchupFacts(data, [], board(sunday), buildSignals(16, [], form))
+  assert.match(facts.text, /Breakout Kid .* would start for the opponent over Big Name/)
+  assert.deepEqual(facts.freeMoves().map(move => move.player), ['Breakout Kid'])
+  assert.deepEqual(matchupFacts(data, [], board(sunday)).freeMoves(), [], 'projection alone would miss it')
+  data.league_data.roster.push(row(2, 'Bench Stud', 'BE', 'WR', 'ATL', 24))
+  assert.deepEqual(matchupFacts(data, [], board(sunday), buildSignals(16, [], form)).freeMoves(), [], 'he would never have played him')
+})
+
+test('a flex spot counts, so a stacked team still cares about a receiver it can flex', () => {
+  const { lineupGain } = require('../../lib/best-lineup.ts')
+  const team = [{ name: 'RB1', pos: 'RB', value: 20 }, { name: 'RB2', pos: 'RB', value: 9 }, { name: 'WR1', pos: 'WR', value: 15 }]
+  const result = lineupGain(['FLEX', 'RB', 'WR'], team, { name: 'New', pos: 'WR', value: 14 })
+  assert.equal(result.gain, 5)
+  assert.equal(result.replaced.name, 'RB2')
+  assert.equal(lineupGain(['RB', 'WR'], team, { name: 'New', pos: 'WR', value: 14 }), null)
+})
+
+test('the backup is flagged the moment the starter goes down, but not for an old injury', () => {
+  const players = [pro('1', 'Star Back', 'NO', 'RB', 0, 99, 'DOUBTFUL'), pro('2', 'Next Man', 'NO', 'RB', 16, 50)]
+  const data = saved({ mine: 0, theirs: 0, period: 10 })
+  data.league_data.freeAgents = [free('Next Man', 'RB', 16, 18)]
+  const recent = buildSignals(16, players, { starback: log([20, 18], [18, 18], [22, 19], [15, 19]), nextman: log([3, 5], [2, 5]) })
+  assert.equal(recent.outlook('Next Man', 16), 16, 'old backup box scores do not drag him down')
+  const move = matchupFacts(data, [], board(sunday, 10), recent).freeMoves()[0]
+  assert.equal(move.title, 'Grab Next Man now')
+  assert.match(move.why, /Star Back is doubtful/)
+  const old = buildSignals(16, players, { starback: [{ week: 4, scored: 20, projected: 18 }, { week: 5, scored: 20, projected: 18 }] })
+  assert.equal(old.opening('Next Man'), null)
+})

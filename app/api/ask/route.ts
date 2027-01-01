@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+import { espnSeasonAndWeek, getEspnFantasyPlayers } from '../../../lib/espnPlayers'
+import { loadSignals } from '../../../lib/live-signals'
 import { fetchNflScoreboard } from '../../../lib/nfl-scoreboard'
 import { SHIVA_MINDSET } from '../../../lib/shiva-brain'
 
@@ -114,6 +116,22 @@ async function weeklySchedule(season: number, week: number) {
   }
 }
 
+/** Recent results, manager trust, injury reports and NFL stakes for every player in the question or the supplied league. */
+async function liveEvidence(season: number, week: number, question: string, league: string) {
+  try {
+    const current = Number.isInteger(season) && season >= 2000 && Number.isInteger(week) && week >= 1 && week <= 18 ? { season, week } : await espnSeasonAndWeek()
+    if (!current.week || current.week > 18) return ''
+    const players = await getEspnFantasyPlayers(current.season, current.week)
+    const signals = await loadSignals(current.season, current.week, players)
+    const names = [...new Set([...signals.mentioned(question, 12), ...signals.mentioned(league, 70)])].slice(0, 70)
+    const lines = names.map(name => [name, signals.describe(name)]).filter(([, text]) => text).map(([name, text]) => `${name}: ${text}`)
+    return [signals.stakes, lines.length ? `LIVE PLAYER EVIDENCE from ESPN, standard PPR:\n${lines.join('\n')}` : ''].filter(Boolean).join('\n').slice(0, 16000)
+  } catch (error) {
+    console.error('Ask Shiva evidence', error instanceof Error ? error.message : error)
+    return ''
+  }
+}
+
 async function askOpenAI(key: string, question: string, context: string, maxOutputTokens: number) {
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
@@ -154,7 +172,8 @@ export async function POST(request: NextRequest) {
     const directory = players.length
       ? `Fantasy player directory: ${players.slice(0, 350).map((player) => `${player.name}${player.pos ? ` (${player.pos}${player.team ? `, ${player.team}` : ''})` : ''}`).join(', ')}`
       : ''
-    const context = [schedule, suppliedContext, resolvedContext, directory].filter(Boolean).join('\n').slice(0, 30000)
+    const evidence = await liveEvidence(Number(body.season), Number(body.week), `${question} ${resolved.map(item => item.player.name).join(', ')}`, suppliedContext)
+    const context = [schedule, suppliedContext, resolvedContext, evidence, directory].filter(Boolean).join('\n').slice(0, 38000)
 
     let data = await askOpenAI(key, question, context, 1200)
     let answer = extractAnswer(data)

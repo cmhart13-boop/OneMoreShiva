@@ -1,7 +1,9 @@
+import { lineupGain } from './best-lineup'
 import { espnTeam } from './espnPlayers'
 import { nflAbbreviation } from './game-weather'
 import { isHomeStarter } from './home-overview'
 import { availablePool } from './lineup-context'
+import { buildSignals, isOut, type Signals } from './live-signals'
 import { matchupPeriodForWeek } from './matchup-week'
 import type { LeagueRosterRow, LeagueState, Player, SavedLeague } from './types'
 
@@ -10,7 +12,7 @@ export type MoveType = 'add' | 'start' | 'bench' | 'leave_empty'
 export type Move = { type: MoveType; player: string; title: string; why: string }
 
 const key = (name: string) => name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
-const ruledOut = (status: string) => /^(O|OUT|IR|INJURY_RESERVE|INJURED_RESERVE|SUSP|SUSPENSION|SUSPENDED|PUP|NFI|INACTIVE)$/i.test((status || '').replace(/[ -]+/g, '_'))
+const ruledOut = (status: string) => isOut(status || '')
 const points = (value: number | null | undefined) => value == null ? 'unknown' : value.toFixed(1)
 
 /** Game state by NFL team from ESPN's raw scoreboard. Teams on bye or without a confirmed state are absent. */
@@ -47,7 +49,7 @@ export function matchupStage(league: LeagueState, week: number | null, tier?: st
 
 type Row = { name: string; pos: string; slot: string; status: string; state: GameState | 'unknown'; projected: number | null; scored: number | null; starter: boolean; eligible: string[] }
 
-export function matchupFacts(saved: SavedLeague, players: Player[], board: any) {
+export function matchupFacts(saved: SavedLeague, players: Player[], board: any, signals: Signals = buildSignals(0, [])) {
   const league = saved.league_data
   const team = league?.teams.find(item => saved.team_id != null && String(item.id) === String(saved.team_id))
   const week = league?.league.scoringPeriod ?? null
@@ -82,8 +84,9 @@ export function matchupFacts(saved: SavedLeague, players: Player[], board: any) 
       waivers: /WAIVER/i.test(item.status), state: stateOf(espnTeam(item.proTeamId) || player?.team || ''),
       projected: item.projectedPoints ?? player?.projectedPoints ?? null, owned: item.percentOwned }
   }).filter(item => item.state === 'pre' && !ruledOut(item.status) && item.projected != null)
+  const value = (item: { name: string; projected: number | null; status: string }) => signals.outlook(item.name, item.projected, item.status)
   const best = ['QB', 'RB', 'WR', 'TE', 'K', 'DST'].flatMap(pos => pool.filter(item => item.pos === pos)
-    .sort((a, b) => b.projected! - a.projected!).slice(0, 4))
+    .sort((a, b) => value(b) - value(a)).slice(0, 5))
 
   const myScore = home ? matchup.homeScore : matchup.awayScore
   const theirScore = home ? matchup.awayScore : matchup.homeScore
@@ -96,18 +99,19 @@ export function matchupFacts(saved: SavedLeague, players: Player[], board: any) 
   const actionable = starters.length > 0 && starters.some(row => row.state === 'pre')
   const opponentDone = theirs.some(row => row.starter) && left(theirs).length === 0
 
-  // Compare with the best player they could really start there, including their own bench.
-  const upgrades = unplayed(theirs).flatMap(starter => {
-    const out = ruledOut(starter.status)
-    const fallback = theirs.filter(row => !row.starter && row.state === 'pre' && row.pos === starter.pos && !ruledOut(row.status) && !/^IR|^TAXI/i.test(row.slot))
-    const current = Math.max(out ? 0 : starter.projected ?? 0, ...fallback.map(row => row.projected ?? 0))
-    const option = best.find(item => item.pos === starter.pos && item.projected! > current)
-    return option ? [{ option, starter, gain: option.projected! - current }] : []
-  })
-  const blocks = upgrades.flatMap(({ option, starter }) => {
-    return option ? [`${option.name} (${option.pos}, ${points(option.projected)}) would start for the opponent over ${starter.name} (${points(starter.projected)}${starter.status ? `, ${starter.status}` : ''})`] : []
-  })
-  const line = (row: Row) => `${row.slot} ${row.name} ${row.pos} proj ${points(row.projected)}${row.scored != null && row.state !== 'pre' ? ` scored ${points(row.scored)}` : ''} ${row.state === 'pre' ? 'not started' : row.state === 'in' ? 'playing now' : row.state === 'post' ? 'finished' : 'game unknown'}${row.status && !/^ACTIVE$/i.test(row.status) ? ` ${row.status}` : ''}`
+  // Would he really start for that team? Uses every unlocked player they have, bench included, in every slot still open.
+  const openSlots = (side: Row[]) => unplayed(side).map(row => row.slot)
+  const choices = (side: Row[]) => side.filter(row => row.state === 'pre' && !/^IR|^TAXI/i.test(row.slot))
+    .map(row => ({ name: row.name, pos: row.pos, value: signals.outlook(row.name, row.projected, row.status) }))
+  const gainFor = (side: Row[], option: typeof best[number]) => lineupGain(openSlots(side), choices(side), { name: option.name, pos: option.pos, value: value(option) })
+  const upgrades = best.flatMap(option => {
+    const result = gainFor(theirs, option)
+    return result && result.gain > 0 ? [{ option, ...result }] : []
+  }).sort((a, b) => b.gain - a.gain)
+  const blocks = upgrades.map(({ option, replaced, gain }) =>
+    `${option.name} (${option.pos}, ${points(option.projected)}) would start for the opponent${replaced ? ` over ${replaced.name}` : ''}, worth about ${points(gain)} to them`)
+  const detail = (name: string) => { const text = signals.describe(name); return text ? ` [${text}]` : '' }
+  const line = (row: Row) => `${row.slot} ${row.name} ${row.pos} proj ${points(row.projected)}${row.scored != null && row.state !== 'pre' ? ` scored ${points(row.scored)}` : ''} ${row.state === 'pre' ? 'not started' : row.state === 'in' ? 'playing now' : row.state === 'post' ? 'finished' : 'game unknown'}${row.status && !/^ACTIVE$/i.test(row.status) ? ` ${row.status}` : ''}${detail(row.name)}`
   const negative = left(mine).filter(row => row.pos === 'DST')
 
   const text = [
@@ -117,9 +121,10 @@ export function matchupFacts(saved: SavedLeague, players: Player[], board: any) 
     `STARTERS LEFT: me ${left(mine).map(row => `${row.name} (${row.pos})`).join(', ') || 'none'}. Opponent ${left(theirs).map(row => `${row.name} (${row.pos})`).join(', ') || 'none'}.`,
     `MY ROSTER:\n${mine.map(line).join('\n')}`,
     `OPPONENT ROSTER:\n${theirs.map(line).join('\n')}`,
-    `BEST AVAILABLE:\n${best.map(item => `${item.name} ${item.pos} proj ${points(item.projected)} ${item.waivers ? 'on waivers, needs a claim' : 'free agent'}${item.status && !/^ACTIVE$/i.test(item.status) ? ` ${item.status}` : ''}`).join('\n') || 'Not available for this league. Do not suggest pickups.'}`,
-    `CHECKED BY THE APP: Available players who would improve the opponent: ${blocks.join('; ') || 'none found'}. My remaining starters who can score negative points: ${negative.map(row => row.name).join(', ') || 'none'}.`,
-  ].join('\n\n')
+    `BEST AVAILABLE:\n${best.map(item => `${item.name} ${item.pos} proj ${points(item.projected)} ${item.waivers ? 'on waivers, needs a claim' : 'free agent'}${item.status && !/^ACTIVE$/i.test(item.status) ? ` ${item.status}` : ''}${detail(item.name)}`).join('\n') || 'Not available for this league. Do not suggest pickups.'}`,
+    signals.stakes,
+    `CHECKED BY THE APP, weighing recent scoring and their bench. Available players who would improve the opponent: ${blocks.join('; ') || 'none found'}. My remaining starters who can score negative points: ${negative.map(row => row.name).join(', ') || 'none'}.`,
+  ].filter(Boolean).join('\n\n')
 
   // Anything that should make Shiva think again. Live scores are left out so a running game does not trigger a call every minute.
   const live = starters.some(row => row.state === 'in')
@@ -146,16 +151,24 @@ export function matchupFacts(saved: SavedLeague, players: Player[], board: any) 
     if (emptyIsSafe && defense.length && left(mine).length === defense.length) moves.push({ type: 'leave_empty', player: defense[0].name,
       title: 'Leave your defense spot empty',
       why: `You're up ${points(lead)} and they have nobody left. A defense can score negative points, and that's the only way you lose. Extra points don't help you this week.` })
-    if (stage.elimination) {
-      const seen = new Set<string>()
-      for (const { option, starter, gain } of [...upgrades].sort((a, b) => b.gain - a.gain)) {
-        if (gain < 3 || !['QB', 'RB', 'WR', 'TE'].includes(option.pos) || seen.has(option.name)) continue
-        seen.add(option.name)
-        const worry = ruledOut(starter.status) ? 'is out' : /^Q/i.test(starter.status) ? 'is questionable' : /^D/i.test(starter.status) ? 'is doubtful' : `projects for just ${points(starter.projected)}`
-        moves.push({ type: 'add', player: option.name,
-          title: option.waivers ? `Put in a claim for ${option.name}` : `Grab ${option.name} before they do`,
-          why: `Their ${starter.pos} ${starter.name} ${worry}. ${option.name} is available and projects for ${points(option.projected)}. Even if he never leaves your bench, they can't start him.` })
-      }
+    // A starter just went down and his replacement is sitting there. Speed wins this one, in any week.
+    for (const option of best) {
+      const mate = signals.opening(option.name)
+      if (!mate || (option.projected ?? 0) < 8) continue
+      const helps = (gainFor(mine, option)?.gain ?? 0) >= 2
+      moves.push({ type: 'add', player: option.name,
+        title: option.waivers ? `Put in a claim for ${option.name} now` : `Grab ${option.name} now`,
+        why: `${mate.name} is ${isOut(mate.injuryStatus) ? 'out' : 'doubtful'} and ${option.name} is next up, projected for ${points(option.projected)}. ${helps ? 'He would start for you this week.' : 'Even on your bench, nobody else gets him.'}` })
+    }
+    if (stage.elimination) for (const { option, replaced, gain } of upgrades) {
+      if (gain < 3 || !['QB', 'RB', 'WR', 'TE'].includes(option.pos) || moves.some(move => move.player === option.name)) continue
+      const starter = replaced && theirs.find(row => row.name === replaced.name)
+      const recent = (name: string) => { const average = signals.average(name); return average == null ? '' : `averaging ${points(average)} lately` }
+      const worry = !starter ? `They are short at ${option.pos}`
+        : `Their ${starter.pos} ${starter.name} is ${/^Q/i.test(starter.status) ? 'questionable' : /^D/i.test(starter.status) ? 'doubtful' : recent(starter.name) || `projected for just ${points(starter.projected)}`}`
+      moves.push({ type: 'add', player: option.name,
+        title: option.waivers ? `Put in a claim for ${option.name}` : `Grab ${option.name} before they do`,
+        why: `${worry}. ${option.name} is available and ${recent(option.name) || `projected for ${points(option.projected)}`}. Even if he never leaves your bench, they can't start him.` })
     }
     return moves.filter(allowed).slice(0, 2)
   }
