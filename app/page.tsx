@@ -269,10 +269,6 @@ function ShivaApp({ initialLeagues, launching }: { initialLeagues: SavedLeague[]
           {inTeam && <h1 className="shiva-team-title" ref={setTeamHeader}>{teamHeader ? null : 'My Team'}</h1>}
           <FeedbackTrigger className="shiva-header-feedback" />
         </div>
-        {screen === 'Home' && <p className="shiva-home-purpose muted">
-          <span className="shiva-purpose-phrase"><strong className="shiva-purpose-lead">Smarter</strong>{' '}lineup decisions.</span>{' '}
-          <span className="shiva-purpose-phrase"><strong className="shiva-purpose-lead">Deeper</strong>{' '}league insights.</span>
-        </p>}
       </header>
       <section className="content spec-content og-content shiva-content">
         {screen !== 'Home' && <button className="shiva-page-back" type="button" aria-label="Go back" onClick={back}><span aria-hidden="true">‹</span> Back</button>}
